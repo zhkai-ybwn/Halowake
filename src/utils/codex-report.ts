@@ -115,14 +115,18 @@ export function matchesKeyword(session: CodexReportSession, keyword: string) {
     .some(value => value.toLocaleLowerCase().includes(query))
 }
 
+const reportTimeFormatter = new Intl.DateTimeFormat('zh-CN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+const reportDateFormatter = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+
 export function formatSessionTime(timestamp: string, includeDate = false) {
   try {
-    const time = new Intl.DateTimeFormat('zh-CN', {
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    }).format(new Date(timestamp))
-    return includeDate ? `${formatReportDate(new Date(timestamp).getTime())} ${time}` : time
+    const date = new Date(timestamp)
+    const time = reportTimeFormatter.format(date)
+    return includeDate ? `${formatReportDate(date.getTime())} ${time}` : time
   } catch {
     return timestamp
   }
@@ -130,9 +134,7 @@ export function formatSessionTime(timestamp: string, includeDate = false) {
 
 export function formatReportDate(timestamp: number) {
   try {
-    return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
-      .format(new Date(timestamp))
-      .replaceAll('/', '-')
+    return reportDateFormatter.format(timestamp).replaceAll('/', '-')
   } catch {
     return String(timestamp)
   }
@@ -156,7 +158,9 @@ export function renderWorkRecord(sessions: CodexReportSession[], reportDate: num
 
   for (const session of sessions) {
     const project = session.projectName || getProjectName(session.cwd)
-    projectGroups.set(project, [...(projectGroups.get(project) ?? []), session])
+    const group = projectGroups.get(project)
+    if (group) group.push(session)
+    else projectGroups.set(project, [session])
     
     const prov = getProviderLabel(session.provider)
     providerStats.set(prov, (providerStats.get(prov) ?? 0) + 1)
@@ -183,17 +187,15 @@ export function renderWorkRecord(sessions: CodexReportSession[], reportDate: num
       : '',
   ].filter(Boolean)
 
-  const body = [...projectGroups.entries()].flatMap(([project, groupedSessions]) => [
-    '',
-    `## 📁 项目：${project}`,
-    ...groupedSessions.flatMap(session => [
-      '',
-      `### [${getProviderLabel(session.provider)}] ${formatSessionTime(session.startedAt, showDates)}–${formatSessionTime(session.endedAt, showDates)}｜${sessionLabel(session)}`,
-      ...session.userMessages.map(message => `- 任务意图：${message}`),
-      ...session.assistantMessages.map(message => `- 完成结论：${message}`),
-    ]),
-  ])
+  for (const [project, groupedSessions] of projectGroups) {
+    header.push('', `## 📁 项目：${project}`)
+    for (const session of groupedSessions) {
+      header.push('', `### [${getProviderLabel(session.provider)}] ${formatSessionTime(session.startedAt, showDates)}–${formatSessionTime(session.endedAt, showDates)}｜${sessionLabel(session)}`)
+      for (const message of session.userMessages) header.push(`- 任务意图：${message}`)
+      for (const message of session.assistantMessages) header.push(`- 完成结论：${message}`)
+    }
+  }
 
-  return [...header, ...body].join('\n').trim()
+  return header.join('\n').trim()
 }
 

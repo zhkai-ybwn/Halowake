@@ -38,7 +38,7 @@
         <WorkbenchButton
           variant="primary"
           :disabled="!workRecord"
-          @click="copyText(combinedContent, t('codexReport.combinedCopied'))"
+          @click="copyForAi"
         >
           <Icon icon="solar:copy-linear" />
           {{ t('codexReport.copyForAi') }}
@@ -46,8 +46,34 @@
       </div>
     </header>
 
+    <div v-if="months.length" class="month-toolbar">
+      <nav class="report-months" :aria-label="t('codexReport.monthDirectory')">
+        <button
+          v-for="month in months"
+          :key="month.key"
+          type="button"
+          class="report-month"
+          :class="{ active: month.key === activeMonth }"
+          :aria-current="month.key === activeMonth ? 'true' : undefined"
+          :aria-label="t('codexReport.monthSessionCount', { month: month.label, count: month.count })"
+          @click="emit('select-month', month.key)"
+        >
+          {{ month.label }}
+          <span>{{ month.count }}</span>
+        </button>
+      </nav>
+      <WorkbenchButton
+        :disabled="!canCopyFullReport || copyingFullReport"
+        :aria-busy="copyingFullReport"
+        @click="emit('copy-full-report')"
+      >
+        <Icon icon="solar:copy-linear" />
+        {{ t(copyingFullReport ? 'codexReport.copyingFullReport' : 'codexReport.copyFullReportForAi') }}
+      </WorkbenchButton>
+    </div>
+
     <!-- Editor & Preview Body -->
-    <div class="editor-body">
+    <div :key="activeMonth" class="editor-body">
       <WorkbenchEmptyState
         v-if="!workRecord"
         icon="solar:document-linear"
@@ -80,13 +106,19 @@ import { useLocale } from '@/composables/useLocale'
 
 const props = defineProps<{
   workRecord: string
-  combinedContent: string
+  webAiPrompt: string
   editorMode: 'markdown' | 'preview'
+  months: { key: number; label: string; count: number }[]
+  activeMonth?: number
+  canCopyFullReport: boolean
+  copyingFullReport: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update:workRecord', value: string): void
   (e: 'update:editorMode', value: 'markdown' | 'preview'): void
+  (e: 'select-month', value: number): void
+  (e: 'copy-full-report'): void
 }>()
 
 const { t } = useLocale()
@@ -99,6 +131,11 @@ const markdownPreview = computed(() => {
 
 function escapeHtml(value: string) {
   return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+}
+
+function copyForAi() {
+  const combined = `${props.webAiPrompt.trim()}\n\n---\n\n${props.workRecord.trim()}`
+  return copyText(combined, t('codexReport.combinedCopied'))
 }
 
 async function copyText(text: string, successMessage: string) {
@@ -190,6 +227,56 @@ async function copyText(text: string, successMessage: string) {
 .editor-actions {
   display: flex;
   gap: 6px;
+}
+
+.month-toolbar {
+  align-items: center;
+  border-bottom: 0.5px solid var(--lumina-separator);
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  padding: 4px 12px;
+}
+
+.report-months {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-height: 84px;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 3px;
+}
+
+.report-month {
+  align-items: baseline;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--lumina-radius-xs);
+  color: var(--lumina-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 11px;
+  gap: 4px;
+  padding: 3px 6px;
+  white-space: nowrap;
+
+  span {
+    color: var(--lumina-text-tertiary);
+    font-size: 10px;
+  }
+
+  &:hover {
+    background: var(--lumina-surface-3);
+    color: var(--lumina-text);
+  }
+
+  &.active {
+    background: var(--lumina-primary-soft);
+    border-color: var(--lumina-primary);
+    color: var(--lumina-primary);
+  }
 }
 
 .editor-body {

@@ -18,6 +18,12 @@
           {{ t('codexReport.yesterday') }}
         </button>
       </div>
+      <NDropdown trigger="click" :options="dateShortcuts" @select="setDateShortcut">
+        <button type="button" class="date-shortcut-trigger">
+          {{ t('codexReport.dateShortcuts') }}
+          <Icon icon="solar:alt-arrow-down-linear" aria-hidden="true" />
+        </button>
+      </NDropdown>
       <NDatePicker
         :value="dateRange"
         type="daterange"
@@ -136,7 +142,8 @@
 </template>
 
 <script setup lang="ts">
-import { NCheckbox, NDatePicker, NInput } from 'naive-ui'
+import { computed } from 'vue'
+import { NCheckbox, NDatePicker, NDropdown, NInput } from 'naive-ui'
 import { useLocale } from '@/composables/useLocale'
 import type { AiToolProvider } from '@/types/codex-report'
 
@@ -158,6 +165,12 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useLocale()
+const dateShortcuts = computed(() => [
+  { key: 'week', label: t('codexReport.thisWeek') },
+  { key: 'month', label: t('codexReport.thisMonth') },
+  { key: 'year', label: t('codexReport.yearToDate') },
+  { key: 'trailingYear', label: t('codexReport.lastTwelveMonths') },
+])
 
 function handleDateRangeUpdate(val: [number, number] | null) {
   if (!val || !val[0] || !val[1]) {
@@ -177,20 +190,46 @@ function handleDateRangeUpdate(val: [number, number] | null) {
   emit('update:dateRange', [start, end.getTime()])
 }
 
-function setDateRange(dayOffset: number) {
+function getDayRange(dayOffset: number): [number, number] {
   const day = new Date()
   day.setDate(day.getDate() + dayOffset)
   day.setHours(0, 0, 0, 0)
-  emit('update:dateRange', [day.getTime(), day.getTime() + 86_399_999])
+  return [day.getTime(), day.setHours(23, 59, 59, 999)]
+}
+
+function setDateRange(dayOffset: number) {
+  emit('update:dateRange', getDayRange(dayOffset))
+}
+
+function setDateShortcut(key: string | number) {
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const [year, month, day] = [today.getFullYear(), today.getMonth(), today.getDate()]
+  let start: Date
+  switch (key) {
+    case 'week':
+      start = new Date(year, month, day - (today.getDay() + 6) % 7)
+      break
+    case 'month':
+      start = new Date(year, month, 1)
+      break
+    case 'year':
+      start = new Date(year, 0, 1)
+      break
+    case 'trailingYear': {
+      const daysInMonth = new Date(year - 1, month + 1, 0).getDate()
+      start = new Date(year - 1, month, Math.min(day, daysInMonth) + 1)
+      break
+    }
+    default:
+      return
+  }
+  emit('update:dateRange', [start.getTime(), today.setHours(23, 59, 59, 999)])
 }
 
 function isCurrentDay(dayOffset: number) {
   if (!props.dateRange) return false
-  const target = new Date()
-  target.setDate(target.getDate() + dayOffset)
-  target.setHours(0, 0, 0, 0)
-  const start = target.getTime()
-  const end = start + 86_399_999
+  const [start, end] = getDayRange(dayOffset)
   return Math.abs(props.dateRange[0] - start) < 1000 && Math.abs(props.dateRange[1] - end) < 1000
 }
 </script>
@@ -204,6 +243,7 @@ function isCurrentDay(dayOffset: number) {
   box-shadow: var(--lumina-shadow-sm);
   display: flex;
   flex: 0 0 auto;
+  flex-wrap: wrap;
   gap: 10px;
   min-height: 42px;
   padding: 6px 12px;
@@ -254,6 +294,25 @@ function isCurrentDay(dayOffset: number) {
 
 .compact-date-picker {
   width: 220px;
+}
+
+.date-shortcut-trigger {
+  align-items: center;
+  background: var(--lumina-surface-3);
+  border: 0.5px solid var(--lumina-separator);
+  border-radius: var(--lumina-radius-sm);
+  color: var(--lumina-text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  font-size: 11px;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--lumina-text);
+  }
 }
 
 .inline-provider-segmented {
@@ -389,9 +448,4 @@ function isCurrentDay(dayOffset: number) {
   white-space: nowrap;
 }
 
-@media (max-width: 1024px) {
-  .filter-strip {
-    flex-wrap: wrap;
-  }
-}
 </style>

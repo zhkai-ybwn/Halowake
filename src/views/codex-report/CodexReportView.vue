@@ -15,7 +15,7 @@
           <Icon icon="solar:refresh-linear" :class="{ 'spin-anim': loading }" />
           {{ loading ? t('codexReport.loading') : t('codexReport.load') }}
         </WorkbenchButton>
-        <WorkbenchButton :disabled="loading || !includedSessions.length" @click="generateWorkRecord">
+        <WorkbenchButton :disabled="loading || !reportScope?.sessions.length" @click="generateWorkRecord">
           <Icon icon="solar:notes-linear" />
           {{ t('codexReport.generate') }}
         </WorkbenchButton>
@@ -64,7 +64,13 @@
       <CodexReportEditor
         v-model:work-record="workRecord"
         v-model:editor-mode="editorMode"
-        :combined-content="combinedContent"
+        :web-ai-prompt="webAiPrompt"
+        :months="reportMonths"
+        :active-month="activeMonth?.key"
+        :can-copy-full-report="!loading && !!includedSessions.length"
+        :copying-full-report="copyingFullReport"
+        @select-month="selectedMonth = $event"
+        @copy-full-report="copyFullReport"
       />
     </section>
 
@@ -84,7 +90,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 import WorkbenchTopbar from '@/components/workbench/WorkbenchTopbar.vue'
 import WorkbenchIdentity from '@/components/workbench/WorkbenchIdentity.vue'
@@ -95,6 +101,7 @@ import { useLocale } from '@/composables/useLocale'
 import type { AiToolProvider, CodexProjectInfo, CodexReportSession } from '@/types/codex-report'
 import {
   DEFAULT_WEB_AI_PROMPT,
+  formatReportDate,
   formatSessionTime,
   getProjectName,
   hasWorkContent,
@@ -107,9 +114,14 @@ import CodexSessionList from './components/CodexSessionList.vue'
 import CodexReportEditor from './components/CodexReportEditor.vue'
 import CodexProjectFilterModal from './components/CodexProjectFilterModal.vue'
 import CodexPromptDrawer from './components/CodexPromptDrawer.vue'
+import type { FullReportCopyRequest } from './work-record.worker'
 
 type SessionView = 'all' | 'included' | 'excluded'
 type EditorMode = 'markdown' | 'preview'
+type DateRange = [number, number]
+type LoadedReport = { range: DateRange; provider: AiToolProvider; sessions: CodexReportSession[] }
+type ReportMonth = { key: number; label: string; count: number; sessions: CodexReportSession[] }
+type ReportScope = { key: string; range: DateRange; sessions: CodexReportSession[] }
 
 const SELECTED_PROJECTS_KEY = 'lumina.codex-report.selected-projects.v1'
 
@@ -119,14 +131,13 @@ const { t } = useLocale()
 const today = new Date()
 today.setHours(0, 0, 0, 0)
 
-const dateRange = ref<[number, number] | null>([today.getTime(), today.getTime() + 86_399_999])
+const dateRange = ref<DateRange | null>([today.getTime(), today.setHours(23, 59, 59, 999)])
 const selectedProvider = ref<AiToolProvider>('all')
-const sessions = ref<CodexReportSession[]>([])
+const loadedReport = shallowRef<LoadedReport | null>(null)
+const sessions = computed(() => loadedReport.value?.sessions ?? [])
 const includedIds = ref<string[]>([])
 const loading = ref(false)
 let loadSequence = 0
-let lastGeneratedRecord = ''
-let staleRecordWarningShown = false
 let loadTimer: ReturnType<typeof setTimeout> | undefined
 
 const availableProjects = ref<CodexProjectInfo[]>([])
@@ -141,7 +152,12 @@ const keyword = ref('')
 const autoExcludeInvalid = ref(true)
 const sessionView = ref<SessionView>('all')
 const editorMode = ref<EditorMode>('markdown')
-const workRecord = ref('')
+const selectedMonth = ref<number>()
+const drafts = shallowReactive(new Map<string, { text: string; original: string }>())
+let warnedDraftKey: string | undefined
+const copyingFullReport = ref(false)
+let cancelFullCopy: (() => void) | undefined
+let disposed = false
 const promptDrawerOpen = ref(false)
 const webAiPrompt = ref(DEFAULT_WEB_AI_PROMPT)
 
@@ -196,11 +212,11 @@ const selectedProjectSet = computed(() => selectedProjects.value === null ? null
 
 const filteredSessions = computed(() =>
   sessions.value.filter(session => {
-    const matchesProv = selectedProvider.value === 'all' || session.provider === selectedProvider.value
+    const provider = loadedReport.value?.provider
+    if (provider !== 'all' && session.provider !== provider) return false
     const projName = session.projectName || getProjectName(session.cwd)
     const matchesProj = selectedProjectSet.value === null || selectedProjectSet.value.has(projName)
-    const matchesKey = matchesKeyword(session, keyword.value)
-    return matchesProv && matchesProj && matchesKey
+    return matchesProj && matchesKeyword(session, keyword.value)
   })
 )
 
@@ -234,9 +250,67 @@ const timeRange = computed(() => {
     : '—'
 })
 
-const combinedContent = computed(
-  () => `${webAiPrompt.value.trim()}\n\n---\n\n${workRecord.value.trim()}`
-)
+const browseByMonth = computed(() => {
+  const range = loadedReport.value?.range
+  if (!range) return false
+  const cutoff = new Date(range[0])
+  cutoff.setHours(0, 0, 0, 0)
+  cutoff.setDate(cutoff.getDate() + 31)
+  return range[1] >= cutoff.getTime()
+})
+
+const reportMonths = computed<ReportMonth[]>(() => {
+  const range = loadedReport.value?.range
+  if (!range || !browseByMonth.value) return []
+  const months = new Map<number, ReportMonth>()
+  for (const session of filteredSessions.value) {
+    const startedAt = Date.parse(session.startedAt)
+    const timestamp = Number.isFinite(startedAt) ? startedAt : range[0]
+    const date = new Date(Math.max(range[0], Math.min(range[1], timestamp)))
+    const key = new Date(date.getFullYear(), date.getMonth(), 1).getTime()
+    const month = months.get(key)
+    if (month) {
+      month.sessions.push(session)
+      month.count++
+    } else {
+      months.set(key, { key, label: formatReportDate(key).slice(0, 7), count: 1, sessions: [session] })
+    }
+  }
+  return [...months.values()].sort((a, b) => b.key - a.key)
+})
+
+const activeMonth = computed(() => reportMonths.value.find(month => month.key === selectedMonth.value) ?? reportMonths.value[0])
+
+const reportScope = computed<ReportScope | null>(previous => {
+  const range = loadedReport.value?.range
+  if (!range) return null
+  if (!browseByMonth.value) return { key: 'short', range, sessions: includedSessions.value }
+  const month = activeMonth.value
+  if (!month) return null
+  const monthEnd = new Date(month.key)
+  monthEnd.setMonth(monthEnd.getMonth() + 1)
+  const key = `${range[0]}:${range[1]}:${month.key}`
+  const selected = month.sessions.filter(session => includedSet.value.has(sessionSelectionKey(session)))
+  if (previous?.key === key && previous.sessions.length === selected.length &&
+      selected.every((session, index) => session === previous.sessions[index])) return previous
+  return { key, range: [Math.max(range[0], month.key), Math.min(range[1], monthEnd.getTime() - 1)], sessions: selected }
+})
+
+const generatedRecord = computed(() => {
+  const scope = reportScope.value
+  return scope ? renderWorkRecord(scope.sessions, ...scope.range) : ''
+})
+
+const draftKey = computed(() => reportScope.value?.key ?? (browseByMonth.value ? '' : 'short'))
+const workRecord = computed({
+  get: () => drafts.get(draftKey.value)?.text ?? generatedRecord.value,
+  set: (text: string) => {
+    const key = draftKey.value
+    const original = drafts.get(key)?.original ?? generatedRecord.value
+    if (text === original) drafts.delete(key)
+    else drafts.set(key, { text, original })
+  },
+})
 
 watch(selectedProjects, val => {
   try {
@@ -253,12 +327,9 @@ watch(
     ++loadSequence
     if (!dateRange.value) {
       loading.value = false
-      sessions.value = []
+      loadedReport.value = null
+      selectedMonth.value = undefined
       includedIds.value = []
-      if (workRecord.value === lastGeneratedRecord) {
-        workRecord.value = ''
-        lastGeneratedRecord = ''
-      }
       return
     }
     loading.value = true
@@ -277,12 +348,10 @@ watch(autoExcludeInvalid, exclude => {
   includedIds.value = [...included]
 })
 
-// Keep automatic output in sync without overwriting user-edited Markdown.
-watch(includedSessions, () => {
-  if (loading.value) return
-  if (workRecord.value === lastGeneratedRecord) generateWorkRecord()
-  else if (!staleRecordWarningShown) {
-    staleRecordWarningShown = true
+watch(reportScope, (scope, previous) => {
+  if (scope?.key !== previous?.key) warnedDraftKey = undefined
+  if (scope && scope.key === previous?.key && drafts.has(scope.key) && warnedDraftKey !== scope.key) {
+    warnedDraftKey = scope.key
     message.warning(t('codexReport.filtersChangedAfterEdit'))
   }
 }, { flush: 'post' })
@@ -310,7 +379,12 @@ async function fetchProjects() {
   }
 }
 
-onUnmounted(() => { clearTimeout(loadTimer); ++loadSequence })
+onUnmounted(() => {
+  clearTimeout(loadTimer)
+  ++loadSequence
+  disposed = true
+  cancelFullCopy?.()
+})
 
 async function loadSessions() {
   clearTimeout(loadTimer)
@@ -321,9 +395,10 @@ async function loadSessions() {
   const request = ++loadSequence
   loading.value = true
   try {
-    const providers = selectedProvider.value === 'all'
+    const provider = selectedProvider.value
+    const providers = provider === 'all'
       ? ['codex', 'claude', 'antigravity', 'opencode']
-      : [selectedProvider.value]
+      : [provider]
 
     const startDate = new Date(dateRange.value[0])
     const endDate = new Date(dateRange.value[1])
@@ -342,15 +417,18 @@ async function loadSessions() {
       providers,
     }, warnings => { if (request === loadSequence) sessionWarnings.value = warnings })
     if (request !== loadSequence) return
-    sessions.value = loadedSessions
-    includedIds.value = sessions.value
+    const range: DateRange = [startDate.getTime(), endDate.getTime()]
+    if (loadedReport.value?.range[0] !== range[0] || loadedReport.value?.range[1] !== range[1]) {
+      selectedMonth.value = undefined
+    }
+    loadedReport.value = { range, provider, sessions: loadedSessions }
+    includedIds.value = loadedSessions
       .filter(session => !autoExcludeInvalid.value || hasWorkContent(session))
       .map(sessionSelectionKey)
     sessionView.value = 'all'
-    if (workRecord.value === lastGeneratedRecord) generateWorkRecord()
   } catch (error) {
     if (request !== loadSequence) return
-    sessions.value = []
+    loadedReport.value = null
     includedIds.value = []
     message.error(error instanceof Error ? error.message : String(error))
   } finally {
@@ -359,10 +437,45 @@ async function loadSessions() {
 }
 
 function generateWorkRecord() {
-  if (dateRange.value) {
-    lastGeneratedRecord = renderWorkRecord(includedSessions.value, dateRange.value[0], dateRange.value[1])
-    workRecord.value = lastGeneratedRecord
-    staleRecordWarningShown = false
+  drafts.delete(draftKey.value)
+  warnedDraftKey = undefined
+}
+
+async function copyFullReport() {
+  const range = loadedReport.value?.range
+  if (!range || !includedSessions.value.length || loading.value || copyingFullReport.value) return
+
+  const request: FullReportCopyRequest = {
+    range,
+    sessions: includedSessions.value,
+    prompt: t('codexReport.workOutcomesPrompt'),
+  }
+  copyingFullReport.value = true
+  let worker: Worker | undefined
+  try {
+    const reportWorker = new Worker(new URL('./work-record.worker.ts', import.meta.url), { type: 'module' })
+    worker = reportWorker
+    const result = new Promise<string>((resolve, reject) => {
+      cancelFullCopy = () => reject(new Error('Report view closed'))
+      reportWorker.onmessage = (event: MessageEvent<string>) => resolve(event.data)
+      reportWorker.onerror = event => reject(event.error ?? new Error(event.message))
+      reportWorker.onmessageerror = () => reject(new Error(t('codexReport.fullReportGenerationFailed')))
+      reportWorker.postMessage(request)
+    })
+
+    if (typeof ClipboardItem === 'function' && navigator.clipboard.write) {
+      const text = result.then(content => new Blob([content], { type: 'text/plain' }))
+      await Promise.all([text, navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })])])
+    } else {
+      await navigator.clipboard.writeText(await result)
+    }
+    if (!disposed) message.success(t('codexReport.fullReportCopied'))
+  } catch (error) {
+    if (!disposed) message.error(t('codexReport.copyFailed', { error: error instanceof Error ? error.message : String(error) }))
+  } finally {
+    worker?.terminate()
+    cancelFullCopy = undefined
+    copyingFullReport.value = false
   }
 }
 

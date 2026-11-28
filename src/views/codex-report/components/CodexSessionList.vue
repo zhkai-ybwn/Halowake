@@ -37,7 +37,14 @@
     </div>
 
     <!-- Session List / Empty states -->
-    <div class="session-list-container">
+    <div
+      ref="sessionViewport"
+      class="session-list-container"
+      role="region"
+      :tabindex="listSessions.length ? 0 : undefined"
+      :aria-label="t('codexReport.sessions')"
+      @scroll.passive="syncViewport"
+    >
       <WorkbenchEmptyState
         v-if="!loading && !sessions.length"
         icon="solar:notes-linear"
@@ -73,10 +80,15 @@
         v-else
         :value="includedIds"
         class="session-card-list"
+        :style="{
+          '--session-row-height': `${SESSION_ROW_HEIGHT}px`,
+          paddingBlockStart: `${firstVisible * SESSION_ROW_HEIGHT}px`,
+          paddingBlockEnd: `${(listSessions.length - endVisible) * SESSION_ROW_HEIGHT}px`,
+        }"
         @update:value="onSelectionChange"
       >
         <label
-          v-for="session in listSessions"
+          v-for="session in visibleSessions"
           :key="sessionSelectionKey(session)"
           class="session-card"
           :class="{ 'is-included': includedSet.has(sessionSelectionKey(session)) }"
@@ -96,7 +108,7 @@
               <span class="session-time">{{ formatSessionTime(session.startedAt) }}</span>
             </div>
             <p class="session-snippet">
-              {{ session.userMessages[0] || session.assistantMessages[0] || t('codexReport.noFacts') }}
+              {{ (session.userMessages[0] || session.assistantMessages[0] || t('codexReport.noFacts')).slice(0, 360) }}
             </p>
             <div class="card-status">
               <span
@@ -120,7 +132,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { NCheckbox, NCheckboxGroup } from 'naive-ui'
 import WorkbenchButton from '@/components/workbench/WorkbenchButton.vue'
 import WorkbenchEmptyState from '@/components/workbench/WorkbenchEmptyState.vue'
@@ -156,6 +168,46 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useLocale()
+const SESSION_ROW_HEIGHT = 100
+const BUFFER_ROWS = 6
+const sessionViewport = ref<HTMLElement | null>(null)
+const scrollTop = ref(0)
+const viewportHeight = ref(0)
+let resizeObserver: ResizeObserver | undefined
+
+const windowTop = computed(() => Math.min(
+  scrollTop.value,
+  Math.max(0, props.listSessions.length * SESSION_ROW_HEIGHT - viewportHeight.value),
+))
+const firstVisible = computed(() => Math.max(0, Math.floor(windowTop.value / SESSION_ROW_HEIGHT) - BUFFER_ROWS))
+const endVisible = computed(() => Math.min(
+  props.listSessions.length,
+  Math.ceil((windowTop.value + viewportHeight.value) / SESSION_ROW_HEIGHT) + BUFFER_ROWS,
+))
+const visibleSessions = computed(() => props.listSessions.slice(firstVisible.value, endVisible.value))
+
+function syncViewport() {
+  const viewport = sessionViewport.value
+  if (!viewport) return
+  scrollTop.value = Math.max(0, viewport.scrollTop)
+  viewportHeight.value = viewport.clientHeight
+}
+
+watch([() => props.filteredSessions, () => props.sessionView], () => {
+  if (sessionViewport.value) sessionViewport.value.scrollTop = 0
+  scrollTop.value = 0
+})
+watch(() => props.listSessions.length, syncViewport, { flush: 'post' })
+
+onMounted(() => {
+  syncViewport()
+  if (sessionViewport.value && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(syncViewport)
+    resizeObserver.observe(sessionViewport.value)
+  }
+})
+
+onUnmounted(() => resizeObserver?.disconnect())
 
 function onSelectionChange(val: (string | number)[]) {
   emit('update:includedIds', val as string[])
@@ -256,14 +308,15 @@ const includedSet = computed(() => new Set(props.includedIds))
   flex: 1;
   flex-direction: column;
   min-height: 0;
+  overflow-anchor: none;
   overflow-y: auto;
   padding: 4px 8px 8px;
 }
 
 .session-card-list {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
-  gap: 6px;
   width: 100%;
 }
 
@@ -272,9 +325,13 @@ const includedSet = computed(() => new Set(props.includedIds))
   background: var(--lumina-surface-elevated);
   border: 0.5px solid var(--lumina-separator);
   border-radius: var(--lumina-radius-sm);
+  box-sizing: border-box;
   cursor: pointer;
   display: flex;
+  flex: 0 0 auto;
   gap: 8px;
+  height: calc(var(--session-row-height) - 6px);
+  margin-bottom: 6px;
   padding: 8px 10px;
   transition: all var(--lumina-duration-fast) var(--lumina-ease-out);
 
