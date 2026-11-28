@@ -13,7 +13,7 @@ export interface GitFileStatus {
   x: string // index status
   y: string // worktree status
   path: string
-  originalPath?: string // rename 时可用
+  originalPath?: string | null // rename 时可用
   type: GitChangeType
   staged: boolean
   unstaged: boolean
@@ -23,7 +23,7 @@ export interface GitRepoInfoResponse {
   repoPath: string
   repoRoot: string
   branch: string
-  status: string[]
+  status: GitFileStatus[]
   stagedFiles: string[]
   stagedDiff: string
 }

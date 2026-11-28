@@ -46,6 +46,7 @@ describe('Git Assistant selected-file commit', () => {
       finishListening = () => resolve(() => {})
     }))
     const repoPath = '/projects/example'
+    const checkedPath = 'docs/待确认/AMI 查询与操作反馈优化方案.html'
     localStorage.setItem(GIT_REPO_STORAGE_KEY, repoPath)
     const pinia = createPinia()
     useAiSettingsStore(pinia).$patch({
@@ -59,8 +60,11 @@ describe('Git Assistant selected-file commit', () => {
         case 'load_git_snapshot':
           return {
             repoPath, repoRoot: repoPath, branch: 'main', branches: [],
-            status: [' M checked.ts', 'M  staged.ts'], stagedFiles: ['staged.ts'],
-            stagedDiff: '', fileStats: [], repositoryState: { hasCommits: true },
+            status: [
+              { raw: '?? ' + checkedPath, x: '?', y: '?', path: checkedPath, type: 'untracked', staged: false, unstaged: true },
+              { raw: 'M  staged.ts', x: 'M', y: ' ', path: 'staged.ts', type: 'modified', staged: true, unstaged: false },
+            ],
+            stagedFiles: ['staged.ts'], stagedDiff: '', fileStats: [], repositoryState: { hasCommits: true },
           }
         case 'load_git_file_stats': return []
         case 'load_git_file_diff': return { diff: 'file diff' }
@@ -83,6 +87,8 @@ describe('Git Assistant selected-file commit', () => {
       await flushPromises()
       const rows = wrapper.findAll('.file-row')
       expect(rows).toHaveLength(2)
+      expect(rows[0]!.get('.path-cell').text()).toBe(checkedPath)
+      expect(rows[0]!.get('.extension-cell').text()).toBe('html')
       const generate = wrapper.get('.ai-gen-btn--initial')
       expect(generate.attributes('disabled')).toBeDefined()
       await rows[0]!.get('input[type="checkbox"]').setValue(true)
@@ -93,7 +99,7 @@ describe('Git Assistant selected-file commit', () => {
       await generate.trigger('click')
       await flushPromises()
       expect(invokeMock).toHaveBeenCalledWith('build_git_commit_prompt', {
-        payload: expect.objectContaining({ selectedFiles: ['checked.ts'] }),
+        payload: expect.objectContaining({ selectedFiles: [checkedPath] }),
       })
       expect(wrapper.get('.error-banner').text()).toContain(providerError)
       generationError = 'AI_GENERATION_CANCELLED'
@@ -111,7 +117,7 @@ describe('Git Assistant selected-file commit', () => {
       finishListening()
       await flushPromises()
       expect(invokeMock).toHaveBeenCalledWith('commit_git_changes', {
-        payload: { repoPath, title: 'Update checked file', body: 'One change', selectedFiles: ['checked.ts'] },
+        payload: { repoPath, title: 'Update checked file', body: 'One change', selectedFiles: [checkedPath] },
       })
       expect(wrapper.get('.commit-submit-btn').attributes('disabled')).toBeDefined()
     } finally {

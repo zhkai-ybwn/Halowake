@@ -7,7 +7,7 @@ pub struct GitSnapshot {
     pub repo_root: String,
     pub branch: String,
     pub repository_state: GitRepositoryState,
-    pub status: Vec<String>,
+    pub status: Vec<ParsedGitFile>,
     pub staged_files: Vec<String>,
     pub staged_diff: String,
     pub file_stats: Vec<GitFileStat>,
@@ -375,7 +375,7 @@ pub struct OllamaGenerateResponse {
     pub error: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ParsedGitFile {
     pub raw: String,
@@ -383,6 +383,7 @@ pub struct ParsedGitFile {
     pub y: String,
     pub path: String,
     pub original_path: Option<String>,
+    #[serde(rename = "type")]
     pub change_type: String,
     pub staged: bool,
     pub unstaged: bool,

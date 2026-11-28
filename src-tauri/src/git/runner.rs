@@ -650,6 +650,35 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
     }
 
     #[test]
+    fn selected_commit_uses_literal_chinese_path_with_spaces_from_snapshot() {
+        let repo = tempfile::tempdir().unwrap();
+        git(repo.path(), &["init"]);
+        git(repo.path(), &["config", "user.name", "Halowake Test"]);
+        git(repo.path(), &["config", "user.email", "halowake@example.test"]);
+        let file_name = "docs/待确认/AMI 查询与操作反馈优化方案.html";
+        write_file(&repo.path().join(file_name), "<p>文档</p>\n");
+        let repo_path = repo.path().to_string_lossy();
+
+        let displayed = run_git_raw(&repo_path, &["status", "--porcelain=v1", "--untracked-files=all"])
+            .expect("read git status");
+        assert_eq!(displayed.trim_end(), format!("?? \"{file_name}\""));
+
+        let snapshot = load_git_snapshot(&repo_path, true).expect("load snapshot");
+        assert_eq!(snapshot.status.len(), 1);
+        assert_eq!(snapshot.status[0].path, file_name);
+        assert_eq!(snapshot.status[0].change_type, "untracked");
+        assert!(load_selected_file_diff(&repo_path, &snapshot.status[0].path).unwrap().contains("+<p>文档</p>"));
+        commit_changes(&GitCommitPayload {
+            repo_path: repo_path.to_string(),
+            title: "Add Chinese document".to_string(),
+            body: String::new(),
+            selected_files: snapshot.status.into_iter().map(|file| file.path).collect(),
+        }).expect("commit the path returned by the snapshot");
+        let committed = run_git_raw(&repo_path, &["show", "--format=", "--name-only", "-z", "HEAD"]).unwrap();
+        assert_eq!(committed, format!("{file_name}\0"));
+    }
+
+    #[test]
     fn status_keeps_chinese_paths_readable() {
         let repo = temp_repo("chinese-path");
         git(&repo, &["init"]);
@@ -894,7 +923,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         assert!(result.stdout.contains("CONFLICT"));
         let snapshot = load_git_snapshot(&repo_path, true).expect("load conflicted repository");
         assert!(snapshot.repository_state.merge_in_progress);
-        assert!(snapshot.status.iter().any(|line| line.starts_with("UU translations.json")));
+        assert!(snapshot.status.iter().any(|file| file.path == "translations.json" && file.change_type == "updated-but-unmerged"));
         assert!(snapshot.staged_files.iter().any(|path| path == "added.txt"));
         assert!(snapshot.file_stats.is_empty(), "conflict refresh must not compute line statistics");
         let lightweight = load_git_snapshot_with_details(&repo_path, false, false)
@@ -1199,7 +1228,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
             let repo_path = repo.to_string_lossy().to_string();
             let staged_before = run_git_raw(&repo_path, &["diff", "--cached", "--binary"]).unwrap();
             let index_before = fs::read(repo.join(".git/index")).unwrap();
-            assert!(load_git_status(&repo_path).unwrap().lines().all(|line| !line.ends_with(".ts")));
+            assert!(load_git_status(&repo_path).unwrap().iter().all(|file| !file.path.ends_with(".ts")));
             assert_eq!(fs::read(repo.join(".git/index")).unwrap(), index_before, "status must stay read-only");
 
             let expected_branch = match action {
@@ -1353,13 +1382,17 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         git(&repo, &["init"]);
         git(&repo, &["config", "user.name", "Halowake Test"]);
         git(&repo, &["config", "user.email", "halowake@example.test"]);
-        for name in ["file.ts", "space name.ts", "中文.ts", "staged.ts", "deleted.ts", "mode.ts"] {
+        git(&repo, &["config", "status.renames", "true"]);
+        git(&repo, &["config", "diff.renames", "true"]);
+        let staged_name = "staged 中文.ts";
+        for name in ["file.ts", "space name.ts", "中文.ts", staged_name, "deleted.ts", "mode.ts"] {
             write_file(&repo.join(name), "initial\n");
         }
         fs::write(repo.join("binary.dat"), b"\0initial").unwrap();
+        write_file(&repo.join("old name.ts"), "renamed content\n");
         git(&repo, &["add", "."]);
         git(&repo, &["commit", "-m", "initial"]);
-        for name in ["file.ts", "space name.ts", "中文.ts", "staged.ts"] {
+        for name in ["file.ts", "space name.ts", "中文.ts", staged_name] {
             write_file(&repo.join(name), "changed\n");
         }
         fs::remove_file(repo.join("deleted.ts")).unwrap();
@@ -1369,17 +1402,33 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         git(&repo, &["update-index", "--chmod=+x", "mode.ts"]);
         git(&repo, &["commit", "-m", "executable"]);
         git(&repo, &["config", "core.filemode", "true"]);
-        git(&repo, &["add", "staged.ts"]);
+        git(&repo, &["add", staged_name]);
+        git(&repo, &["mv", "old name.ts", "new name.ts"]);
         let repo_path = repo.to_string_lossy();
-        let raw = run_git_raw(&repo_path, &["status", "--porcelain=v1", "--untracked-files=all"]).unwrap();
-        let filtered = load_git_status(&repo_path).unwrap();
-        assert_eq!(filtered, raw);
-        assert!(filtered.contains("binary.dat"));
-        assert!(filtered.contains("space name.ts"));
-        assert!(filtered.contains("?? new.ts"));
-        assert!(filtered.contains("M  staged.ts"));
-        assert!(filtered.contains(" D deleted.ts"));
-        assert!(filtered.contains(" M mode.ts"));
+        let snapshot = load_git_snapshot(&repo_path, true).unwrap();
+        assert_eq!(snapshot.status.len(), 9);
+        for (path, x, y) in [
+            ("binary.dat", " ", "M"),
+            ("space name.ts", " ", "M"),
+            ("new.ts", "?", "?"),
+            (staged_name, "M", " "),
+            ("deleted.ts", " ", "D"),
+            ("mode.ts", " ", "M"),
+        ] {
+            assert!(snapshot.status.iter().any(|file| file.path == path && file.x == x && file.y == y), "{path}");
+        }
+        let renamed = snapshot.status.iter().find(|file| file.path == "new name.ts").unwrap();
+        assert_eq!(renamed.original_path.as_deref(), Some("old name.ts"));
+        assert_eq!(renamed.change_type, "renamed");
+        assert!(snapshot.staged_files.iter().any(|path| path == staged_name));
+        for (path, added, removed) in [
+            ("space name.ts", Some(1), Some(1)),
+            (staged_name, Some(1), Some(1)),
+            ("new name.ts", Some(0), Some(0)),
+            ("binary.dat", None, None),
+        ] {
+            assert!(snapshot.file_stats.iter().any(|stat| stat.path == path && stat.added == added && stat.removed == removed), "{path}");
+        }
         fs::remove_dir_all(&repo).expect("remove temp repo");
     }
 

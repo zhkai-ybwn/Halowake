@@ -4,7 +4,6 @@ import { useLocale } from '@/composables/useLocale'
 import { loadGitBranches, loadGitFileStats, loadGitSnapshot, type GitBranch, type GitSnapshot } from '@/services/git/git-service'
 import { ensureGitProjectProfile } from '@/services/git/git-profile-service'
 import { useWorkspaceStore } from '@/stores/workspace'
-import { parseGitStatusLine } from '@/utils/git-status'
 import {
   GIT_RECENT_REPOS_STORAGE_KEY,
   GIT_REPO_STORAGE_KEY,
@@ -12,7 +11,6 @@ import {
 import { normalizePath, getRepoDisplayName } from './utils'
 
 const MAX_RECENT_REPOS = 8
-const CONFLICT_CODES = new Set(['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'])
 
 function sameRepository(left: string, right: string) {
   const normalize = (path: string) => {
@@ -157,16 +155,19 @@ export function useGitSnapshot() {
       const root = result.repoRoot || path
       const previous = snapshot.value
       const sameBranch = sameRepository(repoPath.value, root) && previous?.branch === result.branch
-      const statuses = result.status.map(line => line.slice(0, 2)).filter(code => code !== '??' && code !== '!!')
-      const loadStats = result.repositoryState.hasCommits && statuses.length && !statuses.some(code => CONFLICT_CODES.has(code))
+      const loadStats = result.repositoryState.hasCommits
+        && result.status.some(file => file.type !== 'untracked' && file.x !== '!')
+        && !result.status.some(file => file.type === 'updated-but-unmerged')
       if (loadStats && sameBranch && previous && !result.fileStats.length) {
         result.fileStats = previous.fileStats
       }
       if (!sameBranch) selectedRaws.value = []
-      else if (selectedRaws.value.length) {
-        const rawByPath = new Map(result.status.map(raw => [parseGitStatusLine(raw).path, raw]))
+      else if (previous && selectedRaws.value.length) {
+        const pathByRaw = new Map(previous.status.map(file => [file.raw, file.path]))
+        const rawByPath = new Map(result.status.map(file => [file.path, file.raw]))
         selectedRaws.value = selectedRaws.value.flatMap(raw => {
-          const currentRaw = rawByPath.get(parseGitStatusLine(raw).path)
+          const path = pathByRaw.get(raw)
+          const currentRaw = path === undefined ? undefined : rawByPath.get(path)
           return currentRaw ? [currentRaw] : []
         })
       }

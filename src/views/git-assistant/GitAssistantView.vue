@@ -687,7 +687,6 @@ import {
 import { openGitLogWindow } from '@/services/git/git-log-window'
 import { openGitDiffWindow } from '@/services/git/git-diff-window'
 import { useAiSettingsStore } from '@/stores/ai-settings'
-import { parseGitStatusList } from '@/utils/git-status'
 import GitChangeExplorer from './components/GitChangeExplorer.vue'
 import GitCommandDialog from './components/GitCommandDialog.vue'
 import GitCommitAssistant from './components/GitCommitAssistant.vue'
@@ -783,12 +782,12 @@ const recentRepoManagerOpen = ref(false)
 const repositoryRulesOpen = ref(false)
 // ── Computed ──
 
-const parsedFiles = computed<GitFileStatus[]>(() => parseGitStatusList(snapshot.value?.status ?? []))
+const parsedFiles = computed<GitFileStatus[]>(() => snapshot.value?.status ?? [])
 
 const allFiles = computed<GitAssistantFileView[]>(() => {
-  const statsByPath = new Map((snapshot.value?.fileStats ?? []).map(stat => [normalizePath(stat.path), stat]))
+  const statsByPath = new Map((snapshot.value?.fileStats ?? []).map(stat => [stat.path, stat]))
   return parsedFiles.value.map(file => {
-    const stats = statsByPath.get(normalizePath(file.path))
+    const stats = statsByPath.get(file.path)
     return {
       ...file,
       fileName: getFileName(file.path),

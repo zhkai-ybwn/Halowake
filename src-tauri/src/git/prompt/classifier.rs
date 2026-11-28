@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use crate::git::{parser::parse_git_status_line, runner};
+use crate::git::runner;
 
 use super::{
     EvidenceLine, FileClassification, PreparedPromptFile, PromptBudgetPlan, PromptProfile,
@@ -8,13 +8,12 @@ use super::{
 };
 
 pub(super) fn load_file_actions(repo_path: &str) -> BTreeMap<String, String> {
-    let Ok(status_raw) = runner::load_git_status(repo_path) else {
+    let Ok(status) = runner::load_git_status(repo_path) else {
         return BTreeMap::new();
     };
 
-    status_raw
-        .lines()
-        .map(parse_git_status_line)
+    status
+        .into_iter()
         .map(|file| (file.path, file.change_type))
         .collect()
 }

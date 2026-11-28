@@ -1,11 +1,12 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { GitFileStatus } from '@/types/git'
 
 export interface GitSnapshot {
   repoPath: string
   repoRoot: string
   branch: string
   repositoryState: GitRepositoryState
-  status: string[]
+  status: GitFileStatus[]
   stagedFiles: string[]
   stagedDiff: string
   fileStats: GitFileStat[]

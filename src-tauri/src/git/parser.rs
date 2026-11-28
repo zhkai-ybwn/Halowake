@@ -1,79 +1,74 @@
 use crate::git::models::ParsedGitFile;
 
 pub fn parse_git_status_line(line: &str) -> ParsedGitFile {
-    let raw = line.to_string();
+    let (x, y, body) = status_fields(line);
+    let (path, original_path) = if x == 'R' || y == 'R' {
+        body.split_once(" -> ")
+            .map(|(original, path)| (path, Some(original)))
+            .unwrap_or((body, None))
+    } else {
+        (body, None)
+    };
+    parsed_file(line.to_string(), x, y, path, original_path)
+}
 
-    if line.starts_with("??") {
-        let path = line.get(3..).unwrap_or("").to_string();
-        return ParsedGitFile {
-            raw,
-            x: "?".to_string(),
-            y: "?".to_string(),
-            path,
-            original_path: None,
-            change_type: "untracked".to_string(),
-            staged: false,
-            unstaged: true,
+pub fn parse_git_status_z(output: &str) -> Vec<ParsedGitFile> {
+    let mut files = Vec::new();
+    let mut records = output.split_terminator('\0');
+    while let Some(record) = records.next() {
+        let (x, y, path) = status_fields(record);
+        // Porcelain v1 -z lists the destination first, then the original path.
+        let original_path = if matches!(x, 'R' | 'C') || matches!(y, 'R' | 'C') {
+            records.next()
+        } else {
+            None
         };
+        let raw = match original_path {
+            Some(original) => format!("{record}\0{original}"),
+            None => record.to_string(),
+        };
+        files.push(parsed_file(raw, x, y, path, original_path));
     }
+    files
+}
 
-    let x = line.chars().nth(0).unwrap_or(' ');
-    let y = line.chars().nth(1).unwrap_or(' ');
-    let body = line.get(3..).unwrap_or("").to_string();
+fn status_fields(record: &str) -> (char, char, &str) {
+    let mut codes = record.chars();
+    let x = codes.next().unwrap_or(' ');
+    let y = codes.next().unwrap_or(' ');
+    (x, y, record.get(3..).unwrap_or(""))
+}
+
+fn parsed_file(raw: String, x: char, y: char, path: &str, original_path: Option<&str>) -> ParsedGitFile {
+    let untracked = (x, y) == ('?', '?');
     let unmerged = is_unmerged_status(x, y);
-
-    if (x == 'R' || y == 'R') && body.contains(" -> ") {
-        let parts: Vec<&str> = body.splitn(2, " -> ").collect();
-        let original_path = parts.get(0).unwrap_or(&"").to_string();
-        let path = parts.get(1).unwrap_or(&"").to_string();
-
-        return ParsedGitFile {
-            raw,
-            x: x.to_string(),
-            y: y.to_string(),
-            path,
-            original_path: Some(original_path),
-            change_type: "renamed".to_string(),
-            staged: x != ' ',
-            unstaged: y != ' ',
-        };
-    }
-
-    if unmerged {
-        return ParsedGitFile {
-            raw,
-            x: x.to_string(),
-            y: y.to_string(),
-            path: body,
-            original_path: None,
-            change_type: "updated-but-unmerged".to_string(),
-            staged: false,
-            unstaged: true,
-        };
-    }
-
-    let status_char = if x != ' ' { x } else { y };
-
-    let change_type = match status_char {
-        'M' => "modified",
-        'A' => "added",
-        'D' => "deleted",
-        'R' => "renamed",
-        'C' => "copied",
-        'U' => "updated-but-unmerged",
-        _ => "unknown",
-    }
-    .to_string();
+    let change_type = if untracked {
+        "untracked"
+    } else if unmerged {
+        "updated-but-unmerged"
+    } else if original_path.is_some() && (x == 'R' || y == 'R') {
+        "renamed"
+    } else {
+        match if x != ' ' { x } else { y } {
+            'M' => "modified",
+            'A' => "added",
+            'D' => "deleted",
+            'R' => "renamed",
+            'C' => "copied",
+            'U' => "updated-but-unmerged",
+            _ => "unknown",
+        }
+    };
 
     ParsedGitFile {
         raw,
         x: x.to_string(),
         y: y.to_string(),
-        path: body,
-        original_path: None,
-        change_type,
-        staged: x != ' ',
-        unstaged: y != ' ',
+        path: path.to_string(),
+        original_path: original_path.map(str::to_string),
+        change_type: change_type.to_string(),
+        staged: !untracked && !unmerged && x != ' ',
+        unstaged: unmerged || y != ' ',
     }
 }
 

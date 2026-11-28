@@ -1,26 +1,29 @@
 use std::{collections::{HashMap, HashSet}, fs, io::Write, path::PathBuf, thread};
 
 use crate::git::models::{
-    GitFileActionPayload, GitFileDiffResponse, GitFileStat, GitSnapshot,
+    GitFileActionPayload, GitFileDiffResponse, GitFileStat, GitSnapshot, ParsedGitFile,
 };
+use crate::git::parser::parse_git_status_z;
 
 use super::branches::load_branches;
 use super::process::{
     git_command, run_command_with_timeout, run_git, run_git_raw, run_git_with_paths,
     DEFAULT_GIT_COMMAND_TIMEOUT,
 };
-use super::sync::{load_repository_state, status_has_unmerged_files};
+use super::sync::load_repository_state;
 
-pub fn load_git_status(repo_path: &str) -> Result<String, String> {
+pub fn load_git_status(repo_path: &str) -> Result<Vec<ParsedGitFile>, String> {
     load_status_with_unchanged_paths(repo_path, "--untracked-files=all").map(|(status, _)| status)
 }
 
-fn load_status_with_unchanged_paths(repo_path: &str, untracked: &str) -> Result<(String, Vec<String>), String> {
-    let status = run_git_raw(
+fn load_status_with_unchanged_paths(repo_path: &str, untracked: &str) -> Result<(Vec<ParsedGitFile>, Vec<String>), String> {
+    let output = run_git_raw(
         repo_path,
-        &["--no-optional-locks", "status", "--porcelain=v1", untracked],
+        &["--no-optional-locks", "status", "--porcelain=v1", "-z", untracked],
     )?;
-    if !status.lines().any(|line| line.starts_with(" M ")) {
+    let mut status = parse_git_status_z(&output);
+    let unstaged_only_modified = |file: &ParsedGitFile| file.x == " " && file.y == "M";
+    if !status.iter().any(unstaged_only_modified) {
         return Ok((status, vec![]));
     }
 
@@ -34,33 +37,16 @@ fn load_status_with_unchanged_paths(repo_path: &str, untracked: &str) -> Result<
             "--no-textconv", "--ignore-submodules=none", "--",
         ],
     )?;
-    let changed: HashSet<&str> = changed.split('\0').filter(|path| !path.is_empty()).collect();
+    let changed: HashSet<&str> = changed.split_terminator('\0').collect();
     let mut unchanged_paths = Vec::new();
-    let filtered = status
-        .lines()
-        .filter(|line| {
-            if !line.starts_with(" M ") {
-                return true;
-            }
-            let raw_path = line.get(3..).unwrap_or_default();
-            let path = if raw_path.starts_with('"') {
-                // Keep unfamiliar Git C-style escapes conservatively.
-                match serde_json::from_str::<String>(raw_path) {
-                    Ok(path) => path,
-                    Err(_) => return true,
-                }
-            } else {
-                raw_path.to_string()
-            };
-            if changed.contains(path.as_str()) {
-                return true;
-            }
-            unchanged_paths.push(path);
-            false
-        })
-        .map(|line| format!("{line}\n"))
-        .collect();
-    Ok((filtered, unchanged_paths))
+    status.retain(|file| {
+        if !unstaged_only_modified(file) || changed.contains(file.path.as_str()) {
+            return true;
+        }
+        unchanged_paths.push(file.path.clone());
+        false
+    });
+    Ok((status, unchanged_paths))
 }
 
 struct IndexRefreshLock(PathBuf);
@@ -150,35 +136,35 @@ pub fn load_git_snapshot_with_details(
     include_stats: bool,
     include_details: bool,
 ) -> Result<GitSnapshot, String> {
-    let (repo_root, branch, repository_state, status_raw, staged_files_raw, file_stats, branches) =
+    let (repo_root, branch, repository_state, status, staged_files, file_stats, branches) =
         thread::scope(|scope| {
             let repo_root =
                 scope.spawn(|| run_git(repo_path, &["rev-parse", "--show-toplevel"]));
             let branch = scope.spawn(|| run_git(repo_path, &["branch", "--show-current"]));
             let repository_state = scope.spawn(|| load_repository_state(repo_path));
-            let status_raw = scope.spawn(|| load_git_status(repo_path));
+            let status = scope.spawn(|| load_git_status(repo_path));
             let details = include_details.then(|| {
                 let staged_files = scope.spawn(|| {
-                    run_git(repo_path, &[
-                        "diff", "--cached", "--name-only", "--no-ext-diff", "--no-textconv",
-                    ])
+                    run_git_raw(repo_path, &[
+                        "diff", "--cached", "--name-only", "-z", "--no-ext-diff", "--no-textconv",
+                    ]).map(|output| output.split_terminator('\0').map(str::to_string).collect())
                 });
                 (staged_files, scope.spawn(|| load_branches(repo_path)))
             });
-            let status_raw = status_raw
+            let status = status
                 .join()
                 .map_err(|_| "读取文件状态任务异常".to_string())??;
-            let file_stats = if include_stats && !status_has_unmerged_files(&status_raw) {
+            let file_stats = if include_stats && !status.iter().any(|file| file.change_type == "updated-but-unmerged") {
                 load_file_stats(repo_path)?
             } else {
                 vec![]
             };
-            let (staged_files_raw, branches) = match details {
+            let (staged_files, branches) = match details {
                 Some((staged_files, branches)) => (
                     staged_files.join().map_err(|_| "读取暂存文件任务异常".to_string())??,
                     branches.join().map_err(|_| "读取分支任务异常".to_string())??,
                 ),
-                None => (String::new(), vec![]),
+                None => (vec![], vec![]),
             };
 
             Ok::<_, String>((
@@ -191,24 +177,12 @@ pub fn load_git_snapshot_with_details(
                 repository_state
                     .join()
                     .map_err(|_| "读取仓库状态任务异常".to_string())?,
-                status_raw,
-                staged_files_raw,
+                status,
+                staged_files,
                 file_stats,
                 branches,
             ))
         })?;
-
-    let status = if status_raw.trim().is_empty() {
-        vec![]
-    } else {
-        status_raw.lines().map(|s| s.to_string()).collect()
-    };
-
-    let staged_files = if staged_files_raw.is_empty() {
-        vec![]
-    } else {
-        staged_files_raw.lines().map(|s| s.to_string()).collect()
-    };
 
     Ok(GitSnapshot {
         repo_path: repo_path.to_string(),
@@ -361,14 +335,11 @@ pub fn load_file_stats(repo_path: &str) -> Result<Vec<GitFileStat>, String> {
         return Ok(vec![]);
     }
 
-    let unstaged_raw = run_git_raw(repo_path, &["diff", "--numstat", "--no-ext-diff", "--no-textconv", "--"])?;
-    let staged_raw = run_git_raw(repo_path, &["diff", "--cached", "--numstat", "--no-ext-diff", "--no-textconv", "--"])?;
+    let unstaged_raw = run_git_raw(repo_path, &["diff", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--"])?;
+    let staged_raw = run_git_raw(repo_path, &["diff", "--cached", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--"])?;
 
-    let mut stats = unstaged_raw
-        .lines()
-        .chain(staged_raw.lines())
-        .filter_map(parse_numstat_line)
-        .collect::<Vec<_>>();
+    let mut stats = parse_numstat(&unstaged_raw);
+    stats.extend(parse_numstat(&staged_raw));
 
     stats.sort_by(|left, right| left.path.cmp(&right.path));
     stats.dedup_by(|left, right| {
@@ -392,17 +363,28 @@ fn merge_line_count(left: Option<usize>, right: Option<usize>) -> Option<usize> 
     }
 }
 
-fn parse_numstat_line(line: &str) -> Option<GitFileStat> {
-    let mut parts = line.split('\t');
-    let added_raw = parts.next()?;
-    let removed_raw = parts.next()?;
-    let path = parts.next()?.to_string();
-
-    Some(GitFileStat {
-        path,
-        added: added_raw.parse::<usize>().ok(),
-        removed: removed_raw.parse::<usize>().ok(),
-    })
+fn parse_numstat(output: &str) -> Vec<GitFileStat> {
+    let mut stats = Vec::new();
+    let mut records = output.split_terminator('\0');
+    while let Some(record) = records.next() {
+        let mut fields = record.splitn(3, '\t');
+        let (Some(added), Some(removed), Some(mut path)) = (fields.next(), fields.next(), fields.next()) else {
+            continue;
+        };
+        if path.is_empty() {
+            // A rename or copy stores both paths separately, old path first.
+            let Some(destination) = records.nth(1) else {
+                break;
+            };
+            path = destination;
+        }
+        stats.push(GitFileStat {
+            path: path.to_string(),
+            added: added.parse().ok(),
+            removed: removed.parse().ok(),
+        });
+    }
+    stats
 }
 
 fn load_selected_file_diff_with_context(
