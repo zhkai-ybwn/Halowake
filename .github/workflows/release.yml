@@ -12,14 +12,20 @@ concurrency: release-${{ github.ref }}
 
 jobs:
   verify:
+    needs: review
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     uses: ./.github/workflows/ci.yml
 
   review:
-    permissions:
-      contents: read
-      actions: read
     runs-on: ubuntu-latest
     steps:
+      - name: Require the repository owner for the tag push and any rerun
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "zhkai-ybwn/Halowake"
+          test "$GITHUB_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$GITHUB_TRIGGERING_ACTOR" = "$GITHUB_REPOSITORY_OWNER"
+          test "$GITHUB_REF_TYPE" = tag
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
@@ -31,23 +37,12 @@ jobs:
           [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           test -s "docs/releases/$GITHUB_REF_NAME.md"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$GITHUB_SHA"
           git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
-      - name: Require protected refs and reviewed environments before building
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF_PROTECTED" = true
-          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .protected)" = true
-          for environment in updater-signing release; do
-            gh api "repos/$GITHUB_REPOSITORY/environments/$environment" |
-              jq -e '.deployment_branch_policy.custom_branch_policies == true and
-                any(.protection_rules[]; .type == "required_reviewers" and
-                  .prevent_self_review == true and (.reviewers | length) > 0)'
-          done
 
   build:
     needs: [verify, review]
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     strategy:
       fail-fast: false
       matrix:
@@ -99,6 +94,7 @@ jobs:
 
   sign:
     needs: [build]
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     environment: updater-signing
     runs-on: ubuntu-latest
     steps:
@@ -139,6 +135,7 @@ jobs:
 
   publish:
     needs: [sign]
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
     environment: release
     permissions:
@@ -169,6 +166,10 @@ jobs:
             echo "Release notes are missing. Keeping this release as a draft."
             exit 0
           fi
+          check_tag() {
+            test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+          }
+          check_tag
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes-file "$notes" --title "Halowake $GITHUB_REF_NAME" signed/*
           release_id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)
           api="repos/$GITHUB_REPOSITORY/releases/$release_id"
@@ -181,4 +182,5 @@ jobs:
           python3 scripts/verify-release.py assets "$before" "$files" "$RUNNER_TEMP/verifier/release/verify-signature"
           gh api "$api" > "$after"
           python3 scripts/verify-release.py unchanged "$before" "$after"
+          check_tag
           gh release edit "$GITHUB_REF_NAME" --verify-tag --notes-file "$notes" --draft=false

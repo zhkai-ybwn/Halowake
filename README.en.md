@@ -20,7 +20,7 @@
 
 ---
 
-## In development for 1.7.0
+## What's new in 1.7.0
 
 Work reports use a local date index to skip unrelated sessions. Git Assistant lets you commit selected files while keeping other changes staged. Read the [release notes](docs/releases/v1.7.0.md) for details on database backups and feature changes before upgrading.
 
