@@ -1,19 +1,17 @@
-use std::collections::HashSet;
+#[cfg(test)]
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-#[cfg(test)]
-use std::collections::HashMap;
-
 use crate::git::models::{
-    GitClonePayload, GitCommandProgressEvent, GitCommandResult, GitCommitPayload,
+    GitClonePayload, GitCommandResult,
     GitFileActionPayload, GitFilesActionPayload,
 };
 
 #[cfg(test)]
 use crate::git::models::{
-    GitBranchKind, GitBranchPayload, GitMergePayload, GitRemoteBranchCheckoutPayload,
+    GitCommitPayload, GitBranchKind, GitBranchPayload, GitMergePayload, GitRemoteBranchCheckoutPayload,
     GitRepositoryState, GitSyncRecommendedAction,
 };
 
@@ -22,17 +20,17 @@ mod diff;
 mod history;
 mod process;
 mod proxy;
+mod selected_commit;
+mod selection;
 mod sync;
 
-use process::{
-    emit_manual_git_progress, git_command, run_git_capture, run_git_capture_streaming,
-    run_git_pathspec, run_git_with_paths,
-};
+use process::{run_git_capture, run_git_pathspec};
+pub use selected_commit::{commit_changes, commit_changes_with_progress};
 pub use branches::{
     checkout_remote_branch, configure_origin_remote, create_branch, delete_branch, load_branches,
     repair_upstream, set_branch_upstream, switch_branch,
 };
-pub(crate) use diff::{load_selected_file_diffs, load_untracked_file_diff};
+pub(crate) use diff::{load_file_stats_for_paths, load_selected_file_diffs, load_untracked_file_diff};
 pub use diff::{
     load_file_diff, load_file_head_diff, load_file_stats, load_git_snapshot,
     load_git_snapshot_with_details, load_git_status, load_selected_file_diff,
@@ -64,266 +62,6 @@ use history::parse_commit_changed_file;
 
 #[cfg(test)]
 use sync::recommended_sync_action;
-
-fn clear_index_for_selected_commit(repo_path: &str) -> Result<GitCommandResult, String> {
-    if run_git(repo_path, &["rev-parse", "--verify", "HEAD"]).is_ok() {
-        return run_git_capture(repo_path, &["reset"]);
-    }
-
-    run_git_capture(repo_path, &["read-tree", "--empty"])
-}
-
-struct IndexBackup {
-    path: PathBuf,
-    content: Option<Vec<u8>>,
-}
-
-impl IndexBackup {
-    fn capture(repo_path: &str) -> Result<Self, String> {
-        let git_path = run_git(repo_path, &["rev-parse", "--git-path", "index"])?;
-        let path = PathBuf::from(git_path.trim());
-        let path = if path.is_absolute() { path } else { Path::new(repo_path).join(path) };
-        let content = if path.exists() {
-            Some(fs::read(&path).map_err(|error| format!("备份 Git 暂存区失败: {}", error))?)
-        } else {
-            None
-        };
-        Ok(Self { path, content })
-    }
-
-    fn restore(&self) -> Result<(), String> {
-        match &self.content {
-            Some(content) => fs::write(&self.path, content).map_err(|error| format!("恢复 Git 暂存区失败: {}", error)),
-            None if self.path.exists() => fs::remove_file(&self.path).map_err(|error| format!("恢复 Git 暂存区失败: {}", error)),
-            None => Ok(()),
-        }
-    }
-}
-
-struct SelectedCommitFile {
-    path: String,
-    ignored_tracked: bool,
-}
-
-fn validate_selected_files(repo_path: &str, selected_files: &[String]) -> Result<Vec<SelectedCommitFile>, String> {
-    let paths: Vec<&str> = selected_files.iter().map(String::as_str).collect();
-    if paths.iter().any(|path| path.trim().is_empty()) {
-        return Err("选中文件路径为空，请刷新仓库状态后重新勾选文件。".to_string());
-    }
-    let tracked_raw = run_git_raw(repo_path, &["ls-files", "--cached", "-z"])?;
-    let tracked: HashSet<_> = tracked_raw.split_terminator('\0').collect();
-    let ignored_output = run_git_with_paths(
-        git_command(repo_path),
-        &["check-ignore", "--no-index", "-z", "--stdin"],
-        paths.iter().copied(),
-        DEFAULT_GIT_COMMAND_TIMEOUT,
-    )?;
-    if !matches!(ignored_output.status.code(), Some(0 | 1)) {
-        return Err(format!("检查 Git 忽略规则失败: {}", String::from_utf8_lossy(&ignored_output.stderr).trim()));
-    }
-    let ignored_raw = String::from_utf8_lossy(&ignored_output.stdout);
-    let ignored: HashSet<_> = ignored_raw.split_terminator('\0').collect();
-    let mut validated_files = Vec::with_capacity(paths.len());
-    for normalized in paths {
-        let exists_in_worktree = Path::new(repo_path).join(normalized).exists();
-        let tracked_by_git = tracked.contains(normalized.trim_end_matches('/'));
-        let ignored_by_git = ignored.contains(normalized);
-        if ignored_by_git && !tracked_by_git {
-            return Err(format!(
-                "选中文件已被 .gitignore 忽略，不能作为普通文件加入提交: {}\n\n建议: 请刷新仓库状态后重新勾选文件。",
-                normalized
-            ));
-        }
-        if !exists_in_worktree && !tracked_by_git {
-            return Err(format!(
-                "选中文件在当前仓库中不存在，也不是已跟踪文件: {}\n\n建议: 请刷新仓库状态后重新勾选文件。如果刚切换过项目，请确认当前仓库路径是否正确。",
-                normalized
-            ));
-        }
-
-        validated_files.push(SelectedCommitFile {
-            path: normalized.to_string(),
-            ignored_tracked: ignored_by_git && tracked_by_git,
-        });
-    }
-
-    Ok(validated_files)
-}
-
-fn stage_selected_files_for_commit(repo_path: &str, selected_files: &[SelectedCommitFile]) -> Result<Vec<GitCommandResult>, String> {
-    let (ignored_tracked, regular): (Vec<_>, Vec<_>) = selected_files
-        .iter()
-        .partition(|file| file.ignored_tracked);
-
-    let mut results = Vec::with_capacity(2);
-    if !regular.is_empty() {
-        results.push(run_git_pathspec(repo_path, &["add"], regular.iter().map(|file| file.path.as_str()))?);
-    }
-    if !ignored_tracked.is_empty() {
-        results.push(run_git_pathspec(repo_path, &["rm", "--cached"], ignored_tracked.iter().map(|file| file.path.as_str()))?);
-    }
-    Ok(results)
-}
-
-pub fn commit_changes(payload: &GitCommitPayload) -> Result<GitCommandResult, String> {
-    commit_changes_with_progress(payload, |_| {})
-}
-
-pub fn commit_changes_with_progress<F>(payload: &GitCommitPayload, mut on_progress: F) -> Result<GitCommandResult, String>
-where
-    F: FnMut(GitCommandProgressEvent),
-{
-    let title = payload.title.trim();
-    let body = payload.body.trim();
-
-    if title.is_empty() {
-        return Err("Commit title cannot be empty".to_string());
-    }
-
-    if payload.selected_files.is_empty() {
-        return Err("No files selected for commit".to_string());
-    }
-
-    let file_count = payload.selected_files.len();
-    emit_manual_git_progress(
-        &payload.repo_path,
-        "git ls-files / git check-ignore",
-        "Validating files",
-        None,
-        None,
-        &mut on_progress,
-    );
-    let selected_files = validate_selected_files(&payload.repo_path, &payload.selected_files)?;
-    emit_manual_git_progress(
-        &payload.repo_path,
-        "git reset",
-        "Preparing index",
-        None,
-        None,
-        &mut on_progress,
-    );
-    let index_backup = IndexBackup::capture(&payload.repo_path)?;
-
-    let mut stdout = String::new();
-    let mut stderr = String::new();
-    let mut commands = Vec::new();
-
-    let commit_result = (|| {
-        let clear_index = clear_index_for_selected_commit(&payload.repo_path)?;
-        commands.push(clear_index.command);
-        stdout.push_str(&clear_index.stdout);
-        stderr.push_str(&clear_index.stderr);
-
-        emit_manual_git_progress(
-            &payload.repo_path,
-            "git add",
-            "Staging files",
-            None,
-            None,
-            &mut on_progress,
-        );
-        for add in stage_selected_files_for_commit(&payload.repo_path, &selected_files)? {
-            commands.push(add.command);
-            stdout.push_str(&add.stdout);
-            stderr.push_str(&add.stderr);
-        }
-        emit_manual_git_progress(
-            &payload.repo_path,
-            "git diff --cached --name-only",
-            "Checking staged changes",
-            None,
-            Some(format!("{file_count} / {file_count}")),
-            &mut on_progress,
-        );
-
-        let staged_diff_raw = run_git_raw(&payload.repo_path, &["diff", "--cached", "--name-only"])?;
-        if staged_diff_raw.trim().is_empty() {
-            return Ok(None);
-        }
-
-        emit_manual_git_progress(
-            &payload.repo_path,
-            "git commit",
-            "Committing",
-            None,
-            None,
-            &mut on_progress,
-        );
-        let commit_output = if body.is_empty() {
-            run_git_capture_streaming(&payload.repo_path, &["commit", "-m", title], &mut on_progress)?
-        } else {
-            run_git_capture_streaming(&payload.repo_path, &["commit", "-m", title, "-m", body], &mut on_progress)?
-        };
-        Ok(Some(commit_output))
-    })();
-
-    let commit_opt = match commit_result {
-        Ok(commit) => commit,
-        Err(error) => {
-            index_backup.restore()?;
-            return Err(error);
-        }
-    };
-
-    let Some(commit) = commit_opt else {
-        index_backup.restore().map_err(|error| format!("恢复暂存区失败: {}", error))?;
-        let _ = stage_selected_files_for_commit(&payload.repo_path, &selected_files);
-        emit_manual_git_progress(
-            &payload.repo_path,
-            "git status",
-            "Index synchronized",
-            Some(100),
-            None,
-            &mut on_progress,
-        );
-        return Ok(GitCommandResult {
-            command: commands.join("\n"),
-            message: "选中的文件与 HEAD 无代码差异，已自动校准索引并同步文件状态。".to_string(),
-            stdout,
-            stderr,
-            suggestion: Some("所选文件未检测到实际代码修改（通常由换行符规范化或元数据差异引起），暂存区索引已自动校准更新。".to_string()),
-        });
-    };
-
-    emit_manual_git_progress(
-        &payload.repo_path,
-        "git reset",
-        "Restoring index",
-        None,
-        None,
-        &mut on_progress,
-    );
-    index_backup.restore().map_err(|error| format!("提交已经完成，但{}", error))?;
-    run_git_pathspec(
-        &payload.repo_path,
-        &["reset", "--no-refresh", "HEAD"],
-        selected_files.iter().map(|file| file.path.as_str()),
-    )
-        .map_err(|error| format!("提交已经完成，但恢复未选文件的暂存状态失败: {}", error))?;
-    commands.push(commit.command);
-    stdout.push_str(&commit.stdout);
-    stderr.push_str(&commit.stderr);
-    emit_manual_git_progress(
-        &payload.repo_path,
-        "git commit",
-        "Commit completed",
-        Some(100),
-        None,
-        &mut on_progress,
-    );
-
-    Ok(GitCommandResult {
-        command: commands.join("\n"),
-        message: if commit.message.trim().is_empty() {
-            "Commit completed".to_string()
-        } else {
-            commit.message
-        },
-        stdout,
-        stderr,
-        suggestion: None,
-    })
-}
 
 pub fn open_file_external(payload: &GitFileActionPayload) -> Result<GitCommandResult, String> {
     let file_path = payload.file_path.trim();
@@ -672,6 +410,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
             repo_path: repo_path.to_string(),
             title: "Add Chinese document".to_string(),
             body: String::new(),
+            confirmed_deletions: Vec::new(),
             selected_files: snapshot.status.into_iter().map(|file| file.path).collect(),
         }).expect("commit the path returned by the snapshot");
         let committed = run_git_raw(&repo_path, &["show", "--format=", "--name-only", "-z", "HEAD"]).unwrap();
@@ -693,8 +432,190 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         fs::remove_dir_all(&repo).expect("remove temp repo");
     }
 
+    fn selected_repo() -> (tempfile::TempDir, GitCommitPayload) {
+        let repo = tempfile::tempdir().unwrap();
+        let root = repo.path();
+        git(root, &["init"]);
+        git(root, &["config", "user.name", "Halowake Test"]);
+        git(root, &["config", "user.email", "halowake@example.test"]);
+        git(root, &["config", "core.autocrlf", "false"]);
+        write_file(&root.join("old name.ts"), "one\ntwo\nthree\nfour\nfive\nsix\n");
+        write_file(&root.join("other.txt"), "control\n");
+        git(root, &["add", "."]);
+        git(root, &["commit", "-m", "base"]);
+        write_file(&root.join("other.txt"), "staged\n");
+        git(root, &["add", "other.txt"]);
+        write_file(&root.join("other.txt"), "working\n");
+        let payload = GitCommitPayload {
+            repo_path: root.to_string_lossy().into_owned(),
+            title: "selected".into(),
+            body: String::new(),
+            confirmed_deletions: Vec::new(),
+            selected_files: vec!["old name.ts".into()],
+        };
+        (repo, payload)
+    }
+
+    fn assert_control_untouched(path: &str) {
+        assert_eq!(run_git(path, &["show", "HEAD:other.txt"]).unwrap(), "control");
+        assert_eq!(run_git(path, &["show", ":other.txt"]).unwrap(), "staged");
+        assert_eq!(fs::read_to_string(Path::new(path).join("other.txt")).unwrap(), "working\n");
+    }
+
     #[test]
-    fn commit_removes_tracked_files_that_are_now_ignored() {
+    fn selected_commit_directory_conflict_keeps_staged_blob_and_sibling() {
+        let (repo, mut payload) = selected_repo();
+        let nested = repo.path().join("folder/staged.txt");
+        write_file(&nested, "index only\n");
+        git(repo.path(), &["add", "folder/staged.txt"]);
+        write_file(&nested, "working only\n");
+        write_file(&repo.path().join("folder/sibling.txt"), "next\n");
+        payload.selected_files = vec!["folder".into()];
+
+        let head = run_git(&payload.repo_path, &["rev-parse", "HEAD"]).unwrap();
+        let error = commit_changes(&payload).unwrap_err();
+        assert!(error.contains("folder/staged.txt"));
+        assert_eq!(run_git(&payload.repo_path, &["rev-parse", "HEAD"]).unwrap(), head);
+        assert_eq!(run_git(&payload.repo_path, &["show", ":folder/staged.txt"]).unwrap(), "index only");
+        assert!(run_git(&payload.repo_path, &["ls-files", "folder/sibling.txt"]).unwrap().is_empty());
+        assert_eq!(fs::read_to_string(nested).unwrap(), "working only\n");
+        assert_control_untouched(&payload.repo_path);
+    }
+
+    #[test]
+    fn commit_preview_uses_only_selected_evidence_and_never_writes_a_debug_copy() {
+        let (repo, payload) = selected_repo();
+        write_file(&repo.path().join("old name.ts"), "export const selected_marker = true;\n");
+        write_file(&repo.path().join("other.txt"), "unselected_marker\n");
+        let preview = || crate::git::prompt::build_selected_commit_prompt(
+            &payload.repo_path, "main", &payload.selected_files, "en",
+        ).unwrap();
+        let result = preview();
+        assert!(result.prompt.contains("selected_marker"));
+        assert!(!result.prompt.contains("unselected_marker") && !result.prompt.contains("other.txt"));
+        let debug = repo.path().join(".lumina/commit-prompt-debug.json");
+        assert!(!debug.exists());
+        write_file(&debug, "pre-existing");
+        preview();
+        assert_eq!(fs::read_to_string(&debug).unwrap(), "pre-existing");
+    }
+
+    #[test]
+    fn selected_commit_moves_both_paths_including_edited_renames() {
+        for edit in [false, true] {
+            let (repo, mut payload) = selected_repo();
+            let root = repo.path();
+            let new = "子目录/新 文件.ts";
+            fs::create_dir(root.join("子目录")).unwrap();
+            git(root, &["mv", "old name.ts", new]);
+            if edit {
+                write_file(&root.join(new), "one\ntwo\nthree\nfour\nfive\nsix\nseven\n");
+                git(root, &["add", new]);
+            }
+            payload.selected_files = vec![new.to_string()];
+            let path = &payload.repo_path;
+            let preview = load_selected_file_diff(path, new).unwrap();
+            let prompt = crate::git::prompt::build_selected_commit_prompt(path, "main", &payload.selected_files, "en").unwrap();
+            assert!(prompt.prompt.contains("old name.ts") && prompt.prompt.contains(new) && prompt.prompt.contains("renamed"));
+            let staged = run_git(path, &["rev-parse", &format!(":{new}")]).unwrap();
+            assert!(commit_changes(&payload).unwrap().committed);
+            assert!(run_git(path, &["rev-parse", "--verify", "HEAD:old name.ts"]).is_err());
+            assert_eq!(run_git(path, &["rev-parse", &format!("HEAD:{new}")]).unwrap(), staged);
+            assert_eq!(run_git(path, &["diff", "--cached", "--name-only"]).unwrap(), "other.txt");
+            assert!(preview.contains("rename from old name.ts"), "{preview}");
+            assert_control_untouched(path);
+        }
+    }
+
+    #[test]
+    fn selected_commit_copy_keeps_the_original_and_its_unselected_changes() {
+        let (repo, mut payload) = selected_repo();
+        let root = repo.path();
+        git(root, &["config", "status.renames", "copies"]);
+        fs::copy(root.join("old name.ts"), root.join("copy.ts")).unwrap();
+        write_file(&root.join("old name.ts"), "modified source\n");
+        git(root, &["add", "old name.ts", "copy.ts"]);
+        let path = &payload.repo_path;
+        assert!(load_git_status(path).unwrap().iter().any(|f| f.path == "copy.ts" && f.change_type == "copied"));
+        payload.selected_files = vec!["copy.ts".into()];
+        assert!(commit_changes(&payload).unwrap().committed);
+        assert_eq!(run_git(path, &["show", "HEAD:old name.ts"]).unwrap(), run_git(path, &["show", "HEAD:copy.ts"]).unwrap());
+        assert_eq!(run_git(path, &["show", ":old name.ts"]).unwrap(), "modified source");
+        assert_control_untouched(path);
+    }
+
+    #[test]
+    fn selected_commit_supports_staged_and_unstaged_deletion_but_rejects_unknown_paths() {
+        for staged in [true, false] {
+            let (repo, mut payload) = selected_repo();
+            let path = &payload.repo_path;
+            fs::remove_file(repo.path().join("old name.ts")).unwrap();
+            if staged { git(repo.path(), &["add", "-u", "--", "old name.ts"]); }
+            payload.selected_files.push("unknown.txt".into());
+            let index = run_git_raw(path, &["ls-files", "--stage", "-z"]).unwrap();
+            assert!(commit_changes(&payload).unwrap_err().contains("unknown.txt"));
+            assert_eq!(run_git_raw(path, &["ls-files", "--stage", "-z"]).unwrap(), index);
+            payload.selected_files.pop();
+            assert!(commit_changes(&payload).unwrap().committed);
+            assert_eq!(run_git(path, &["ls-tree", "--name-only", "HEAD"]).unwrap(), "other.txt");
+            assert_control_untouched(path);
+        }
+    }
+
+    #[test]
+    fn selected_commit_requires_explicit_confirmation_to_stop_tracking_a_live_file() {
+        let (repo, mut payload) = selected_repo();
+        let path = &payload.repo_path;
+        let file = "old name.ts";
+        let worktree = fs::read(repo.path().join(file)).unwrap();
+        write_file(&repo.path().join(".gitignore"), "old name.ts\n");
+        git(repo.path(), &["rm", "--cached", "--", file]);
+        let before = run_git_raw(path, &["ls-files", "--stage", "-z"]).unwrap();
+        assert!(commit_changes(&payload).is_err());
+        assert_eq!(run_git_raw(path, &["ls-files", "--stage", "-z"]).unwrap(), before);
+        payload.confirmed_deletions.push(file.into());
+        assert!(commit_changes(&payload).unwrap().committed);
+        assert!(run_git(path, &["rev-parse", "--verify", "HEAD:old name.ts"]).is_err());
+        assert_eq!(fs::read(repo.path().join(file)).unwrap(), worktree);
+        assert_control_untouched(path);
+    }
+
+    #[test]
+    fn selected_commit_stop_tracking_never_previews_a_recreated_local_file_as_an_addition() {
+        let (repo, mut payload) = selected_repo();
+        let path = &payload.repo_path;
+        let file = "old name.ts";
+        git(repo.path(), &["rm", "--cached", "--", file]);
+        write_file(&repo.path().join(file), "export const local_only_marker = true;\n");
+        let preview = crate::git::prompt::build_selected_commit_prompt(
+            path, "main", &payload.selected_files, "en",
+        ).unwrap();
+        assert!(!preview.prompt.contains("local_only_marker"));
+        assert!(preview.prompt.contains("[deleted | old name.ts]"));
+        let rows: Vec<_> = load_git_status(path).unwrap().into_iter().filter(|f| f.path == file).collect();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].change_type, "deleted");
+        assert!(load_selected_file_diff(path, file).unwrap().contains("deleted file mode"));
+        payload.confirmed_deletions.push(file.into());
+        assert!(commit_changes(&payload).unwrap().committed);
+        assert!(load_git_status(path).unwrap().iter().any(|f| f.path == file && f.change_type == "untracked"));
+        assert_control_untouched(path);
+    }
+
+    #[test]
+    fn selected_commit_does_not_force_add_ignored_untracked_paths() {
+        let (repo, mut payload) = selected_repo();
+        write_file(&repo.path().join(".gitignore"), "private\n");
+        write_file(&repo.path().join("private/new.txt"), "not tracked\n");
+        payload.selected_files = vec!["private/new.txt".to_string()];
+        let head = run_git(&payload.repo_path, &["rev-parse", "HEAD"]).unwrap();
+        assert!(commit_changes(&payload).is_err());
+        assert_eq!(run_git(&payload.repo_path, &["rev-parse", "HEAD"]).unwrap(), head);
+        assert_control_untouched(&payload.repo_path);
+    }
+
+    #[test]
+    fn selected_commit_keeps_tracked_files_that_are_now_ignored() {
         let repo = temp_repo("ignored-tracked-file");
         git(&repo, &["init"]);
         git(&repo, &["config", "user.name", "Halowake Test"]);
@@ -712,26 +633,18 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
             repo_path: repo.to_string_lossy().to_string(),
             title: "chore: ignore local lumina data".to_string(),
             body: String::new(),
+            confirmed_deletions: Vec::new(),
             selected_files: vec![
                 ".gitignore".to_string(),
                 ".lumina/commit-prompt-debug.json".to_string(),
             ],
         })
-        .expect("commit ignored tracked file removal");
+        .expect("commit a tracked change even if a new ignore rule matches it");
 
-        assert!(result
-            .command
-            .contains("git --literal-pathspecs rm --cached --pathspec-from-file=- --pathspec-file-nul"));
+        assert!(result.committed);
+        assert!(!result.output.command.contains("rm --cached"));
         assert!(lumina_file.exists());
-
-        let tracked = Command::new("git")
-            .args(["ls-files", "--error-unmatch", "--", ".lumina/commit-prompt-debug.json"])
-            .current_dir(&repo)
-            .stdin(std::process::Stdio::null())
-            .env("GIT_TERMINAL_PROMPT", "0")
-            .output()
-            .expect("run git ls-files");
-        assert!(!tracked.status.success());
+        assert_eq!(run_git(&repo.to_string_lossy(), &["show", "HEAD:.lumina/commit-prompt-debug.json"]).unwrap(), "{\"version\":2}");
 
         fs::remove_dir_all(&repo).expect("remove temp repo");
     }
@@ -798,6 +711,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
             repo_path: repo.to_string_lossy().to_string(),
             title: "commit selected file".to_string(),
             body: String::new(),
+            confirmed_deletions: Vec::new(),
             selected_files: vec!["selected.txt".to_string()],
         })
         .expect("commit selected file");
@@ -805,6 +719,261 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         assert_eq!(run_git(&repo.to_string_lossy(), &["diff", "--cached", "--name-only"]).unwrap(), "staged.txt");
         assert!(run_git(&repo.to_string_lossy(), &["status", "--porcelain"]).unwrap().contains("M  staged.txt"));
         fs::remove_dir_all(&repo).expect("remove temp repo");
+    }
+
+    const PARTIAL_FILE: &str = "docs/部分 暂存.txt";
+
+    fn assert_partial_selection_is_preserved(worktree: &str, selection: &[&str]) {
+        let repo = tempfile::tempdir().unwrap();
+        let root = repo.path();
+        let path = root.to_string_lossy();
+        let selected = PARTIAL_FILE;
+        git(root, &["init"]);
+        git(root, &["config", "user.name", "Halowake Test"]);
+        git(root, &["config", "user.email", "halowake@example.test"]);
+        git(root, &["config", "core.autocrlf", "false"]);
+        for file in [selected, "sibling.txt", "other.txt"] {
+            write_file(&root.join(file), "A\n");
+        }
+        git(root, &["add", "."]);
+        git(root, &["commit", "-m", "base"]);
+        write_file(&root.join(selected), "B\n");
+        write_file(&root.join("other.txt"), "other staged\n");
+        git(root, &["add", "--", selected, "other.txt"]);
+        write_file(&root.join(selected), worktree);
+        write_file(&root.join("other.txt"), "other working\n");
+        write_file(&root.join("sibling.txt"), "D\n");
+        let head = run_git(&path, &["rev-parse", "HEAD"]).unwrap();
+        let staged = run_git_raw(&path, &["ls-files", "--stage", "-z"]).unwrap();
+        let result = commit_changes(&GitCommitPayload {
+            repo_path: path.to_string(),
+            title: "selected files".into(),
+            body: String::new(),
+            confirmed_deletions: Vec::new(),
+            selected_files: selection.iter().map(|path| path.to_string()).collect(),
+        });
+
+        assert_eq!(run_git_raw(&path, &["ls-files", "--stage", "-z"]).unwrap(), staged);
+        assert_eq!(run_git(&path, &["rev-parse", "HEAD"]).unwrap(), head);
+        assert_eq!(fs::read_to_string(root.join(selected)).unwrap(), worktree);
+        assert_eq!(fs::read_to_string(root.join("other.txt")).unwrap(), "other working\n");
+        assert_eq!(fs::read_to_string(root.join("sibling.txt")).unwrap(), "D\n");
+        let error = result.expect_err("partial selections must stop the entire commit");
+        assert!(error.contains(selected), "{error}");
+    }
+
+    #[test]
+    fn selected_commit_preserves_staged_version_when_worktree_matches_head() {
+        assert_partial_selection_is_preserved("A\n", &[PARTIAL_FILE]);
+    }
+
+    #[test]
+    fn selected_commit_stops_mixed_selection_before_losing_staged_version() {
+        assert_partial_selection_is_preserved("A\n", &[PARTIAL_FILE, "sibling.txt"]);
+    }
+
+    #[test]
+    fn selected_commit_preserves_independent_worktree_and_staged_versions() {
+        assert_partial_selection_is_preserved("C\n", &[PARTIAL_FILE]);
+    }
+
+    #[test]
+    fn selected_commit_checks_the_git_path_for_relative_file_selections() {
+        assert_partial_selection_is_preserved("C\n", &[&format!("./{PARTIAL_FILE}")]);
+    }
+
+    #[test]
+    fn selected_commit_preserves_staged_children_absent_from_the_prepared_diff() {
+        assert_partial_selection_is_preserved("A\n", &["docs", "sibling.txt"]);
+    }
+
+    #[test]
+    fn selected_commit_accepts_matching_staged_and_worktree_versions() {
+        let repo = tempfile::tempdir().unwrap();
+        let root = repo.path();
+        let path = root.to_string_lossy();
+        git(root, &["init"]);
+        git(root, &["config", "user.name", "Halowake Test"]);
+        git(root, &["config", "user.email", "halowake@example.test"]);
+        write_file(&root.join("selected.txt"), "A\n");
+        git(root, &["add", "."]);
+        git(root, &["commit", "-m", "base"]);
+        write_file(&root.join("selected.txt"), "B\n");
+        git(root, &["add", "selected.txt"]);
+        let staged = run_git(&path, &["rev-parse", ":selected.txt"]).unwrap();
+        let result = commit_changes(&GitCommitPayload {
+            repo_path: path.to_string(),
+            title: "commit B".into(),
+            body: String::new(),
+            confirmed_deletions: Vec::new(),
+            selected_files: vec!["selected.txt".into()],
+        }).unwrap();
+
+        assert_eq!(run_git(&path, &["rev-parse", "HEAD:selected.txt"]).unwrap(), staged);
+        assert_eq!(run_git(&path, &["rev-parse", ":selected.txt"]).unwrap(), staged);
+        assert_eq!(fs::read_to_string(root.join("selected.txt")).unwrap(), "B\n");
+        assert_eq!(serde_json::to_value(result).unwrap()["committed"], true);
+    }
+
+    #[test]
+    fn selected_commit_never_exposes_prepared_index_or_overwrites_concurrent_staging() {
+        let (repo, payload) = selected_repo();
+        let path = &payload.repo_path;
+        write_file(&repo.path().join("old name.ts"), "new\n");
+        let original = run_git_raw(path, &["ls-files", "--stage", "-z"]).unwrap();
+        let head = run_git(path, &["rev-parse", "HEAD"]).unwrap();
+        let mut checked = false;
+        let result = commit_changes_with_progress(&payload, |event| {
+            if event.phase.as_deref() == Some("Committing") {
+                checked = true;
+                assert_eq!(run_git_raw(path, &["ls-files", "--stage", "-z"]).unwrap(), original);
+                git(repo.path(), &["add", "other.txt"]);
+            }
+        });
+        assert!(checked);
+        assert!(result.is_err());
+        assert_eq!(run_git(path, &["rev-parse", "HEAD"]).unwrap(), head);
+        assert_eq!(run_git(path, &["show", ":other.txt"]).unwrap(), "working");
+    }
+
+    #[test]
+    fn selected_commit_survives_interruption_before_and_after_git_updates_head() {
+        for phase in ["Committing", "Restoring index"] {
+            let (repo, payload) = selected_repo();
+            let path = &payload.repo_path;
+            write_file(&repo.path().join("old name.ts"), "new\n");
+            let head = run_git(path, &["rev-parse", "HEAD"]).unwrap();
+            let stopped = std::panic::catch_unwind(|| {
+                commit_changes_with_progress(&payload, |event| {
+                    if event.phase.as_deref() == Some(phase) { panic!("simulated interruption"); }
+                })
+            });
+            assert!(stopped.is_err());
+            assert_control_untouched(path);
+            let retry = commit_changes(&payload).unwrap();
+            assert_eq!(retry.committed, phase == "Committing");
+            assert_eq!(run_git(path, &["rev-parse", "HEAD^"]).unwrap(), head);
+            assert_eq!(run_git(path, &["show", ":old name.ts"]).unwrap(), "new");
+            assert_control_untouched(path);
+        }
+    }
+
+    #[test]
+    fn selected_commit_recovers_after_process_exit_before_index_publication() {
+        const FIXTURE: &str = "HALOWAKE_TEST_COMMIT_INTERRUPTION";
+        if let Some(root) = std::env::var_os(FIXTURE) {
+            let root = PathBuf::from(root);
+            assert!(root.starts_with(std::env::temp_dir()));
+            assert_eq!(fs::read(root.join(".git/exit-fixture")).unwrap(), b"isolated");
+            let payload = GitCommitPayload {
+                repo_path: root.to_string_lossy().into_owned(),
+                title: "interrupted".into(),
+                body: String::new(),
+                confirmed_deletions: Vec::new(),
+                selected_files: vec!["old name.ts".into()],
+            };
+            let _ = commit_changes_with_progress(&payload, |event| {
+                if event.phase.as_deref() == Some("Restoring index") {
+                    // Exit only this disposable test process, without running Drop.
+                    std::process::exit(73);
+                }
+            });
+            panic!("the child never reached index publication");
+        }
+        let (repo, payload) = selected_repo();
+        let path = &payload.repo_path;
+        write_file(&repo.path().join(".git/exit-fixture"), "isolated");
+        write_file(&repo.path().join("old name.ts"), "changed\n");
+        let head = run_git(path, &["rev-parse", "HEAD"]).unwrap();
+        let result = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "git::runner::tests::selected_commit_recovers_after_process_exit_before_index_publication"])
+            .env(FIXTURE, repo.path()).output().unwrap();
+        assert_eq!(result.status.code(), Some(73), "{}", String::from_utf8_lossy(&result.stdout));
+        let marker = repo.path().join(".git/index.halowake-commit.json");
+        assert!(marker.is_file());
+        assert_control_untouched(path);
+        assert_ne!(run_git(path, &["show", ":old name.ts"]).unwrap(), "changed");
+        load_git_snapshot(path, false).unwrap();
+        assert!(!marker.exists());
+        assert_eq!(run_git(path, &["show", ":old name.ts"]).unwrap(), "changed");
+        assert!(!commit_changes(&payload).unwrap().committed);
+        assert_eq!(run_git(path, &["rev-parse", "HEAD^"]).unwrap(), head);
+        assert_control_untouched(path);
+    }
+
+    #[test]
+    fn selected_commit_rejects_a_second_writer_for_the_same_index() {
+        let (repo, payload) = selected_repo();
+        write_file(&repo.path().join("old name.ts"), "one writer\n");
+        let mut rejected = false;
+        let result = commit_changes_with_progress(&payload, |event| {
+            if event.phase.as_deref() == Some("Checking staged changes") {
+                rejected = commit_changes(&payload).is_err();
+            }
+        });
+        assert!(rejected);
+        assert!(result.unwrap().committed);
+        assert_control_untouched(&payload.repo_path);
+    }
+
+    #[test]
+    fn selected_commit_preserves_late_staging_on_selected_and_unselected_paths() {
+        for same_file in [true, false] {
+            let (repo, payload) = selected_repo();
+            let root = repo.path();
+            let path = &payload.repo_path;
+            write_file(&root.join("old name.ts"), "candidate\n");
+            let late = if same_file { "old name.ts" } else { "other.txt" };
+            let result = commit_changes_with_progress(&payload, |event| {
+                if event.phase.as_deref() == Some("Restoring index") {
+                    write_file(&root.join(late), "late\n");
+                    git(root, &["add", "--", late]);
+                }
+            }).unwrap();
+            assert!(result.committed);
+            assert_eq!(result.output.suggestion.is_some(), same_file);
+            assert_eq!(run_git(path, &["show", "HEAD:old name.ts"]).unwrap(), "candidate");
+            assert_eq!(run_git(path, &["show", &format!(":{late}")]).unwrap(), "late");
+            assert_eq!(run_git(path, &["diff", "--cached", "--name-only"]).unwrap(),
+                if same_file { "old name.ts\nother.txt" } else { "other.txt" });
+        }
+    }
+
+    #[test]
+    fn selected_commit_waits_for_slow_commit_hook() {
+        let (repo, payload) = selected_repo();
+        write_file(&repo.path().join("old name.ts"), "new\n");
+        let hook = repo.path().join(".git/hooks/pre-commit");
+        write_file(&hook, "#!/bin/sh\nsleep 61\n");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let start = std::time::Instant::now();
+        assert!(commit_changes(&payload).unwrap().committed);
+        assert!(start.elapsed() >= std::time::Duration::from_secs(60));
+        assert_control_untouched(&payload.repo_path);
+    }
+
+    #[test]
+    fn selected_commit_first_revision_leaves_other_staged_additions_out() {
+        let repo = tempfile::tempdir().unwrap();
+        let root = repo.path();
+        git(root, &["init"]);
+        git(root, &["config", "user.name", "Halowake Test"]);
+        git(root, &["config", "user.email", "halowake@example.test"]);
+        write_file(&root.join("one"), "first\n");
+        write_file(&root.join("other"), "unrelated\n");
+        git(root, &["add", "other"]);
+        let payload = GitCommitPayload {
+            repo_path: root.to_string_lossy().into_owned(), title: "initial".into(),
+            body: String::new(), confirmed_deletions: Vec::new(), selected_files: vec!["one".into()],
+        };
+        let result = commit_changes(&payload).unwrap();
+        assert!(result.committed && result.output.suggestion.is_none(), "{result:?}");
+        assert_eq!(run_git(&payload.repo_path, &["ls-tree", "--name-only", "HEAD"]).unwrap(), "one");
+        assert_eq!(run_git(&payload.repo_path, &["diff", "--cached", "--name-only"]).unwrap(), "other");
     }
 
     #[test]
@@ -832,6 +1001,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
             repo_path: repo.to_string_lossy().to_string(),
             title: "rejected commit".to_string(),
             body: String::new(),
+            confirmed_deletions: Vec::new(),
             selected_files: vec!["selected.txt".to_string()],
         });
 
@@ -1154,6 +1324,7 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
             repo_path: repo_path.clone(),
             title: "bulk selected changes".to_string(),
             body: String::new(),
+            confirmed_deletions: Vec::new(),
             selected_files: paths.clone(),
         }, |event| {
             if let Some(phase) = event.phase { phases.push(phase); }
@@ -1377,6 +1548,63 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
     }
 
     #[test]
+    fn snapshot_candidates_from_subdirectory_use_literal_repository_paths() {
+        let repo = tempfile::tempdir().unwrap();
+        let root = repo.path();
+        git(root, &["init"]);
+        git(root, &["config", "user.name", "Halowake Test"]);
+        git(root, &["config", "user.email", "halowake@example.test"]);
+        git(root, &["config", "core.autocrlf", "false"]);
+        git(root, &["config", "diff.relative", "true"]);
+        write_file(&root.join(".gitattributes"), "*.ts text eol=crlf\n");
+        for name in ["nested/space [1].ts", "nested/space 1.ts", "外部.ts", "--name-only.ts"] {
+            write_file(&root.join(name), "before\r\n");
+        }
+        git(root, &["add", "."]);
+        git(root, &["commit", "-m", "initial"]);
+        write_file(&root.join("nested/space 1.ts"), "before\n");
+        for name in ["nested/space [1].ts", "外部.ts", "--name-only.ts"] {
+            write_file(&root.join(name), "after change\n");
+        }
+        let index = fs::read(root.join(".git/index")).unwrap();
+        let snapshot = load_git_snapshot_with_details(root.join("nested").to_str().unwrap(), true, false).unwrap();
+        let mut paths = snapshot.status.iter().map(|f| f.path.as_str()).collect::<Vec<_>>();
+        paths.sort();
+        assert_eq!(paths, ["--name-only.ts", "nested/space [1].ts", "外部.ts"]);
+        assert_eq!(snapshot.file_stats.iter().map(|s| s.path.as_str()).collect::<Vec<_>>(), paths);
+        assert_eq!(fs::read(root.join(".git/index")).unwrap(), index);
+    }
+
+    #[test]
+    fn snapshot_stats_bound_worktree_paths_without_truncating_or_hiding_staged_edits() {
+        let (repo, payload) = selected_repo();
+        let root = repo.path();
+        for path in ["space [1].ts", "space 1.ts"] {
+            write_file(&root.join(path), "initial\n");
+        }
+        git(root, &["add", "."]);
+        git(root, &["commit", "-m", "stats fixture"]);
+        write_file(&root.join("other.txt"), "index only\n");
+        git(root, &["add", "other.txt"]);
+        for path in ["space [1].ts", "space 1.ts"] {
+            write_file(&root.join(path), "real worktree edit\n");
+        }
+        let paths = |filter: Option<&[&str]>| {
+            load_file_stats_for_paths(&payload.repo_path, filter).unwrap().into_iter()
+                .map(|entry| entry.path).collect::<Vec<_>>()
+        };
+        assert_eq!(paths(Some(&[])), ["other.txt"]);
+        assert_eq!(paths(Some(&["space [1].ts"])), ["other.txt", "space [1].ts"]);
+        let all = paths(None);
+        assert_eq!(all, ["other.txt", "space 1.ts", "space [1].ts"]);
+        let mut many = vec!["unchanged"; 256];
+        many.extend(["space 1.ts", "space [1].ts"]);
+        assert_eq!(paths(Some(&many)), all);
+        let long = "长".repeat(12_100);
+        assert_eq!(paths(Some(&[&long, "space 1.ts", "space [1].ts"])), all);
+    }
+
+    #[test]
     fn status_preserves_real_binary_staged_deleted_and_untracked_changes() {
         let repo = temp_repo("real-status");
         git(&repo, &["init"]);
@@ -1449,17 +1677,23 @@ HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Internet Settings
         fs::write(&ts_file, b"export const a = 1;\n").unwrap();
         assert!(run_git(&repo.to_string_lossy(), &["status", "--porcelain"]).unwrap().contains("file.ts"));
 
+        let original_head = run_git(&repo.to_string_lossy(), &["rev-parse", "HEAD"]).unwrap();
+        let original_index = run_git_raw(&repo.to_string_lossy(), &["ls-files", "--stage", "-z"]).unwrap();
         let result = commit_changes(&GitCommitPayload {
             repo_path: repo.to_string_lossy().to_string(),
             title: "try phantom commit".to_string(),
             body: String::new(),
+            confirmed_deletions: Vec::new(),
             selected_files: vec!["file.ts".to_string()],
         });
 
         assert!(result.is_ok());
         let command_result = result.unwrap();
-        assert!(command_result.message.contains("无代码差异"));
+        assert!(command_result.output.message.contains("无代码差异"));
         assert!(run_git(&repo.to_string_lossy(), &["status", "--porcelain"]).unwrap().trim().is_empty());
+        assert_eq!(run_git(&repo.to_string_lossy(), &["rev-parse", "HEAD"]).unwrap(), original_head);
+        assert_eq!(run_git_raw(&repo.to_string_lossy(), &["ls-files", "--stage", "-z"]).unwrap(), original_index);
+        assert_eq!(serde_json::to_value(command_result).unwrap()["committed"], false);
         fs::remove_dir_all(&repo).expect("remove temp repo");
     }
 }

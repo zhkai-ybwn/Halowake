@@ -1,0 +1,180 @@
+﻿生态,组件,锁定版本,观察范围,同包同版本归并标识,OSV 编号,别名,上游分级,判读,匹配依据,公告 fixed 事件（含其他分支）,公告日期 UTC,原始公告
+crates.io,glib,0.18.5,Linux x64,GHSA-wrw7-89jp-8q8g,GHSA-wrw7-89jp-8q8g,RUSTSEC-2024-0429,MODERATE,待核适用性,SEMVER 区间或明确版本,0.20.0,2024-12-23,https://osv.dev/vulnerability/GHSA-wrw7-89jp-8q8g
+crates.io,glib,0.18.5,Linux x64,GHSA-wrw7-89jp-8q8g,RUSTSEC-2024-0429,GHSA-wrw7-89jp-8q8g,未填分级,待核适用性,SEMVER 区间或明确版本,0.20.0,2024-03-30,https://osv.dev/vulnerability/RUSTSEC-2024-0429
+crates.io,openssl,0.10.76,Linux x64,GHSA-8c75-8mhr-p7r9,GHSA-8c75-8mhr-p7r9,CVE-2026-41678 | RUSTSEC-2026-0463,HIGH,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-22,https://osv.dev/vulnerability/GHSA-8c75-8mhr-p7r9
+crates.io,openssl,0.10.76,Linux x64,GHSA-8c75-8mhr-p7r9,RUSTSEC-2026-0463,CVE-2026-41678 | GHSA-8c75-8mhr-p7r9,未填分级,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-19,https://osv.dev/vulnerability/RUSTSEC-2026-0463
+crates.io,openssl,0.10.76,Linux x64,GHSA-ghm9-cr32-g9qj,GHSA-ghm9-cr32-g9qj,CVE-2026-41681 | RUSTSEC-2026-0475,HIGH,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-22,https://osv.dev/vulnerability/GHSA-ghm9-cr32-g9qj
+crates.io,openssl,0.10.76,Linux x64,GHSA-ghm9-cr32-g9qj,RUSTSEC-2026-0475,CVE-2026-41681 | GHSA-ghm9-cr32-g9qj,未填分级,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-19,https://osv.dev/vulnerability/RUSTSEC-2026-0475
+crates.io,openssl,0.10.76,Linux x64,GHSA-hppc-g8h3-xhp3,GHSA-hppc-g8h3-xhp3,CVE-2026-41898 | RUSTSEC-2026-0478,HIGH,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-22,https://osv.dev/vulnerability/GHSA-hppc-g8h3-xhp3
+crates.io,openssl,0.10.76,Linux x64,GHSA-hppc-g8h3-xhp3,RUSTSEC-2026-0478,CVE-2026-41898 | GHSA-hppc-g8h3-xhp3,未填分级,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-19,https://osv.dev/vulnerability/RUSTSEC-2026-0478
+crates.io,openssl,0.10.76,Linux x64,GHSA-phqj-4mhp-q6mq,GHSA-phqj-4mhp-q6mq,CVE-2026-45784 | RUSTSEC-2026-0477,MODERATE,待核适用性,SEMVER 区间或明确版本,0.10.80,2026-05-19,https://osv.dev/vulnerability/GHSA-phqj-4mhp-q6mq
+crates.io,openssl,0.10.76,Linux x64,GHSA-phqj-4mhp-q6mq,RUSTSEC-2026-0477,CVE-2026-45784 | GHSA-phqj-4mhp-q6mq,未填分级,待核适用性,SEMVER 区间或明确版本,0.10.80,2026-05-16,https://osv.dev/vulnerability/RUSTSEC-2026-0477
+crates.io,openssl,0.10.76,Linux x64,GHSA-pqf5-4pqq-29f5,GHSA-pqf5-4pqq-29f5,CVE-2026-41676 | RUSTSEC-2026-0473,HIGH,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-22,https://osv.dev/vulnerability/GHSA-pqf5-4pqq-29f5
+crates.io,openssl,0.10.76,Linux x64,GHSA-pqf5-4pqq-29f5,RUSTSEC-2026-0473,CVE-2026-41676 | GHSA-pqf5-4pqq-29f5,未填分级,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-19,https://osv.dev/vulnerability/RUSTSEC-2026-0473
+crates.io,openssl,0.10.76,Linux x64,GHSA-xmgf-hq76-4vx2,GHSA-xmgf-hq76-4vx2,CVE-2026-41677 | RUSTSEC-2026-0479,LOW,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-22,https://osv.dev/vulnerability/GHSA-xmgf-hq76-4vx2
+crates.io,openssl,0.10.76,Linux x64,GHSA-xmgf-hq76-4vx2,RUSTSEC-2026-0479,CVE-2026-41677 | GHSA-xmgf-hq76-4vx2,未填分级,待核适用性,SEMVER 区间或明确版本,0.10.78,2026-04-19,https://osv.dev/vulnerability/RUSTSEC-2026-0479
+crates.io,openssl,0.10.76,Linux x64,GHSA-xp3w-r5p5-63rr,GHSA-xp3w-r5p5-63rr,CVE-2026-42327 | RUSTSEC-2026-0474,HIGH,待核适用性,SEMVER 区间或明确版本,0.10.79,2026-05-05,https://osv.dev/vulnerability/GHSA-xp3w-r5p5-63rr
+crates.io,openssl,0.10.76,Linux x64,GHSA-xp3w-r5p5-63rr,RUSTSEC-2026-0474,CVE-2026-42327 | GHSA-xp3w-r5p5-63rr,未填分级,待核适用性,SEMVER 区间或明确版本,0.10.79,2026-05-04,https://osv.dev/vulnerability/RUSTSEC-2026-0474
+crates.io,openssl,0.10.76,Linux x64,GHSA-xv59-967r-8726,GHSA-xv59-967r-8726,CVE-2026-44662 | RUSTSEC-2026-0476,MODERATE,待核适用性,SEMVER 区间或明确版本,0.10.79,2026-05-07,https://osv.dev/vulnerability/GHSA-xv59-967r-8726
+crates.io,openssl,0.10.76,Linux x64,GHSA-xv59-967r-8726,RUSTSEC-2026-0476,CVE-2026-44662 | GHSA-xv59-967r-8726,未填分级,待核适用性,SEMVER 区间或明确版本,0.10.79,2026-05-04,https://osv.dev/vulnerability/RUSTSEC-2026-0476
+crates.io,proc-macro-error,1.0.4,Linux x64,RUSTSEC-2024-0370,RUSTSEC-2024-0370,—,未填分级,维护状态,SEMVER 区间或明确版本,见公告,2024-09-01,https://osv.dev/vulnerability/RUSTSEC-2024-0370
+crates.io,rustix,1.1.3,Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0486,RUSTSEC-2026-0486,GHSA-jh2m-fhpj-3vr7,未填分级,待核适用性,SEMVER 区间或明确版本,1.1.6,2026-10-27,https://osv.dev/vulnerability/RUSTSEC-2026-0486
+crates.io,quick-xml,0.38.3,Mac Intel / Mac ARM,RUSTSEC-2026-0194,RUSTSEC-2026-0194,—,未填分级,待核适用性,SEMVER 区间或明确版本,0.41.0,2026-06-29,https://osv.dev/vulnerability/RUSTSEC-2026-0194
+crates.io,quick-xml,0.38.3,Mac Intel / Mac ARM,RUSTSEC-2026-0195,RUSTSEC-2026-0195,—,未填分级,待核适用性,SEMVER 区间或明确版本,0.41.0,2026-06-29,https://osv.dev/vulnerability/RUSTSEC-2026-0195
+crates.io,zip,4.6.1,Win x64,GHSA-8hxf-qr8p-62x4,GHSA-8hxf-qr8p-62x4,CVE-2026-115906 | RUSTSEC-2026-0545,MODERATE,待核适用性,SEMVER 区间或明确版本,9.0.0,2026-10-29,https://osv.dev/vulnerability/GHSA-8hxf-qr8p-62x4
+crates.io,zip,4.6.1,Win x64,GHSA-8hxf-qr8p-62x4,RUSTSEC-2026-0545,CVE-2026-115906 | GHSA-8hxf-qr8p-62x4,未填分级,待核适用性,SEMVER 区间或明确版本,9.0.0,2026-10-22,https://osv.dev/vulnerability/RUSTSEC-2026-0545
+crates.io,zip,4.6.1,Win x64,GHSA-m665-v7pm-7grj,GHSA-m665-v7pm-7grj,CVE-2026-115905 | RUSTSEC-2026-0548,CRITICAL,待核适用性,SEMVER 区间或明确版本,9.0.5,2026-10-28,https://osv.dev/vulnerability/GHSA-m665-v7pm-7grj
+crates.io,zip,4.6.1,Win x64,GHSA-m665-v7pm-7grj,RUSTSEC-2026-0548,CVE-2026-115905 | GHSA-m665-v7pm-7grj,未填分级,待核适用性,SEMVER 区间或明确版本,9.0.5,2026-10-17,https://osv.dev/vulnerability/RUSTSEC-2026-0548
+crates.io,zip,4.6.1,Win x64,GHSA-q7v9-x93c-xqv3,GHSA-q7v9-x93c-xqv3,CVE-2026-115909 | RUSTSEC-2026-0429,HIGH,待核适用性,SEMVER 区间或明确版本,9.0.0,2026-10-29,https://osv.dev/vulnerability/GHSA-q7v9-x93c-xqv3
+crates.io,zip,4.6.1,Win x64,GHSA-q7v9-x93c-xqv3,RUSTSEC-2026-0429,CVE-2026-115909 | GHSA-q7v9-x93c-xqv3,未填分级,待核适用性,SEMVER 区间或明确版本,9.0.0,2026-10-22,https://osv.dev/vulnerability/RUSTSEC-2026-0429
+crates.io,zip,4.6.1,Win x64,RUSTSEC-2026-0367,RUSTSEC-2026-0367,GHSA-vv5m-jxxh-4627,未填分级,待核适用性,SEMVER 区间或明确版本,9.0.0,2026-10-09,https://osv.dev/vulnerability/RUSTSEC-2026-0367
+crates.io,zip,4.6.1,Win x64,RUSTSEC-2026-0368,RUSTSEC-2026-0368,GHSA-4v9h-p7m9-rh26,未填分级,待核适用性,SEMVER 区间或明确版本,9.0.0,2026-10-09,https://osv.dev/vulnerability/RUSTSEC-2026-0368
+crates.io,zip,4.6.1,Win x64,RUSTSEC-2026-0369,RUSTSEC-2026-0369,GHSA-4684-h2q9-2vcp,未填分级,待核适用性,SEMVER 区间或明确版本,9.0.0,2026-10-10,https://osv.dev/vulnerability/RUSTSEC-2026-0369
+crates.io,anyhow,1.0.100,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0190,RUSTSEC-2026-0190,—,未填分级,待核适用性,SEMVER 区间或明确版本,1.0.103,2026-06-25,https://osv.dev/vulnerability/RUSTSEC-2026-0190
+crates.io,bytes,1.10.1,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-434x-w66g-qw3r,GHSA-434x-w66g-qw3r,CVE-2026-25541 | RUSTSEC-2026-0007,MODERATE,待核适用性,SEMVER 区间或明确版本,1.11.1,2026-02-03,https://osv.dev/vulnerability/GHSA-434x-w66g-qw3r
+crates.io,bytes,1.10.1,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-434x-w66g-qw3r,RUSTSEC-2026-0007,CVE-2026-25541 | GHSA-434x-w66g-qw3r,未填分级,待核适用性,SEMVER 区间或明确版本,1.11.1,2026-02-03,https://osv.dev/vulnerability/RUSTSEC-2026-0007
+crates.io,chrono,0.4.42,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0543,RUSTSEC-2026-0543,—,未填分级,维护状态,SEMVER 区间或明确版本,见公告,2026-09-14,https://osv.dev/vulnerability/RUSTSEC-2026-0543
+crates.io,cookie,0.18.1,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-8wcq-xq25-7fhm,GHSA-8wcq-xq25-7fhm,CVE-2026-140014 | RUSTSEC-2026-0594,MODERATE,待核适用性,SEMVER 区间或明确版本,0.18.3,2026-12-01,https://osv.dev/vulnerability/GHSA-8wcq-xq25-7fhm
+crates.io,cookie,0.18.1,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-8wcq-xq25-7fhm,RUSTSEC-2026-0594,CVE-2026-140014 | GHSA-8wcq-xq25-7fhm,未填分级,待核适用性,SEMVER 区间或明确版本,0.12.0 / 0.18.3,2026-11-23,https://osv.dev/vulnerability/RUSTSEC-2026-0594
+crates.io,fxhash,0.2.1,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2025-0057,RUSTSEC-2025-0057,—,未填分级,待核适用性,SEMVER 区间或明确版本,见公告,2025-09-05,https://osv.dev/vulnerability/RUSTSEC-2025-0057
+crates.io,h2,0.4.13,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0258,RUSTSEC-2026-0258,GHSA-q83h-524g-xf6h,未填分级,待核适用性,SEMVER 区间或明确版本,0.4.16,2026-08-17,https://osv.dev/vulnerability/RUSTSEC-2026-0258
+crates.io,libsqlite3-sys,0.30.1,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0459,RUSTSEC-2026-0459,BIT-sqlite-2026-119375 | CVE-2026-119375 | GHSA-72w2-rjgg-q729 | RUSTSEC-2026-0502,未填分级,待核适用性,SEMVER 区间或明确版本,0.39.0,2026-10-30,https://osv.dev/vulnerability/RUSTSEC-2026-0459
+crates.io,pin-utils,0.1.0,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0441,RUSTSEC-2026-0441,—,未填分级,维护状态,SEMVER 区间或明确版本,见公告,2026-10-01,https://osv.dev/vulnerability/RUSTSEC-2026-0441
+crates.io,rand,0.8.5,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-cq8v-f236-94qc,GHSA-cq8v-f236-94qc,RUSTSEC-2026-0097,LOW,待核适用性,SEMVER 区间或明确版本,0.8.6,2026-04-14,https://osv.dev/vulnerability/GHSA-cq8v-f236-94qc
+crates.io,rand,0.8.5,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-cq8v-f236-94qc,RUSTSEC-2026-0097,GHSA-cq8v-f236-94qc,未填分级,待核适用性,SEMVER 区间或明确版本,0.8.6 / 0.9.3 / 0.10.1,2026-04-09,https://osv.dev/vulnerability/RUSTSEC-2026-0097
+crates.io,rustls,0.23.37,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-2mjx-qc3c-rqvc,GHSA-2mjx-qc3c-rqvc,CVE-2026-123613 | RUSTSEC-2026-0285,MODERATE,待核适用性,SEMVER 区间或明确版本,0.23.45,2026-10-05,https://osv.dev/vulnerability/GHSA-2mjx-qc3c-rqvc
+crates.io,rustls,0.23.37,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-2mjx-qc3c-rqvc,RUSTSEC-2026-0285,CVE-2026-123613 | GHSA-2mjx-qc3c-rqvc,未填分级,待核适用性,SEMVER 区间或明确版本,0.23.45,2026-09-14,https://osv.dev/vulnerability/RUSTSEC-2026-0285
+crates.io,rustls,0.23.37,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-c8m5-c952-6cm4,GHSA-c8m5-c952-6cm4,CVE-2026-123609 | RUSTSEC-2026-0346,MODERATE,待核适用性,SEMVER 区间或明确版本,0.23.46,2026-10-27,https://osv.dev/vulnerability/GHSA-c8m5-c952-6cm4
+crates.io,rustls,0.23.37,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-c8m5-c952-6cm4,RUSTSEC-2026-0346,CVE-2026-123609 | GHSA-c8m5-c952-6cm4,未填分级,待核适用性,SEMVER 区间或明确版本,0.23.46,2026-10-14,https://osv.dev/vulnerability/RUSTSEC-2026-0346
+crates.io,rustls,0.23.37,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-h2v8-394m-p7vv,GHSA-h2v8-394m-p7vv,CVE-2026-123610 | RUSTSEC-2026-0348,LOW,待核适用性,SEMVER 区间或明确版本,0.23.46,2026-10-27,https://osv.dev/vulnerability/GHSA-h2v8-394m-p7vv
+crates.io,rustls,0.23.37,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-h2v8-394m-p7vv,RUSTSEC-2026-0348,CVE-2026-123610 | GHSA-h2v8-394m-p7vv,未填分级,待核适用性,SEMVER 区间或明确版本,0.23.46,2026-10-14,https://osv.dev/vulnerability/RUSTSEC-2026-0348
+crates.io,rustls,0.23.37,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-w44r-93j7-qv28,GHSA-w44r-93j7-qv28,CVE-2026-123611 | RUSTSEC-2026-0349,LOW,待核适用性,SEMVER 区间或明确版本,0.23.46,2026-10-27,https://osv.dev/vulnerability/GHSA-w44r-93j7-qv28
+crates.io,rustls,0.23.37,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-w44r-93j7-qv28,RUSTSEC-2026-0349,CVE-2026-123611 | GHSA-w44r-93j7-qv28,未填分级,待核适用性,SEMVER 区间或明确版本,0.23.46,2026-10-14,https://osv.dev/vulnerability/RUSTSEC-2026-0349
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-82j2-j2ch-gfr8,GHSA-82j2-j2ch-gfr8,CVE-2026-93599 | RUSTSEC-2026-0104,HIGH,待核适用性,SEMVER 区间或明确版本,0.103.13,2026-04-24,https://osv.dev/vulnerability/GHSA-82j2-j2ch-gfr8
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-82j2-j2ch-gfr8,RUSTSEC-2026-0104,CVE-2026-93599 | GHSA-82j2-j2ch-gfr8,未填分级,待核适用性,SEMVER 区间或明确版本,0.103.13 / 0.104.0-alpha.7,2026-04-22,https://osv.dev/vulnerability/RUSTSEC-2026-0104
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-965h-392x-2mh5,GHSA-965h-392x-2mh5,CVE-2026-93600 | RUSTSEC-2026-0098,LOW,待核适用性,SEMVER 区间或明确版本,0.103.12,2026-04-16,https://osv.dev/vulnerability/GHSA-965h-392x-2mh5
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-965h-392x-2mh5,RUSTSEC-2026-0098,CVE-2026-93600 | GHSA-965h-392x-2mh5,未填分级,待核适用性,SEMVER 区间或明确版本,0.103.12 / 0.104.0-alpha.6,2026-04-14,https://osv.dev/vulnerability/RUSTSEC-2026-0098
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-pwjx-qhcg-rvj4,GHSA-pwjx-qhcg-rvj4,CVE-2026-93602 | RUSTSEC-2026-0049,MODERATE,待核适用性,SEMVER 区间或明确版本,0.103.10,2026-03-20,https://osv.dev/vulnerability/GHSA-pwjx-qhcg-rvj4
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-pwjx-qhcg-rvj4,RUSTSEC-2026-0049,CVE-2026-93602 | GHSA-pwjx-qhcg-rvj4,未填分级,待核适用性,SEMVER 区间或明确版本,0.103.10,2026-03-20,https://osv.dev/vulnerability/RUSTSEC-2026-0049
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-xgp8-3hg3-c2mh,GHSA-xgp8-3hg3-c2mh,CVE-2026-93601 | RUSTSEC-2026-0099,LOW,待核适用性,SEMVER 区间或明确版本,0.103.12,2026-04-16,https://osv.dev/vulnerability/GHSA-xgp8-3hg3-c2mh
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-xgp8-3hg3-c2mh,RUSTSEC-2026-0099,CVE-2026-93601 | GHSA-xgp8-3hg3-c2mh,未填分级,待核适用性,SEMVER 区间或明确版本,0.103.12 / 0.104.0-alpha.6,2026-04-14,https://osv.dev/vulnerability/RUSTSEC-2026-0099
+crates.io,rustls-webpki,0.103.9,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0382,RUSTSEC-2026-0382,BIT-golang-2026-111943 | CVE-2026-111943 | GO-2026-6809 | RUSTSEC-2026-0381 | RUSTSEC-2026-0383,未填分级,待核适用性,SEMVER 区间或明确版本,0.103.16 / 0.104.0-alpha.8,2026-10-20,https://osv.dev/vulnerability/RUSTSEC-2026-0382
+crates.io,serde_json,1.0.145,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0649,RUSTSEC-2026-0649,—,未填分级,待核适用性,SEMVER 区间或明确版本,1.0.157,2026-12-06,https://osv.dev/vulnerability/RUSTSEC-2026-0649
+crates.io,serde_json,1.0.145,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0650,RUSTSEC-2026-0650,—,未填分级,待核适用性,SEMVER 区间或明确版本,1.0.157,2026-12-06,https://osv.dev/vulnerability/RUSTSEC-2026-0650
+crates.io,serde_json,1.0.145,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0659,RUSTSEC-2026-0659,—,未填分级,待核适用性,SEMVER 区间或明确版本,1.0.156,2026-12-06,https://osv.dev/vulnerability/RUSTSEC-2026-0659
+crates.io,serde_with,3.15.1,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-7gcf-g7xr-8hxj,GHSA-7gcf-g7xr-8hxj,—,MODERATE,待核适用性,SEMVER 区间或明确版本,3.21.0,2026-07-15,https://osv.dev/vulnerability/GHSA-7gcf-g7xr-8hxj
+crates.io,tao,0.34.5,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0717,RUSTSEC-2026-0717,—,未填分级,待核适用性,SEMVER 区间或明确版本,0.37.2,2026-09-22,https://osv.dev/vulnerability/RUSTSEC-2026-0717
+crates.io,tauri,2.9.3,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-7gmj-67g7-phm9,GHSA-7gmj-67g7-phm9,CVE-2026-42184,MODERATE,待核适用性,SEMVER 区间或明确版本,2.11.1,2026-05-06,https://osv.dev/vulnerability/GHSA-7gmj-67g7-phm9
+crates.io,time,0.3.44,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-r6v5-fh4h-64xc,GHSA-r6v5-fh4h-64xc,CVE-2026-25727 | RUSTSEC-2026-0009,MODERATE,待核适用性,SEMVER 区间或明确版本,0.3.47,2026-02-05,https://osv.dev/vulnerability/GHSA-r6v5-fh4h-64xc
+crates.io,time,0.3.44,Win x64 / Linux x64 / Mac Intel / Mac ARM,GHSA-r6v5-fh4h-64xc,RUSTSEC-2026-0009,CVE-2026-25727 | GHSA-r6v5-fh4h-64xc,未填分级,待核适用性,SEMVER 区间或明确版本,0.3.47,2026-02-05,https://osv.dev/vulnerability/RUSTSEC-2026-0009
+crates.io,tokio,1.48.0,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0386,RUSTSEC-2026-0386,—,未填分级,待核适用性,SEMVER 区间或明确版本,1.51.6 / 1.53.3,2026-10-13,https://osv.dev/vulnerability/RUSTSEC-2026-0386
+crates.io,unic-char-property,0.9.0,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2025-0081,RUSTSEC-2025-0081,—,未填分级,维护状态,SEMVER 区间或明确版本,见公告,2025-10-18,https://osv.dev/vulnerability/RUSTSEC-2025-0081
+crates.io,unic-char-range,0.9.0,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2025-0075,RUSTSEC-2025-0075,—,未填分级,维护状态,SEMVER 区间或明确版本,见公告,2025-10-18,https://osv.dev/vulnerability/RUSTSEC-2025-0075
+crates.io,unic-common,0.9.0,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2025-0080,RUSTSEC-2025-0080,—,未填分级,维护状态,SEMVER 区间或明确版本,见公告,2025-10-18,https://osv.dev/vulnerability/RUSTSEC-2025-0080
+crates.io,unic-ucd-ident,0.9.0,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2025-0100,RUSTSEC-2025-0100,—,未填分级,维护状态,SEMVER 区间或明确版本,见公告,2025-10-18,https://osv.dev/vulnerability/RUSTSEC-2025-0100
+crates.io,unic-ucd-version,0.9.0,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2025-0098,RUSTSEC-2025-0098,—,未填分级,维护状态,SEMVER 区间或明确版本,见公告,2025-10-18,https://osv.dev/vulnerability/RUSTSEC-2025-0098
+crates.io,url,2.5.7,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0592,RUSTSEC-2026-0592,GHSA-hrj5-67jp-wqp9,未填分级,待核适用性,SEMVER 区间或明确版本,2.5.9,2026-11-20,https://osv.dev/vulnerability/RUSTSEC-2026-0592
+crates.io,webpki-roots,1.0.6,Win x64 / Linux x64 / Mac Intel / Mac ARM,RUSTSEC-2026-0381,RUSTSEC-2026-0381,BIT-golang-2026-111943 | CVE-2026-111943 | GO-2026-6809 | RUSTSEC-2026-0382 | RUSTSEC-2026-0383,未填分级,待核适用性,SEMVER 区间或明确版本,0.26.11 / 1.0.10,2026-10-19,https://osv.dev/vulnerability/RUSTSEC-2026-0381
+crates.io,quinn-proto,0.11.14,四目标 normal 图外,GHSA-4w2j-m93h-cj5j,GHSA-4w2j-m93h-cj5j,CVE-2026-25800 | RUSTSEC-2026-0185,HIGH,待核适用性,SEMVER 区间或明确版本,0.11.15,2026-07-24,https://osv.dev/vulnerability/GHSA-4w2j-m93h-cj5j
+crates.io,quinn-proto,0.11.14,四目标 normal 图外,GHSA-4w2j-m93h-cj5j,RUSTSEC-2026-0185,CVE-2026-25800 | GHSA-4w2j-m93h-cj5j,未填分级,待核适用性,SEMVER 区间或明确版本,0.11.15,2026-06-22,https://osv.dev/vulnerability/RUSTSEC-2026-0185
+crates.io,quinn-proto,0.11.14,四目标 normal 图外,RUSTSEC-2026-0338,RUSTSEC-2026-0338,GHSA-465w-v9q3-7j98,未填分级,待核适用性,SEMVER 区间或明确版本,0.11.18,2026-09-14,https://osv.dev/vulnerability/RUSTSEC-2026-0338
+crates.io,quinn-proto,0.11.14,四目标 normal 图外,RUSTSEC-2026-0339,RUSTSEC-2026-0339,GHSA-hmxj-32vh-65vr,未填分级,待核适用性,SEMVER 区间或明确版本,0.11.17,2026-08-17,https://osv.dev/vulnerability/RUSTSEC-2026-0339
+crates.io,quinn-proto,0.11.14,四目标 normal 图外,RUSTSEC-2026-0340,RUSTSEC-2026-0340,CVE-2026-145176 | GHSA-3g6h-r5qx-f6hq,未填分级,待核适用性,SEMVER 区间或明确版本,0.11.18,2026-09-14,https://osv.dev/vulnerability/RUSTSEC-2026-0340
+crates.io,quinn-proto,0.11.14,四目标 normal 图外,RUSTSEC-2026-0342,RUSTSEC-2026-0342,GHSA-2hv7-gw8g-gpq5,未填分级,待核适用性,SEMVER 区间或明确版本,0.11.17,2026-08-17,https://osv.dev/vulnerability/RUSTSEC-2026-0342
+crates.io,quinn-proto,0.11.14,四目标 normal 图外,RUSTSEC-2026-0523,RUSTSEC-2026-0523,GHSA-53rm-773f-4q8c,未填分级,待核适用性,SEMVER 区间或明确版本,0.11.19,2026-09-30,https://osv.dev/vulnerability/RUSTSEC-2026-0523
+crates.io,quinn-proto,0.11.14,四目标 normal 图外,RUSTSEC-2026-0524,RUSTSEC-2026-0524,GHSA-wppq-2f6r-wfvm,未填分级,待核适用性,SEMVER 区间或明确版本,0.11.19,2026-09-30,https://osv.dev/vulnerability/RUSTSEC-2026-0524
+crates.io,quinn-udp,0.5.14,四目标 normal 图外,RUSTSEC-2026-0538,RUSTSEC-2026-0538,CVE-2026-145181 | GHSA-6pp4-4cxf-xf88,未填分级,待核适用性,SEMVER 区间或明确版本,0.5.16 / 0.6.3,2026-09-30,https://osv.dev/vulnerability/RUSTSEC-2026-0538
+crates.io,rand,0.7.3,四目标 normal 图外,GHSA-cq8v-f236-94qc,GHSA-cq8v-f236-94qc,RUSTSEC-2026-0097,LOW,待核适用性,SEMVER 区间或明确版本,0.8.6,2026-04-14,https://osv.dev/vulnerability/GHSA-cq8v-f236-94qc
+crates.io,rand,0.7.3,四目标 normal 图外,GHSA-cq8v-f236-94qc,RUSTSEC-2026-0097,GHSA-cq8v-f236-94qc,未填分级,待核适用性,SEMVER 区间或明确版本,0.8.6 / 0.9.3 / 0.10.1,2026-04-09,https://osv.dev/vulnerability/RUSTSEC-2026-0097
+crates.io,rand,0.9.2,四目标 normal 图外,GHSA-cq8v-f236-94qc,GHSA-cq8v-f236-94qc,RUSTSEC-2026-0097,LOW,待核适用性,SEMVER 区间或明确版本,0.9.3,2026-04-14,https://osv.dev/vulnerability/GHSA-cq8v-f236-94qc
+crates.io,rand,0.9.2,四目标 normal 图外,GHSA-cq8v-f236-94qc,RUSTSEC-2026-0097,GHSA-cq8v-f236-94qc,未填分级,待核适用性,SEMVER 区间或明确版本,0.8.6 / 0.9.3 / 0.10.1,2026-04-09,https://osv.dev/vulnerability/RUSTSEC-2026-0097
+crates.io,rkyv,0.7.45,四目标 normal 图外,RUSTSEC-2026-0001,RUSTSEC-2026-0001,—,未填分级,待核适用性,SEMVER 区间或明确版本,0.7.46 / 0.8.13,2026-01-05,https://osv.dev/vulnerability/RUSTSEC-2026-0001
+crates.io,rkyv,0.7.45,四目标 normal 图外,RUSTSEC-2026-0235,RUSTSEC-2026-0235,—,未填分级,待核适用性,SEMVER 区间或明确版本,0.8.17,2026-05-13,https://osv.dev/vulnerability/RUSTSEC-2026-0235
+npm,@humanfs/node,0.16.7,npm 开发树,GHSA-p498-v437-472g,GHSA-p498-v437-472g,—,MODERATE,待核适用性,SEMVER 区间或明确版本,0.16.8,2026-09-02,https://osv.dev/vulnerability/GHSA-p498-v437-472g
+npm,@vitest/mocker,4.1.11,npm 开发树,GHSA-qxg6-89mg-rqv8,GHSA-qxg6-89mg-rqv8,CVE-2026-112949,MODERATE,待核适用性,SEMVER 区间或明确版本,4.1.12,2026-10-21,https://osv.dev/vulnerability/GHSA-qxg6-89mg-rqv8
+npm,@vitest/mocker,4.1.11,npm 开发树,GHSA-xp26-3454-mjgp,GHSA-xp26-3454-mjgp,CVE-2026-112950,MODERATE,待核适用性,SEMVER 区间或明确版本,4.1.12,2026-10-21,https://osv.dev/vulnerability/GHSA-xp26-3454-mjgp
+npm,brace-expansion,1.1.16,npm 开发树,GHSA-6j4f-fj2g-mc7p,GHSA-6j4f-fj2g-mc7p,CVE-2026-102276,HIGH,待核适用性,SEMVER 区间或明确版本,1.1.19,2026-09-29,https://osv.dev/vulnerability/GHSA-6j4f-fj2g-mc7p
+npm,brace-expansion,1.1.16,npm 开发树,GHSA-mh99-v99m-4gvg,GHSA-mh99-v99m-4gvg,CVE-2026-14257,HIGH,待核适用性,SEMVER 区间或明确版本,1.1.17,2026-07-24,https://osv.dev/vulnerability/GHSA-mh99-v99m-4gvg
+npm,brace-expansion,1.1.16,npm 开发树,GHSA-q2hr-2g5m-vwhr,GHSA-q2hr-2g5m-vwhr,CVE-2026-102277,MODERATE,待核适用性,SEMVER 区间或明确版本,1.1.21,2026-09-29,https://osv.dev/vulnerability/GHSA-q2hr-2g5m-vwhr
+npm,brace-expansion,1.1.16,npm 开发树,GHSA-qhr7-859c-m2p7,GHSA-qhr7-859c-m2p7,CVE-2026-102278,HIGH,待核适用性,SEMVER 区间或明确版本,1.1.20,2026-09-29,https://osv.dev/vulnerability/GHSA-qhr7-859c-m2p7
+npm,brace-expansion,1.1.16,npm 开发树,GHSA-rgw5-rvv9-x895,GHSA-rgw5-rvv9-x895,CVE-2026-69152,HIGH,待核适用性,SEMVER 区间或明确版本,1.1.18,2026-08-03,https://osv.dev/vulnerability/GHSA-rgw5-rvv9-x895
+npm,brace-expansion,2.1.2,npm 开发树,GHSA-6j4f-fj2g-mc7p,GHSA-6j4f-fj2g-mc7p,CVE-2026-102276,HIGH,待核适用性,SEMVER 区间或明确版本,2.1.5,2026-09-29,https://osv.dev/vulnerability/GHSA-6j4f-fj2g-mc7p
+npm,brace-expansion,2.1.2,npm 开发树,GHSA-mh99-v99m-4gvg,GHSA-mh99-v99m-4gvg,CVE-2026-14257,HIGH,待核适用性,SEMVER 区间或明确版本,2.1.3,2026-07-24,https://osv.dev/vulnerability/GHSA-mh99-v99m-4gvg
+npm,brace-expansion,2.1.2,npm 开发树,GHSA-q2hr-2g5m-vwhr,GHSA-q2hr-2g5m-vwhr,CVE-2026-102277,MODERATE,待核适用性,SEMVER 区间或明确版本,2.1.7,2026-09-29,https://osv.dev/vulnerability/GHSA-q2hr-2g5m-vwhr
+npm,brace-expansion,2.1.2,npm 开发树,GHSA-qhr7-859c-m2p7,GHSA-qhr7-859c-m2p7,CVE-2026-102278,HIGH,待核适用性,SEMVER 区间或明确版本,2.1.6,2026-09-29,https://osv.dev/vulnerability/GHSA-qhr7-859c-m2p7
+npm,brace-expansion,2.1.2,npm 开发树,GHSA-rgw5-rvv9-x895,GHSA-rgw5-rvv9-x895,CVE-2026-69152,HIGH,待核适用性,SEMVER 区间或明确版本,2.1.4,2026-08-03,https://osv.dev/vulnerability/GHSA-rgw5-rvv9-x895
+npm,colord,2.9.3,npm 开发树,GHSA-2wm5-q62r-hmrv,GHSA-2wm5-q62r-hmrv,CVE-2026-85062,MODERATE,待核适用性,SEMVER 区间或明确版本,2.9.4,2026-09-08,https://osv.dev/vulnerability/GHSA-2wm5-q62r-hmrv
+npm,cross-spawn,7.0.6,npm 开发树,GHSA-ghv9-86vm-4v8m,GHSA-ghv9-86vm-4v8m,CVE-2026-137199,CRITICAL,待核适用性,SEMVER 区间或明确版本,7.1.0,2026-12-01,https://osv.dev/vulnerability/GHSA-ghv9-86vm-4v8m
+npm,cross-spawn,7.0.6,npm 开发树,GHSA-m6qr-m48x-3xhh,GHSA-m6qr-m48x-3xhh,CVE-2026-137198,HIGH,待核适用性,SEMVER 区间或明确版本,7.1.0,2026-12-04,https://osv.dev/vulnerability/GHSA-m6qr-m48x-3xhh
+npm,cross-spawn,7.0.6,npm 开发树,GHSA-w3gc-668g-rf8f,GHSA-w3gc-668g-rf8f,CVE-2026-137197,HIGH,待核适用性,SEMVER 区间或明确版本,7.1.1,2026-12-04,https://osv.dev/vulnerability/GHSA-w3gc-668g-rf8f
+npm,domutils,3.2.2,npm 开发树,GHSA-42h4-gpjh-8xhf,GHSA-42h4-gpjh-8xhf,CVE-2026-145165,HIGH,待核适用性,SEMVER 区间或明确版本,4.1.0,2026-12-22,https://osv.dev/vulnerability/GHSA-42h4-gpjh-8xhf
+npm,domutils,3.2.2,npm 开发树,GHSA-5pwf-qwq7-cwxj,GHSA-5pwf-qwq7-cwxj,CVE-2026-145166,MODERATE,待核适用性,SEMVER 区间或明确版本,4.1.0,2026-12-22,https://osv.dev/vulnerability/GHSA-5pwf-qwq7-cwxj
+npm,domutils,3.2.2,npm 开发树,GHSA-67qx-9g9r-35qr,GHSA-67qx-9g9r-35qr,CVE-2026-145164,HIGH,待核适用性,SEMVER 区间或明确版本,4.1.0,2026-12-22,https://osv.dev/vulnerability/GHSA-67qx-9g9r-35qr
+npm,domutils,3.2.2,npm 开发树,GHSA-f3vc-4w2g-4762,GHSA-f3vc-4w2g-4762,CVE-2026-145167,MODERATE,待核适用性,SEMVER 区间或明确版本,4.1.0,2026-12-22,https://osv.dev/vulnerability/GHSA-f3vc-4w2g-4762
+npm,domutils,3.2.2,npm 开发树,GHSA-pvqx-4ghw-x6gp,GHSA-pvqx-4ghw-x6gp,CVE-2026-145158,MODERATE,待核适用性,SEMVER 区间或明确版本,4.1.0,2026-12-22,https://osv.dev/vulnerability/GHSA-pvqx-4ghw-x6gp
+npm,domutils,3.2.2,npm 开发树,GHSA-qx47-vpjg-465w,GHSA-qx47-vpjg-465w,CVE-2026-145168,MODERATE,待核适用性,SEMVER 区间或明确版本,4.1.0,2026-12-22,https://osv.dev/vulnerability/GHSA-qx47-vpjg-465w
+npm,fast-uri,3.1.3,npm 开发树,GHSA-333x-w4r6-6crp,GHSA-333x-w4r6-6crp,CVE-2026-110725,LOW,待核适用性,SEMVER 区间或明确版本,3.1.9,2026-10-23,https://osv.dev/vulnerability/GHSA-333x-w4r6-6crp
+npm,fast-uri,3.1.3,npm 开发树,GHSA-5jgf-p345-68v8,GHSA-5jgf-p345-68v8,CVE-2026-75931,HIGH,待核适用性,SEMVER 区间或明确版本,3.1.6,2026-09-02,https://osv.dev/vulnerability/GHSA-5jgf-p345-68v8
+npm,fast-uri,3.1.3,npm 开发树,GHSA-7p8r-x3mc-p8w7,GHSA-7p8r-x3mc-p8w7,CVE-2026-18446,HIGH,待核适用性,SEMVER 区间或明确版本,3.1.5,2026-08-03,https://osv.dev/vulnerability/GHSA-7p8r-x3mc-p8w7
+npm,fast-uri,3.1.3,npm 开发树,GHSA-f65p-4m7j-42xc,GHSA-f65p-4m7j-42xc,CVE-2026-75975,HIGH,待核适用性,SEMVER 区间或明确版本,3.1.6,2026-09-02,https://osv.dev/vulnerability/GHSA-f65p-4m7j-42xc
+npm,fast-uri,3.1.3,npm 开发树,GHSA-fph4-wmhf-6fwf,GHSA-fph4-wmhf-6fwf,CVE-2026-75899,HIGH,待核适用性,SEMVER 区间或明确版本,3.1.6,2026-09-02,https://osv.dev/vulnerability/GHSA-fph4-wmhf-6fwf
+npm,fast-uri,3.1.3,npm 开发树,GHSA-hrr3-gc8f-f4qj,GHSA-hrr3-gc8f-f4qj,CVE-2026-86472,MODERATE,待核适用性,SEMVER 区间或明确版本,3.1.8,2026-09-29,https://osv.dev/vulnerability/GHSA-hrr3-gc8f-f4qj
+npm,fast-uri,3.1.3,npm 开发树,GHSA-jqff-g426-hqxp,GHSA-jqff-g426-hqxp,CVE-2026-76172,HIGH,待核适用性,SEMVER 区间或明确版本,3.1.6,2026-09-02,https://osv.dev/vulnerability/GHSA-jqff-g426-hqxp
+npm,fast-uri,3.1.3,npm 开发树,GHSA-qw65-cvwx-89v3,GHSA-qw65-cvwx-89v3,CVE-2026-84292,HIGH,待核适用性,SEMVER 区间或明确版本,3.1.7,2026-09-28,https://osv.dev/vulnerability/GHSA-qw65-cvwx-89v3
+npm,fast-uri,3.1.3,npm 开发树,GHSA-v2hh-gcrm-f6hx,GHSA-v2hh-gcrm-f6hx,CVE-2026-16221,HIGH,待核适用性,SEMVER 区间或明确版本,3.1.4,2026-07-21,https://osv.dev/vulnerability/GHSA-v2hh-gcrm-f6hx
+npm,fast-uri,3.1.3,npm 开发树,GHSA-w74x-v6f9-j3xg,GHSA-w74x-v6f9-j3xg,CVE-2026-110306,MODERATE,待核适用性,SEMVER 区间或明确版本,3.1.9,2026-10-23,https://osv.dev/vulnerability/GHSA-w74x-v6f9-j3xg
+npm,fast-uri,3.1.3,npm 开发树,GHSA-wjr9-j795-jxcr,GHSA-wjr9-j795-jxcr,CVE-2026-110180,MODERATE,待核适用性,SEMVER 区间或明确版本,3.1.9,2026-10-23,https://osv.dev/vulnerability/GHSA-wjr9-j795-jxcr
+npm,fast-uri,3.1.3,npm 开发树,GHSA-xhq7-xmqj-769h,GHSA-xhq7-xmqj-769h,CVE-2026-110095,LOW,待核适用性,SEMVER 区间或明确版本,3.1.9,2026-10-23,https://osv.dev/vulnerability/GHSA-xhq7-xmqj-769h
+npm,glob,13.0.6,npm 开发树,GHSA-3g3m-2fjr-6pw4,GHSA-3g3m-2fjr-6pw4,CVE-2026-118773,MODERATE,待核适用性,SEMVER 区间或明确版本,13.0.7,2026-10-30,https://osv.dev/vulnerability/GHSA-3g3m-2fjr-6pw4
+npm,glob,13.0.6,npm 开发树,GHSA-qxr8-q827-836c,GHSA-qxr8-q827-836c,CVE-2026-137196,MODERATE,待核适用性,SEMVER 区间或明确版本,14.0.6,2026-12-01,https://osv.dev/vulnerability/GHSA-qxr8-q827-836c
+npm,happy-dom,21.0.1,npm 开发树,GHSA-834v-8h66-3h79,GHSA-834v-8h66-3h79,CVE-2026-115895,HIGH,待核适用性,SEMVER 区间或明确版本,21.0.4,2026-10-23,https://osv.dev/vulnerability/GHSA-834v-8h66-3h79
+npm,js-yaml,4.3.0,npm 开发树,GHSA-2883-xcg3-v3hh,GHSA-2883-xcg3-v3hh,CVE-2026-84375,HIGH,待核适用性,SEMVER 区间或明确版本,4.3.2,2026-09-08,https://osv.dev/vulnerability/GHSA-2883-xcg3-v3hh
+npm,js-yaml,4.3.0,npm 开发树,GHSA-5p4m-2wfm-xmqj,GHSA-5p4m-2wfm-xmqj,—,HIGH,待核适用性,SEMVER 区间或明确版本,4.3.1,2026-08-06,https://osv.dev/vulnerability/GHSA-5p4m-2wfm-xmqj
+npm,minimatch,10.2.6,npm 开发树,GHSA-c859-jr93-m5j4,GHSA-c859-jr93-m5j4,CVE-2026-140006,MODERATE,待核适用性,SEMVER 区间或明确版本,11.0.8,2026-12-01,https://osv.dev/vulnerability/GHSA-c859-jr93-m5j4
+npm,minimatch,10.2.6,npm 开发树,GHSA-g3hv-75wg-m249,GHSA-g3hv-75wg-m249,CVE-2026-118764,MODERATE,待核适用性,SEMVER 区间或明确版本,11.0.1,2026-10-30,https://osv.dev/vulnerability/GHSA-g3hv-75wg-m249
+npm,minimatch,9.0.9,npm 开发树,GHSA-c859-jr93-m5j4,GHSA-c859-jr93-m5j4,CVE-2026-140006,MODERATE,待核适用性,SEMVER 区间或明确版本,11.0.8,2026-12-01,https://osv.dev/vulnerability/GHSA-c859-jr93-m5j4
+npm,minimatch,9.0.9,npm 开发树,GHSA-g3hv-75wg-m249,GHSA-g3hv-75wg-m249,CVE-2026-118764,MODERATE,待核适用性,SEMVER 区间或明确版本,11.0.1,2026-10-30,https://osv.dev/vulnerability/GHSA-g3hv-75wg-m249
+npm,postcss-selector-parser,6.1.2,npm 开发树,GHSA-67xj-gfww-g738,GHSA-67xj-gfww-g738,CVE-2026-144684,MODERATE,待核适用性,SEMVER 区间或明确版本,6.1.6,2026-12-22,https://osv.dev/vulnerability/GHSA-67xj-gfww-g738
+npm,postcss-selector-parser,6.1.2,npm 开发树,GHSA-rj75-hqrm-r3gf,GHSA-rj75-hqrm-r3gf,CVE-2026-104844,MODERATE,待核适用性,SEMVER 区间或明确版本,6.1.5,2026-10-05,https://osv.dev/vulnerability/GHSA-rj75-hqrm-r3gf
+npm,postcss-selector-parser,6.1.2,npm 开发树,GHSA-w9m9-85wc-3x92,GHSA-w9m9-85wc-3x92,CVE-2026-9358,LOW,待核适用性,SEMVER 区间或明确版本,6.1.3,2026-05-26,https://osv.dev/vulnerability/GHSA-w9m9-85wc-3x92
+npm,semver,5.7.2,npm 开发树,GHSA-rfgr-cjwv-66j6,GHSA-rfgr-cjwv-66j6,CVE-2026-137201,MODERATE,待核适用性,SEMVER 区间或明确版本,5.7.3,2026-12-15,https://osv.dev/vulnerability/GHSA-rfgr-cjwv-66j6
+npm,semver,7.8.5,npm 开发树,GHSA-rfgr-cjwv-66j6,GHSA-rfgr-cjwv-66j6,CVE-2026-137201,MODERATE,待核适用性,SEMVER 区间或明确版本,7.8.6,2026-12-15,https://osv.dev/vulnerability/GHSA-rfgr-cjwv-66j6
+npm,vite,7.3.6,npm 开发树,GHSA-587h-7wmj-h5pm,GHSA-587h-7wmj-h5pm,CVE-2026-112942,HIGH,待核适用性,SEMVER 区间或明确版本,7.3.7,2026-10-20,https://osv.dev/vulnerability/GHSA-587h-7wmj-h5pm
+npm,vite,7.3.6,npm 开发树,GHSA-698v-4r3x-3vcv,GHSA-698v-4r3x-3vcv,CVE-2026-112943,MODERATE,待核适用性,SEMVER 区间或明确版本,7.3.7,2026-10-20,https://osv.dev/vulnerability/GHSA-698v-4r3x-3vcv
+npm,vite,7.3.6,npm 开发树,GHSA-9jrq-w75r-8gcw,GHSA-9jrq-w75r-8gcw,CVE-2026-112945,LOW,待核适用性,SEMVER 区间或明确版本,7.3.7,2026-10-21,https://osv.dev/vulnerability/GHSA-9jrq-w75r-8gcw
+npm,vite,7.3.6,npm 开发树,GHSA-p4f5-76q4-ffq7,GHSA-p4f5-76q4-ffq7,CVE-2026-140097,CRITICAL,待核适用性,SEMVER 区间或明确版本,7.3.8,2026-12-16,https://osv.dev/vulnerability/GHSA-p4f5-76q4-ffq7
+npm,vite,7.3.6,npm 开发树,GHSA-r825-w8mm-5pxw,GHSA-r825-w8mm-5pxw,CVE-2026-112944,MODERATE,待核适用性,SEMVER 区间或明确版本,7.3.7,2026-10-20,https://osv.dev/vulnerability/GHSA-r825-w8mm-5pxw
+npm,vite,7.3.6,npm 开发树,GHSA-rq7h-c2jc-7f22,GHSA-rq7h-c2jc-7f22,CVE-2026-112946,MODERATE,待核适用性,SEMVER 区间或明确版本,7.3.7,2026-10-21,https://osv.dev/vulnerability/GHSA-rq7h-c2jc-7f22
+npm,ws,8.22.0,npm 开发树,GHSA-37g9-w4hg-h9qr,GHSA-37g9-w4hg-h9qr,CVE-2026-140009,HIGH,待核适用性,SEMVER 区间或明确版本,8.23.0,2026-12-01,https://osv.dev/vulnerability/GHSA-37g9-w4hg-h9qr
+npm,@vue/server-renderer,3.5.22,npm 非开发树，未见渲染代码,GHSA-g2v6-rqmx-r4w6,GHSA-g2v6-rqmx-r4w6,—,HIGH,待核适用性,SEMVER 区间或明确版本,3.5.42,2026-10-05,https://osv.dev/vulnerability/GHSA-g2v6-rqmx-r4w6
+npm,nanoid,3.3.11,npm 非开发树，未见渲染代码,GHSA-28wg-ghj8-5hjv,GHSA-28wg-ghj8-5hjv,CVE-2026-67214,HIGH,待核适用性,SEMVER 区间或明确版本,3.3.16,2026-07-29,https://osv.dev/vulnerability/GHSA-28wg-ghj8-5hjv
+npm,nanoid,3.3.11,npm 非开发树，未见渲染代码,GHSA-2v37-7h3g-55p8,GHSA-2v37-7h3g-55p8,CVE-2026-67213,HIGH,待核适用性,SEMVER 区间或明确版本,3.3.18,2026-07-29,https://osv.dev/vulnerability/GHSA-2v37-7h3g-55p8
+npm,nanoid,3.3.11,npm 非开发树，未见渲染代码,GHSA-xwg4-73v4-xw9w,GHSA-xwg4-73v4-xw9w,CVE-2026-73086,HIGH,待核适用性,SEMVER 区间或明确版本,3.3.12,2026-09-01,https://osv.dev/vulnerability/GHSA-xwg4-73v4-xw9w
+npm,postcss,8.5.10,npm 非开发树，未见渲染代码,GHSA-6g55-p6wh-862q,GHSA-6g55-p6wh-862q,CVE-2026-45623,HIGH,待核适用性,SEMVER 区间或明确版本,8.5.12,2026-07-23,https://osv.dev/vulnerability/GHSA-6g55-p6wh-862q
+npm,postcss,8.5.10,npm 非开发树，未见渲染代码,GHSA-fxqj-rqcc-2cmp,GHSA-fxqj-rqcc-2cmp,CVE-2026-69153,MODERATE,待核适用性,SEMVER 区间或明确版本,8.5.23,2026-08-03,https://osv.dev/vulnerability/GHSA-fxqj-rqcc-2cmp
+npm,postcss,8.5.10,npm 非开发树，未见渲染代码,GHSA-r28c-9q8g-f849,GHSA-r28c-9q8g-f849,CVE-2026-73646,HIGH,待核适用性,SEMVER 区间或明确版本,8.5.18,2026-07-24,https://osv.dev/vulnerability/GHSA-r28c-9q8g-f849
+npm,source-map-js,1.2.1,npm 非开发树，未见渲染代码,GHSA-68fv-2mgg-jv7q,GHSA-68fv-2mgg-jv7q,CVE-2026-93749,HIGH,待核适用性,SEMVER 区间或明确版本,1.2.2,2026-09-18,https://osv.dev/vulnerability/GHSA-68fv-2mgg-jv7q
+npm,@intlify/core-base,10.0.8,打包 JS 有渲染代码,GHSA-7356-3q55-jvxm,GHSA-7356-3q55-jvxm,CVE-2026-144407,HIGH,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-7356-3q55-jvxm
+npm,@intlify/core-base,10.0.8,打包 JS 有渲染代码,GHSA-786j-gfwp-vhm5,GHSA-786j-gfwp-vhm5,CVE-2026-144406,MODERATE,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-786j-gfwp-vhm5
+npm,@intlify/core-base,10.0.8,打包 JS 有渲染代码,GHSA-83rm-6c8r-g728,GHSA-83rm-6c8r-g728,CVE-2026-118257,HIGH,待核适用性,明确版本,见公告,2026-10-28,https://osv.dev/vulnerability/GHSA-83rm-6c8r-g728
+npm,@intlify/core-base,10.0.8,打包 JS 有渲染代码,GHSA-8rc2-428q-7ww3,GHSA-8rc2-428q-7ww3,CVE-2026-118256,LOW,待核适用性,SEMVER 区间或明确版本,11.4.14,2026-10-28,https://osv.dev/vulnerability/GHSA-8rc2-428q-7ww3
+npm,@intlify/core-base,10.0.8,打包 JS 有渲染代码,GHSA-9qc3-h48f-7h96,GHSA-9qc3-h48f-7h96,CVE-2026-144408,HIGH,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-9qc3-h48f-7h96
+npm,@intlify/shared,10.0.8,打包 JS 有渲染代码,GHSA-7356-3q55-jvxm,GHSA-7356-3q55-jvxm,CVE-2026-144407,HIGH,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-7356-3q55-jvxm
+npm,@intlify/shared,10.0.8,打包 JS 有渲染代码,GHSA-786j-gfwp-vhm5,GHSA-786j-gfwp-vhm5,CVE-2026-144406,MODERATE,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-786j-gfwp-vhm5
+npm,@intlify/shared,10.0.8,打包 JS 有渲染代码,GHSA-83rm-6c8r-g728,GHSA-83rm-6c8r-g728,CVE-2026-118257,HIGH,待核适用性,明确版本,见公告,2026-10-28,https://osv.dev/vulnerability/GHSA-83rm-6c8r-g728
+npm,@intlify/shared,10.0.8,打包 JS 有渲染代码,GHSA-9qc3-h48f-7h96,GHSA-9qc3-h48f-7h96,CVE-2026-144408,HIGH,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-9qc3-h48f-7h96
+npm,dompurify,3.4.15,打包 JS 有渲染代码,GHSA-6688-9rhm-gjv2,GHSA-6688-9rhm-gjv2,CVE-2026-109345,LOW,待核适用性,SEMVER 区间或明确版本,3.4.16,2026-10-05,https://osv.dev/vulnerability/GHSA-6688-9rhm-gjv2
+npm,dompurify,3.4.15,打包 JS 有渲染代码,GHSA-c6gr-qvv4-5v3f,GHSA-c6gr-qvv4-5v3f,CVE-2026-116802,LOW,待核适用性,SEMVER 区间或明确版本,3.4.17,2026-10-22,https://osv.dev/vulnerability/GHSA-c6gr-qvv4-5v3f
+npm,dompurify,3.4.15,打包 JS 有渲染代码,GHSA-cg2g-xh64-v4q7,GHSA-cg2g-xh64-v4q7,CVE-2026-116804,LOW,待核适用性,SEMVER 区间或明确版本,3.4.17,2026-10-22,https://osv.dev/vulnerability/GHSA-cg2g-xh64-v4q7
+npm,dompurify,3.4.15,打包 JS 有渲染代码,GHSA-hrxw-jjj6-2g2j,GHSA-hrxw-jjj6-2g2j,CVE-2026-144292,HIGH,待核适用性,SEMVER 区间或明确版本,3.5.0,2026-12-03,https://osv.dev/vulnerability/GHSA-hrxw-jjj6-2g2j
+npm,dompurify,3.4.15,打包 JS 有渲染代码,GHSA-mrv2-3pqr-j5jr,GHSA-mrv2-3pqr-j5jr,CVE-2026-116803,LOW,待核适用性,SEMVER 区间或明确版本,3.4.17,2026-10-22,https://osv.dev/vulnerability/GHSA-mrv2-3pqr-j5jr
+npm,dompurify,3.4.15,打包 JS 有渲染代码,GHSA-p98j-92pf-mc4p,GHSA-p98j-92pf-mc4p,CVE-2026-109344,LOW,待核适用性,SEMVER 区间或明确版本,3.4.16,2026-09-30,https://osv.dev/vulnerability/GHSA-p98j-92pf-mc4p
+npm,dompurify,3.4.15,打包 JS 有渲染代码,GHSA-qm7q-q8h9-jg8q,GHSA-qm7q-q8h9-jg8q,CVE-2026-140391,MODERATE,待核适用性,SEMVER 区间或明确版本,3.4.18,2026-12-03,https://osv.dev/vulnerability/GHSA-qm7q-q8h9-jg8q
+npm,es-toolkit,1.52.0,打包 JS 有渲染代码,GHSA-mc5p-3gj7-h877,GHSA-mc5p-3gj7-h877,CVE-2026-144776,HIGH,待核适用性,SEMVER 区间或明确版本,1.53.1,2026-12-22,https://osv.dev/vulnerability/GHSA-mc5p-3gj7-h877
+npm,katex,0.16.47,打包 JS 有渲染代码,GHSA-238p-pmpm-9mq7,GHSA-238p-pmpm-9mq7,CVE-2026-103923,LOW,待核适用性,SEMVER 区间或明确版本,0.18.2,2026-10-05,https://osv.dev/vulnerability/GHSA-238p-pmpm-9mq7
+npm,vue-i18n,10.0.8,打包 JS 有渲染代码,GHSA-7356-3q55-jvxm,GHSA-7356-3q55-jvxm,CVE-2026-144407,HIGH,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-7356-3q55-jvxm
+npm,vue-i18n,10.0.8,打包 JS 有渲染代码,GHSA-786j-gfwp-vhm5,GHSA-786j-gfwp-vhm5,CVE-2026-144406,MODERATE,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-786j-gfwp-vhm5
+npm,vue-i18n,10.0.8,打包 JS 有渲染代码,GHSA-83rm-6c8r-g728,GHSA-83rm-6c8r-g728,CVE-2026-118257,HIGH,待核适用性,明确版本,见公告,2026-10-28,https://osv.dev/vulnerability/GHSA-83rm-6c8r-g728
+npm,vue-i18n,10.0.8,打包 JS 有渲染代码,GHSA-8rc2-428q-7ww3,GHSA-8rc2-428q-7ww3,CVE-2026-118256,LOW,待核适用性,SEMVER 区间或明确版本,11.4.14,2026-10-28,https://osv.dev/vulnerability/GHSA-8rc2-428q-7ww3
+npm,vue-i18n,10.0.8,打包 JS 有渲染代码,GHSA-9qc3-h48f-7h96,GHSA-9qc3-h48f-7h96,CVE-2026-144408,HIGH,待核适用性,明确版本,见公告,2026-12-04,https://osv.dev/vulnerability/GHSA-9qc3-h48f-7h96
+npm,vue-i18n,10.0.8,打包 JS 有渲染代码,GHSA-mp7h-j8pr-w35w,GHSA-mp7h-j8pr-w35w,CVE-2026-144409,HIGH,待核适用性,SEMVER 区间或明确版本,11.4.14,2026-12-04,https://osv.dev/vulnerability/GHSA-mp7h-j8pr-w35w

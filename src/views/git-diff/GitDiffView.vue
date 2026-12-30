@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { emit, listen } from '@tauri-apps/api/event'
+import { Channel, invoke } from '@tauri-apps/api/core'
 import {
   loadGitCommitFileDiff,
   loadGitFileDiff,
@@ -75,14 +75,23 @@ async function loadDiff(nextRequest: GitDiffRequest, withFullContext = false) {
   }
 }
 
-let unlistenInit: (() => void) | null = null
-
 onMounted(async () => {
-  unlistenInit = await listen<GitDiffRequest>('git-diff-init', event => void loadDiff(event.payload))
-  await emit('git-diff-request-init')
+  const channel = new Channel<GitDiffRequest>(target => {
+    if (!disposed) void loadDiff(target)
+  })
+  try {
+    await invoke('read_window_request', { channel })
+  } catch {
+    error.value = t('gitDiff.loadFailed')
+    loading.value = false
+  }
 })
 
-onUnmounted(() => unlistenInit?.())
+let disposed = false
+onUnmounted(() => {
+  disposed = true
+  ++requestId
+})
 </script>
 
 <style scoped lang="scss">

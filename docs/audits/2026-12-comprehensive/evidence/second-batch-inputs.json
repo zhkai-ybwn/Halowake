@@ -1,0 +1,7 @@
+{
+  "package.json": "95fc0dfd9cab5b308b6ec8ba3b6ae3a0a795b19e8f587cd84dc575edda493429",
+  "package-lock.json": "2920abf8b64983069ab301c453584724800e551ada440d8c2e544545c33a5ffe",
+  "src-tauri/Cargo.toml": "f4e013e158e98995c3f94ce10086210824d611922133160125edc57b43c1e430",
+  "src-tauri/Cargo.lock": "54417372b2d2785bfa40d0a6436661ab9bef27198471fb66165f82c0d8f9115b",
+  "docs/audits/2026-12-comprehensive/evidence/second-batch-advisory-review.csv": "5f6d63113181410b8d4c2f5b87f9526d394bf2383344c7ba1420559fee4d27e4"
+}

@@ -6,127 +6,158 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency: release-${{ github.ref }}
 
 jobs:
   verify:
-    name: Release Gate Verification
-    runs-on: windows-latest
+    uses: ./.github/workflows/ci.yml
+
+  review:
     permissions:
       contents: read
-    outputs:
-      release_notes: ${{ steps.release-notes.outputs.body }}
+      actions: read
+    runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Read release notes
-        id: release-notes
-        shell: pwsh
-        run: |
-          $path = Join-Path 'docs/releases' "$($env:GITHUB_REF_NAME).md"
-          $notes = if (Test-Path -LiteralPath $path -PathType Leaf) {
-            Get-Content -LiteralPath $path -Raw
-          } else {
-            'See the assets below to download Halowake for your platform.'
-          }
-          $delimiter = [Guid]::NewGuid().ToString('N')
-          "body<<$delimiter" >> $env:GITHUB_OUTPUT
-          $notes.TrimEnd() >> $env:GITHUB_OUTPUT
-          $delimiter >> $env:GITHUB_OUTPUT
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 20
-          cache: 'npm'
+          persist-credentials: false
+          fetch-depth: 0
+      - run: python3 scripts/verify-release.py review
+      - name: Confirm release source and notes
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -s "docs/releases/$GITHUB_REF_NAME.md"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main
+      - name: Require protected refs and reviewed environments before building
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_PROTECTED" = true
+          test "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .protected)" = true
+          for environment in updater-signing release; do
+            gh api "repos/$GITHUB_REPOSITORY/environments/$environment" |
+              jq -e '.deployment_branch_policy.custom_branch_policies == true and
+                any(.protection_rules[]; .type == "required_reviewers" and
+                  .prevent_self_review == true and (.reviewers | length) > 0)'
+          done
 
-      - name: Set up Rust
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Verify frontend (lint & typecheck)
-        run: npm run lint
-
-      - name: Frontend unit tests
-        run: npm run test:unit
-
-      - name: Frontend production build
-        run: npm run build
-
-      - name: Verify Rust library tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --lib
-
-      - name: Verify deterministic production search integration tests
-        run: cargo test --manifest-path src-tauri/Cargo.toml --test skill_registry_search
-
-  release:
-    name: Build and Release Tauri App
-    needs: [verify]
-    permissions:
-      contents: write
+  build:
+    needs: [verify, review]
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: 'windows-latest'
-            args: ''
-          - platform: 'macos-latest'
-            args: '--target universal-apple-darwin'
-          - platform: 'ubuntu-22.04'
-            args: ''
-
-    runs-on: ${{ matrix.platform }}
+          - os: windows-latest
+            platform: windows
+            bundles: src-tauri/target/release/bundle
+          - os: ubuntu-22.04
+            platform: linux
+            bundles: src-tauri/target/release/bundle
+          - os: macos-latest
+            platform: macos
+            bundles: src-tauri/target/universal-apple-darwin/release/bundle
+            args: --target universal-apple-darwin
+    runs-on: ${{ matrix.os }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Install Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 20
-          cache: 'npm'
-
-      - name: Install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
-          targets: ${{ matrix.platform == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
-
-      - name: Install Linux system dependencies
-        if: matrix.platform == 'ubuntu-22.04'
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - name: Install Linux build prerequisites
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libdbus-1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+      - name: Install release toolchain
+        run: |
+          rustup toolchain install 1.101.0 --profile minimal --no-self-update
+          rustup default 1.101.0
+      - if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: npm ci --engine-strict
+      - name: Build without signing credentials
+        shell: bash
+        run: |
+          echo '{"bundle":{"createUpdaterArtifacts":false}}' > unsigned.json
+          npm run tauri:build -- --config unsigned.json --no-sign ${{ matrix.args }} -- --locked
+          node scripts/check-distribution.mjs
+          python3 scripts/verify-release.py stage ${{ matrix.platform }} ${{ matrix.bundles }} staged
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-${{ matrix.platform }}
+          path: staged/
+          if-no-files-found: error
+          compression-level: 0
 
-      - name: Install frontend dependencies
-        run: npm ci
-
-      - name: Build and Release Tauri App
-        uses: tauri-apps/tauri-action@v0
+  sign:
+    needs: [build]
+    environment: updater-signing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24.22.3'
+          package-manager-cache: false
+      - run: npm ci --engine-strict --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: unsigned-*
+          path: inputs
+          digest-mismatch: error
+      - name: Check all source revisions, package formats and checksums
+        run: python3 scripts/verify-release.py collect inputs signed
+      - name: Sign the four checked updater payloads
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$TAURI_SIGNING_PRIVATE_KEY"
+          cp signed/Halowake_universal.app.tar.gz "$RUNNER_TEMP/Halowake.app.tar.gz"
+          for package in signed/*.exe signed/*.deb signed/*.AppImage "$RUNNER_TEMP/Halowake.app.tar.gz"; do
+            node node_modules/@tauri-apps/cli/tauri.js signer sign --app-version "${GITHUB_REF_NAME#v}" "$package"
+          done
+          cp "$RUNNER_TEMP/Halowake.app.tar.gz.sig" signed/Halowake_universal.app.tar.gz.sig
+      - run: python3 scripts/verify-release.py manifest signed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: 'Halowake ${{ github.ref_name }}'
-          releaseBody: ${{ needs.verify.outputs.release_notes }}
-          releaseDraft: true
-          prerelease: false
-          includeUpdaterJson: true
-          args: ${{ matrix.args }}
+          name: signed-release
+          path: signed/
+          if-no-files-found: error
+          compression-level: 0
 
   publish:
-    name: Publish completed release
-    needs: [release]
+    needs: [sign]
     runs-on: ubuntu-latest
+    environment: release
     permissions:
       contents: write
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: signed-release
+          path: signed
+          digest-mismatch: error
+      - run: rustup toolchain install 1.101.0 --profile minimal --no-self-update
+      - name: Build the offline signature verifier
+        run: cargo +1.101.0 build --locked --release --manifest-path scripts/verify-signature/Cargo.toml --target-dir "$RUNNER_TEMP/verifier"
+
+      - name: Verify every signed package before granting the release step a token
+        run: python3 scripts/verify-release.py preflight signed "$RUNNER_TEMP/verifier/release/verify-signature"
 
       - name: Verify updater manifest and publish
         env:
@@ -138,10 +169,16 @@ jobs:
             echo "Release notes are missing. Keeping this release as a draft."
             exit 0
           fi
-          gh release download "$GITHUB_REF_NAME" --pattern latest.json --output - |
-            jq -e --arg version "${GITHUB_REF_NAME#v}" '
-              .version == $version and
-              (.platforms["windows-x86_64"].signature | length > 0) and
-              all(.platforms[]; (.url | length > 0) and (.signature | length > 0))
-            ' >/dev/null
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --notes-file "$notes" --title "Halowake $GITHUB_REF_NAME" signed/*
+          release_id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)
+          api="repos/$GITHUB_REPOSITORY/releases/$release_id"
+          before="$RUNNER_TEMP/before.json"
+          after="$RUNNER_TEMP/after.json"
+          files=$(mktemp -d)
+          gh api "$api" > "$before"
+          python3 scripts/verify-release.py inventory "$before"
+          gh release download "$GITHUB_REF_NAME" --dir "$files"
+          python3 scripts/verify-release.py assets "$before" "$files" "$RUNNER_TEMP/verifier/release/verify-signature"
+          gh api "$api" > "$after"
+          python3 scripts/verify-release.py unchanged "$before" "$after"
           gh release edit "$GITHUB_REF_NAME" --verify-tag --notes-file "$notes" --draft=false

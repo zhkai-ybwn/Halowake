@@ -1,0 +1,10 @@
+[package]
+name = "verify-signature"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Same verifier and encoding as the locked Tauri updater. No GUI or signing key required.
+[dependencies]
+base64 = "=0.23.1"
+minisign-verify = "=0.3.2"

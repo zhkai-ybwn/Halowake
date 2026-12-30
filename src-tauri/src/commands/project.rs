@@ -3,7 +3,7 @@ use serde_json::Value;
 use std::{fs, path::Path};
 
 use super::{
-    project_config::{read_project_config, save_project_config, validate_config},
+    project_config::{read_project_config, read_project_config_snapshot, save_project_config, validate_config, ProjectConfigSnapshot},
     project_discovery::{discover_commands, has_python_project_markers, validate_project_directory},
     project_models::{LuminaProjectConfig, ProjectCommand, ProjectCommandCandidate},
     project_resolver::{resolve_package_project_commands, resolve_project_commands},
@@ -37,15 +37,27 @@ pub struct ProjectScript {
 }
 
 #[tauri::command]
-pub async fn load_project_manifest(project_path: String) -> Result<ProjectManifest, String> {
-    tokio::task::spawn_blocking(move || read_project_manifest(&project_path))
+pub async fn load_project_manifest(project_path: String, review_command_id: Option<String>) -> Result<ProjectManifest, String> {
+    tokio::task::spawn_blocking(move || {
+        let mut manifest = read_project_manifest(&project_path)?;
+        if let Some(id) = review_command_id {
+            let resolved = super::project_executor::resolve_executable(&project_path, &id)?;
+            let command = manifest.commands.iter_mut().find(|command| command.id == resolved.command_id)
+                .ok_or("COMMAND_NOT_FOUND")?;
+            command.command_preview = resolved.command_preview;
+            command.working_directory = resolved.working_directory.display().to_string();
+            command.executor = resolved.executor;
+            command.config_revision = resolved.config_revision;
+        }
+        Ok(manifest)
+    })
         .await
         .map_err(|e| format!("加载项目配置任务异常: {}", e))?
 }
 
 #[tauri::command]
-pub async fn load_project_config(project_path: String) -> Result<LuminaProjectConfig, String> {
-    tokio::task::spawn_blocking(move || read_project_config(&project_path))
+pub async fn load_project_config(project_path: String) -> Result<ProjectConfigSnapshot, String> {
+    tokio::task::spawn_blocking(move || read_project_config_snapshot(&project_path))
         .await
         .map_err(|error| format!("加载项目配置任务异常: {error}"))?
 }
@@ -56,8 +68,12 @@ pub async fn validate_project_config(config: LuminaProjectConfig) -> Result<(), 
 }
 
 #[tauri::command]
-pub async fn save_project_config_command(project_path: String, config: LuminaProjectConfig) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || save_project_config(&project_path, &config))
+pub async fn save_project_config_command(
+    project_path: String,
+    config: LuminaProjectConfig,
+    expected_revision: String,
+) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || save_project_config(&project_path, &config, &expected_revision))
         .await
         .map_err(|error| format!("保存项目配置任务异常: {error}"))?
 }
@@ -167,7 +183,7 @@ pub(crate) fn read_project_manifest(project_path: &str) -> Result<ProjectManifes
     if candidates.iter().any(|candidate| candidate.executor == "python" || candidate.executor == "python-module") && !detected_types.iter().any(|item| item == "python") { detected_types.push("python".to_string()); }
 
     Ok(ProjectManifest {
-        project_path: project_path.to_string(),
+        project_path: crate::project_path::identity(project_path),
         package_json_path: package_json_path.is_file().then(|| package_json_path.to_string_lossy().to_string()),
         name,
         version,

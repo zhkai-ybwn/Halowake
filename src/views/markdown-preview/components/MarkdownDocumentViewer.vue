@@ -80,6 +80,10 @@
       <!-- Document Article Scrollable Host -->
       <main ref="scrollContainer" class="md-content-scroll" @scroll="handleScroll">
         <div class="md-content-wrapper">
+          <p v-if="truncated || content.length > 256 * 1024" role="status">
+            {{ t(truncated ? 'markdownPreview.truncated' : 'markdownPreview.plainPreview') }}
+          </p>
+          <RemoteImageControls :images="remoteImages" :target="articleContent" />
           <article ref="articleContent" class="md-rendered-content" @click="handleArticleClick" v-html="renderedHtml"></article>
         </div>
 
@@ -213,12 +217,14 @@ import {
   renderMarkdown,
   type TocItem,
 } from '@/services/markdown/markdown-service'
+import RemoteImageControls from '@/components/RemoteImageControls.vue'
 import { useMarkdownHistoryStore } from '@/stores/markdown-history'
-import { usePreferencesStore } from '@/stores/preferences'
+import { useMarkdownDiagrams } from '../useMarkdownDiagrams'
 import { openExternalUrl } from '@/services/app-service'
 
 const props = defineProps<{
   content: string
+  truncated?: boolean
   filePath?: string
 }>()
 
@@ -230,14 +236,15 @@ const emit = defineEmits<{
 const { t } = useI18n({ useScope: 'global' })
 const message = useMessage()
 const historyStore = useMarkdownHistoryStore()
-const preferencesStore = usePreferencesStore()
 
 const scrollContainer = ref<HTMLElement | null>(null)
 const articleContent = ref<HTMLElement | null>(null)
+const { renderMermaidDiagrams, invalidateDiagrams } = useMarkdownDiagrams(articleContent)
 const searchInput = ref<HTMLInputElement | null>(null)
 
 const isDragging = ref(false)
 const renderedHtml = ref('')
+const remoteImages = ref<string[]>([])
 const toc = ref<TocItem[]>([])
 const activeHeadingId = ref('')
 const showBackToTop = ref(false)
@@ -261,15 +268,6 @@ const matchCountLabel = computed(() => {
   if (!searchMatches.value.length) return t('markdownPreview.noMatches')
   return `${currentMatchIndex.value + 1} / ${searchMatches.value.length}`
 })
-
-function escapeHtml(str: string) {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;')
-}
 
 function resolveLinkedDocument(baseFile: string, href: string): string | null {
   const rawPath = href.split('#', 1)[0]?.split('?', 1)[0]?.trim() || ''
@@ -313,13 +311,6 @@ watch(
   { immediate: true }
 )
 
-watch(
-  () => preferencesStore.resolvedTheme,
-  () => {
-    void renderMermaidDiagrams()
-  }
-)
-
 function openTocFromFloating() {
   userExplicitlyClosedToc.value = false
   historyStore.tocOpen = true
@@ -331,13 +322,16 @@ function closeTocExplicitly() {
 }
 
 async function parseDocument() {
+  invalidateDiagrams()
   if (!props.content) {
+    remoteImages.value = []
     renderedHtml.value = ''
     toc.value = []
     return
   }
 
   const result = renderMarkdown(props.content, { currentFilePath: props.filePath })
+  remoteImages.value = result.remoteImages
   renderedHtml.value = result.html
   toc.value = result.toc
   emit('stats-updated', {
@@ -353,84 +347,6 @@ async function parseDocument() {
   await nextTick()
   updateActiveHeading()
   await renderMermaidDiagrams()
-}
-
-async function renderMermaidDiagrams() {
-  if (!articleContent.value) return
-  const containers = articleContent.value.querySelectorAll<HTMLElement>('.md-mermaid-container')
-  if (!containers.length) return
-
-  const { default: mermaid } = await import('mermaid')
-  if (!articleContent.value?.contains(containers[0] ?? null)) return
-
-  const isDark =
-    preferencesStore.resolvedTheme === 'dark' ||
-    document.documentElement.getAttribute('data-theme') === 'dark'
-
-  mermaid.initialize({
-    startOnLoad: false,
-    theme: isDark ? 'dark' : 'default',
-    themeVariables: isDark
-      ? {
-          darkMode: true,
-          background: 'transparent',
-          mainBkg: '#2c2c2e',
-          nodeBorder: '#4fa397',
-          clusterBkg: '#1c1c1e',
-          clusterBorder: '#38383a',
-          lineColor: '#8e8e93',
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '13px',
-        }
-      : {
-          darkMode: false,
-          background: 'transparent',
-          mainBkg: '#ffffff',
-          nodeBorder: '#39786f',
-          clusterBkg: '#f5f5f7',
-          clusterBorder: '#d1d1d6',
-          lineColor: '#636366',
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          fontSize: '13px',
-        },
-    securityLevel: 'strict',
-    // Mermaid otherwise renders its own error SVG in a temporary document.body node.
-    // In Mermaid 11 that node is not removed after a parse failure, so it leaks into
-    // every routed page. We already render a scoped error state in the chart card.
-    suppressErrorRendering: true,
-  })
-
-  let index = 0
-  for (const container of Array.from(containers)) {
-    const rawEl = container.querySelector('.md-mermaid-raw')
-    const viewport = container.querySelector<HTMLElement>('.md-mermaid-viewport')
-    if (!rawEl || !viewport) continue
-
-    const encoded = rawEl.getAttribute('data-source') || ''
-    const code = decodeURIComponent(encoded).trim()
-    if (!code) continue
-
-    index++
-    const renderId = `mermaid-svg-${Date.now()}-${index}`
-
-    try {
-      const { svg } = await mermaid.render(renderId, code)
-      viewport.innerHTML = svg
-    } catch (err: unknown) {
-      console.warn('Mermaid render error:', err)
-      const errorMsg = err instanceof Error ? err.message : String(err)
-      viewport.innerHTML = `<div class="md-mermaid-error">
-        <span class="error-badge">流程图语法提示</span>
-        <span class="error-msg">${escapeHtml(errorMsg || '图表语法有误，已切换为代码视图')}</span>
-      </div>`
-      const codeEl = container.querySelector<HTMLElement>('.md-mermaid-code')
-      if (codeEl) codeEl.hidden = false
-      const toggleBtn = container.querySelector<HTMLElement>(
-        '.md-mermaid-view-toggle .view-toggle-text'
-      )
-      if (toggleBtn) toggleBtn.textContent = '隐藏代码'
-    }
-  }
 }
 
 function handleScroll() {

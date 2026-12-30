@@ -352,7 +352,14 @@ export interface InstallPreference {
   customProjectPath?: string
 }
 
+export interface SkillInstallReview extends InstallSkillArgs {
+  revision: string
+  text: string
+  url: string
+}
+
 export interface ExecuteInstallOptions {
+  confirmSource?: (review: SkillInstallReview) => Promise<boolean>
   projectCwd?: string
   preference?: InstallPreference
   persistPreference?: boolean

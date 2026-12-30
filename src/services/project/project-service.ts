@@ -95,8 +95,8 @@ export interface ProjectProcessLogs {
   lines: ProjectProcessLogLine[]
 }
 
-export async function loadProjectManifest(projectPath: string): Promise<ProjectManifest> {
-  return await invoke<ProjectManifest>('load_project_manifest', { projectPath })
+export async function loadProjectManifest(projectPath: string, reviewCommandId?: string): Promise<ProjectManifest> {
+  return await invoke<ProjectManifest>('load_project_manifest', { projectPath, reviewCommandId })
 }
 
 export async function startProjectProcess(payload: {
@@ -109,6 +109,7 @@ export async function startProjectProcess(payload: {
 }
 
 export async function startProjectCommand(payload: {
+  expectedRevision?: string
   projectPath: string
   commandId: string
 }): Promise<ProjectProcessSnapshot> {
@@ -127,16 +128,25 @@ export interface LuminaProjectConfig {
   defaults: { commandId?: string | null }
 }
 
-export async function loadProjectConfig(projectPath: string): Promise<LuminaProjectConfig> {
-  return await invoke<LuminaProjectConfig>('load_project_config', { projectPath })
+interface ProjectConfigSnapshot {
+  config: LuminaProjectConfig
+  revision: string
+}
+
+export async function loadProjectConfig(projectPath: string): Promise<ProjectConfigSnapshot> {
+  return await invoke<ProjectConfigSnapshot>('load_project_config', { projectPath })
 }
 
 export async function validateProjectConfig(config: LuminaProjectConfig): Promise<void> {
   await invoke('validate_project_config', { config })
 }
 
-export async function saveProjectConfig(projectPath: string, config: LuminaProjectConfig): Promise<void> {
-  await invoke('save_project_config_command', { projectPath, config })
+export async function saveProjectConfig(
+  projectPath: string,
+  config: LuminaProjectConfig,
+  expectedRevision: string,
+): Promise<string> {
+  return await invoke<string>('save_project_config_command', { projectPath, config, expectedRevision })
 }
 
 export async function listProjectProcesses(): Promise<ProjectProcessSnapshot[]> {
@@ -162,8 +172,18 @@ export async function openProjectUrl(url: string): Promise<void> {
   await invoke('open_project_url', { url })
 }
 
-export async function stopAllProjectProcesses(): Promise<ProjectProcessSnapshot[]> {
-  return await invoke<ProjectProcessSnapshot[]>('stop_all_project_processes')
+export async function stopAllProjectProcesses(forExit = false): Promise<ProjectProcessSnapshot[]> {
+  return await invoke<ProjectProcessSnapshot[]>('stop_all_project_processes', { forExit })
+}
+
+export async function exitAfterStoppingProcesses(destroy: () => Promise<void>): Promise<void> {
+  await stopAllProjectProcesses(true)
+  try {
+    await destroy()
+  } catch (error) {
+    await invoke('cancel_project_process_exit')
+    throw error
+  }
 }
 
 export interface DevDockProjectRecord {
@@ -188,6 +208,8 @@ export async function removeDevDockProject(path: string): Promise<void> {
 }
 
 export interface DevDockRunHistoryRecord {
+  configRevision?: string | null
+  workingDirectory?: string | null
   id: string
   projectPath: string
   projectName: string
@@ -223,6 +245,7 @@ export async function clearDevDockRunHistory(
 
 export interface PortProcessInfo {
   pid: number
+  instanceId: string | null
   name: string
   path?: string | null
   protocol: string
@@ -238,6 +261,10 @@ export async function findProcessesByPort(port: number): Promise<PortProcessInfo
   return await invoke<PortProcessInfo[]>('find_processes_by_port', { port })
 }
 
-export async function killProcessByPid(pid: number): Promise<boolean> {
-  return await invoke<boolean>('kill_process_by_pid', { pid })
+export async function killProcessByPid(port: number, row: PortProcessInfo): Promise<boolean> {
+  const { pid, instanceId, managedProcessId, protocol, localAddress } = row
+  if (!instanceId) return false
+  return await invoke<boolean>('kill_process_by_pid', {
+    target: { port, pid, instanceId, managedProcessId: managedProcessId ?? null, protocol, localAddress },
+  })
 }

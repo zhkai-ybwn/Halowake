@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import { modelRequest } from '@/services/ai-settings-service'
 import type { GitAiAnalysis } from '@/types/git-ai'
 import type { AiModelConfig } from '@/types/ai-settings'
 
@@ -36,7 +37,7 @@ export async function generateGitAiAnalysis(payload: {
   stagedDiff: string
   model: AiModelConfig
 }): Promise<GitAiAnalysis> {
-  return invoke<GitAiAnalysis>('generate_git_ai_analysis', { payload })
+  return invoke<GitAiAnalysis>('generate_git_ai_analysis', { payload: { ...payload, model: modelRequest(payload.model) } })
 }
 
 export async function buildGitCommitPrompt(payload: {
@@ -53,7 +54,7 @@ export async function generateGitAiAnalysisFromPrompt(payload: {
   prompt: string
   model: AiModelConfig
 }): Promise<GitAiAnalysis> {
-  return invoke<GitAiAnalysis>('generate_git_ai_analysis_from_prompt', { payload })
+  return invoke<GitAiAnalysis>('generate_git_ai_analysis_from_prompt', { payload: { ...payload, model: modelRequest(payload.model) } })
 }
 
 export async function cancelGitAiAnalysis(requestId: string): Promise<boolean> {

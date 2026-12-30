@@ -23,6 +23,7 @@ import AboutSettingsPanel from './panels/AboutSettingsPanel.vue'
 import KeyboardShortcutsSettingsPanel from './panels/KeyboardShortcutsSettingsPanel.vue'
 import LocalizationSettingsPanel from './panels/LocalizationSettingsPanel.vue'
 import CloseBehaviorSettingsPanel from './panels/CloseBehaviorSettingsPanel.vue'
+import NetworkSettingsPanel from './panels/NetworkSettingsPanel.vue'
 import ModelSettingsPanel from './panels/ModelSettingsPanel.vue'
 import StorageSettingsPanel from './panels/StorageSettingsPanel.vue'
 import TaskRoutingSettingsPanel from './panels/TaskRoutingSettingsPanel.vue'
@@ -40,6 +41,7 @@ const navSections = computed(() => [
       { key: 'theme', label: t('settings.nav.theme'), icon: 'solar:moon-linear' },
       { key: 'closeBehavior', label: t('settings.nav.closeBehavior'), icon: 'solar:power-linear' },
       { key: 'shortcuts', label: t('settings.nav.shortcuts'), icon: 'solar:keyboard-linear' },
+      { key: 'network', label: t('settings.network.title'), icon: 'solar:shield-check-linear' },
       { key: 'storage', label: t('settings.nav.storage'), icon: 'solar:database-linear' },
       { key: 'models', label: t('settings.nav.models'), icon: 'solar:cpu-bolt-linear' },
       { key: 'routing', label: t('settings.nav.routing'), icon: 'solar:routing-3-linear' },
@@ -58,6 +60,8 @@ const activeComponent = computed(() => {
       return KeyboardShortcutsSettingsPanel
     case 'models':
       return ModelSettingsPanel
+    case 'network':
+      return NetworkSettingsPanel
     case 'storage':
       return StorageSettingsPanel
     case 'routing':

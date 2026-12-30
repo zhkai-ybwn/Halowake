@@ -14,6 +14,14 @@ describe('work report output', () => {
     expect(report).toContain('2026-07-01～2026-09-30')
     expect(report).toContain('2026-07-01 09:00–2026-09-30 18:00')
   })
+  it('localizes only headings and annotations and preserves original content', () => {
+    const original = { ...session, projectName: '项目甲', userMessages: ['原始请求'] }
+    const report = renderWorkRecord([original], Date.parse(session.startedAt), Date.parse(session.endedAt), 'en-US')
+    expect(report).toContain('Project: 项目甲')
+    expect(report).toContain('Request: 原始请求')
+    expect(report).toContain('local start month')
+    expect(report).not.toContain('任务意图')
+  })
   it('keeps the compact single-day title', () => {
     expect(renderWorkRecord([], new Date(2026, 6, 1).getTime())).toContain('工作记录｜2026-07-01')
   })

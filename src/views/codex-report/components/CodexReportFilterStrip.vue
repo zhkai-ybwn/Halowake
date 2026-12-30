@@ -90,7 +90,7 @@
       <button
         type="button"
         class="project-config-trigger"
-        :class="{ 'is-filtered': selectedProjects !== null && selectedProjects.length < allProjectCount }"
+        :class="{ 'is-filtered': selectedProjects !== null && (allProjectCount === null || selectedProjects.length < allProjectCount) }"
         :title="t('codexReport.manageProjects')"
         @click="emit('open-project-modal')"
       >
@@ -98,9 +98,11 @@
           <Icon icon="solar:folder-with-files-linear" class="trigger-icon" />
           <span class="trigger-text">
             {{
-              selectedProjects === null || selectedProjects.length === allProjectCount
-                ? t('codexReport.allProjectsSelected', { count: allProjectCount })
-                : t('codexReport.selectedProjectsCount', { count: selectedProjects.length })
+              selectedProjects !== null && selectedProjects.length !== allProjectCount
+                ? t('codexReport.selectedProjectsCount', { count: selectedProjects.length })
+                : allProjectCount === null
+                  ? t('codexReport.allProjects')
+                  : t('codexReport.allProjectsSelected', { count: allProjectCount })
             }}
           </span>
         </div>
@@ -151,7 +153,7 @@ const props = defineProps<{
   dateRange: [number, number] | null
   selectedProvider: AiToolProvider
   selectedProjects: string[] | null
-  allProjectCount: number
+  allProjectCount: number | null
   keyword: string
   autoExcludeInvalid: boolean
 }>()

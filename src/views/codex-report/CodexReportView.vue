@@ -33,8 +33,8 @@
       v-model:keyword="keyword"
       v-model:auto-exclude-invalid="autoExcludeInvalid"
       :selected-projects="selectedProjects"
-      :all-project-count="allProjectList.length"
-      @open-project-modal="projectModalOpen = true"
+      :all-project-count="projectCount"
+      @open-project-modal="openProjectFilter"
     />
 
     <div v-if="loadWarnings.length" class="report-warning" role="status">
@@ -55,7 +55,7 @@
         :excluded-sessions="excludedSessions"
         :list-sessions="listSessions"
         :selected-projects="selectedProjects"
-        :all-project-count="allProjectList.length"
+        :all-project-count="projectCount"
         @load="reloadReport"
         @reset-projects="selectedProjects = null"
       />
@@ -63,8 +63,11 @@
       <!-- Right Panel: Editor / Preview Detail Area -->
       <CodexReportEditor
         v-model:work-record="workRecord"
+        v-model:output-language="outputLanguage"
         v-model:editor-mode="editorMode"
         :web-ai-prompt="webAiPrompt"
+        :busy="loading"
+        :scope-label="scopeLabel"
         :months="reportMonths"
         :active-month="activeMonth?.key"
         :can-copy-full-report="!loading && !!includedSessions.length"
@@ -79,6 +82,7 @@
       v-model:show="projectModalOpen"
       v-model:selected-projects="selectedProjects"
       :projects="allProjectList"
+      :loading="projectsLoading"
     />
 
     <!-- macOS Prompt Template Drawer -->
@@ -104,6 +108,8 @@ import {
   formatReportDate,
   formatSessionTime,
   getProjectName,
+  getProviderLabel,
+  reportProjectKey,
   hasWorkContent,
   sessionSelectionKey,
   matchesKeyword,
@@ -142,11 +148,15 @@ let loadTimer: ReturnType<typeof setTimeout> | undefined
 
 const availableProjects = ref<CodexProjectInfo[]>([])
 const projectsLoading = ref(false)
+const projectsLoaded = ref(false)
 const projectWarnings = ref<string[]>([])
 const sessionWarnings = ref<string[]>([])
 const loadWarnings = computed(() => [...new Set([...projectWarnings.value, ...sessionWarnings.value])])
+let legacyNames: string[] | undefined
+let invalidSelection = false
+let projectLoadFailed = false
 const selectedProjects = ref<string[] | null>(readSavedProjects())
-const projectModalOpen = ref(false)
+const projectModalOpen = ref(invalidSelection)
 
 const keyword = ref('')
 const autoExcludeInvalid = ref(true)
@@ -160,14 +170,17 @@ let cancelFullCopy: (() => void) | undefined
 let disposed = false
 const promptDrawerOpen = ref(false)
 const webAiPrompt = ref(DEFAULT_WEB_AI_PROMPT)
+const outputLanguage = ref<'zh-CN' | 'en-US'>('zh-CN')
+watch(outputLanguage, () => cancelFullCopy?.())
 
 const allProjectList = computed<CodexProjectInfo[]>(() => {
   const map = new Map<string, CodexProjectInfo>()
   for (const p of availableProjects.value) {
     if (!p.name) continue
-    const existing = map.get(p.name)
+    const key = reportProjectKey(p)
+    const existing = map.get(key)
     if (!existing) {
-      map.set(p.name, {
+      map.set(key, {
         ...p,
         providers: p.providers || (p.provider ? [p.provider] : []),
       })
@@ -175,7 +188,7 @@ const allProjectList = computed<CodexProjectInfo[]>(() => {
       const combinedProviders = Array.from(
         new Set([...(existing.providers || []), ...(p.providers || []), ...(p.provider ? [p.provider] : [])])
       )
-      map.set(p.name, {
+      map.set(key, {
         name: p.name,
         cwd: existing.cwd || p.cwd,
         sessionCount: (existing.sessionCount || 0) + (p.sessionCount || 0),
@@ -187,11 +200,12 @@ const allProjectList = computed<CodexProjectInfo[]>(() => {
   }
   for (const s of sessions.value) {
     const name = s.projectName || getProjectName(s.cwd)
-    const existing = map.get(name)
+    const key = reportProjectKey(s)
+    const existing = map.get(key)
     if (!existing) {
-      map.set(name, {
+      map.set(key, {
         name,
-        cwd: s.cwd || name,
+        cwd: s.cwd || '',
         sessionCount: 1,
         lastActiveAt: s.startedAt,
         provider: s.provider,
@@ -206,6 +220,7 @@ const allProjectList = computed<CodexProjectInfo[]>(() => {
   }
   return [...map.values()].sort((a, b) => a.name.localeCompare(b.name))
 })
+const projectCount = computed(() => projectsLoaded.value ? allProjectList.value.length : null)
 
 const includedSet = computed(() => new Set(includedIds.value))
 const selectedProjectSet = computed(() => selectedProjects.value === null ? null : new Set(selectedProjects.value))
@@ -214,8 +229,7 @@ const filteredSessions = computed(() =>
   sessions.value.filter(session => {
     const provider = loadedReport.value?.provider
     if (provider !== 'all' && session.provider !== provider) return false
-    const projName = session.projectName || getProjectName(session.cwd)
-    const matchesProj = selectedProjectSet.value === null || selectedProjectSet.value.has(projName)
+    const matchesProj = selectedProjectSet.value === null || selectedProjectSet.value.has(reportProjectKey(session))
     return matchesProj && matchesKeyword(session, keyword.value)
   })
 )
@@ -237,14 +251,14 @@ const listSessions = computed(() =>
 )
 
 const includedProjects = computed(
-  () => new Set(includedSessions.value.map(session => session.projectName || getProjectName(session.cwd))).size
+  () => new Set(includedSessions.value.map(reportProjectKey)).size
 )
 
 const timeRange = computed(() => {
   const timestamps = includedSessions.value
     .flatMap(session => [session.startedAt, session.endedAt])
     .filter(Boolean)
-    .sort()
+    .sort((a, b) => Date.parse(a) - Date.parse(b))
   return timestamps.length
     ? `${formatSessionTime(timestamps[0])}–${formatSessionTime(timestamps.at(-1) ?? timestamps[0])}`
     : '—'
@@ -284,12 +298,15 @@ const activeMonth = computed(() => reportMonths.value.find(month => month.key ==
 const reportScope = computed<ReportScope | null>(previous => {
   const range = loadedReport.value?.range
   if (!range) return null
-  if (!browseByMonth.value) return { key: 'short', range, sessions: includedSessions.value }
+  const filter = JSON.stringify([
+    range, loadedReport.value?.provider, selectedProjects.value?.slice().sort() ?? null, outputLanguage.value,
+  ])
+  if (!browseByMonth.value) return { key: 'short:' + filter, range, sessions: includedSessions.value }
   const month = activeMonth.value
   if (!month) return null
   const monthEnd = new Date(month.key)
   monthEnd.setMonth(monthEnd.getMonth() + 1)
-  const key = `${range[0]}:${range[1]}:${month.key}`
+  const key = filter + ':' + month.key
   const selected = month.sessions.filter(session => includedSet.value.has(sessionSelectionKey(session)))
   if (previous?.key === key && previous.sessions.length === selected.length &&
       selected.every((session, index) => session === previous.sessions[index])) return previous
@@ -298,14 +315,24 @@ const reportScope = computed<ReportScope | null>(previous => {
 
 const generatedRecord = computed(() => {
   const scope = reportScope.value
-  return scope ? renderWorkRecord(scope.sessions, ...scope.range) : ''
+  return scope ? renderWorkRecord(scope.sessions, ...scope.range, outputLanguage.value) : ''
 })
 
-const draftKey = computed(() => reportScope.value?.key ?? (browseByMonth.value ? '' : 'short'))
+const scopeLabel = computed(() => {
+  const range = reportScope.value?.range
+  const provider = loadedReport.value?.provider
+  if (!range || !provider) return ''
+  const from = formatReportDate(range[0])
+  const to = formatReportDate(range[1])
+  const source = provider === 'all' ? t('codexReport.allTools') : getProviderLabel(provider)
+  return [from === to ? from : from + ' – ' + to, source].join(' · ')
+})
+const draftKey = computed(() => reportScope.value?.key ?? '')
 const workRecord = computed({
   get: () => drafts.get(draftKey.value)?.text ?? generatedRecord.value,
   set: (text: string) => {
     const key = draftKey.value
+    if (!key || loading.value) return
     const original = drafts.get(key)?.original ?? generatedRecord.value
     if (text === original) drafts.delete(key)
     else drafts.set(key, { text, original })
@@ -313,8 +340,10 @@ const workRecord = computed({
 })
 
 watch(selectedProjects, val => {
+  legacyNames = undefined
+  cancelFullCopy?.()
   try {
-    localStorage.setItem(SELECTED_PROJECTS_KEY, JSON.stringify({ version: 2, projects: val }))
+    localStorage.setItem(SELECTED_PROJECTS_KEY, JSON.stringify({ version: 3, projects: val }))
   } catch {
     // Ignore storage errors
   }
@@ -324,6 +353,7 @@ watch(
   () => [dateRange.value?.[0], dateRange.value?.[1], selectedProvider.value],
   () => {
     clearTimeout(loadTimer)
+    cancelFullCopy?.()
     ++loadSequence
     if (!dateRange.value) {
       loading.value = false
@@ -357,22 +387,54 @@ watch(reportScope, (scope, previous) => {
 }, { flush: 'post' })
 
 onMounted(() => {
-  void Promise.allSettled([
-    fetchProjects(),
-    loadSessions(),
-  ])
+  // Only legacy names require the whole inventory to resolve paths safely.
+  const sessionsReady = loadSessions()
+  if (!legacyNames) {
+    if (projectModalOpen.value) void fetchProjects()
+    return
+  }
+  void Promise.allSettled([fetchProjects(), sessionsReady]).then(() => {
+    if (disposed || !legacyNames) return
+    const resolved: string[] = []
+    let ambiguous = projectLoadFailed || !loadedReport.value || loadWarnings.value.length > 0
+    for (const name of legacyNames) {
+      const matches = allProjectList.value.filter(p => p.name === name)
+      const match = matches.length === 1 ? matches[0] : undefined
+      if (match?.cwd) resolved.push(reportProjectKey(match))
+      else ambiguous = true
+    }
+    if (ambiguous) {
+      projectModalOpen.value = true
+      message.warning(t('codexReport.selectProjectPaths'))
+      return
+    }
+    selectedProjects.value = resolved
+  })
 })
 
 function reloadReport() {
-  void fetchProjects()
+  projectsLoaded.value = false
+  availableProjects.value = []
+  projectWarnings.value = []
+  if (projectModalOpen.value) void fetchProjects()
   void loadSessions()
 }
 
+function openProjectFilter() {
+  projectModalOpen.value = true
+  if (!projectsLoaded.value) void fetchProjects()
+}
+
 async function fetchProjects() {
+  if (projectsLoading.value) return
   projectsLoading.value = true
+  projectLoadFailed = false
   try {
     availableProjects.value = await loadCodexProjects(warnings => { projectWarnings.value = warnings })
+    projectsLoaded.value = true
   } catch (error) {
+    projectLoadFailed = true
+    if (!disposed) message.error(t('codexReport.loadFailed'))
     console.error('Failed to load projects:', error)
   } finally {
     projectsLoading.value = false
@@ -426,11 +488,11 @@ async function loadSessions() {
       .filter(session => !autoExcludeInvalid.value || hasWorkContent(session))
       .map(sessionSelectionKey)
     sessionView.value = 'all'
-  } catch (error) {
+  } catch {
     if (request !== loadSequence) return
     loadedReport.value = null
     includedIds.value = []
-    message.error(error instanceof Error ? error.message : String(error))
+    message.error(t('codexReport.loadFailed'))
   } finally {
     if (request === loadSequence) loading.value = false
   }
@@ -448,15 +510,20 @@ async function copyFullReport() {
   const request: FullReportCopyRequest = {
     range,
     sessions: includedSessions.value,
-    prompt: t('codexReport.workOutcomesPrompt'),
+    outputLanguage: outputLanguage.value,
+    prompt: t('codexReport.workOutcomesPrompt', {}, { locale: outputLanguage.value }),
   }
   copyingFullReport.value = true
   let worker: Worker | undefined
+  let cancelled = false
   try {
     const reportWorker = new Worker(new URL('./work-record.worker.ts', import.meta.url), { type: 'module' })
     worker = reportWorker
     const result = new Promise<string>((resolve, reject) => {
-      cancelFullCopy = () => reject(new Error('Report view closed'))
+      cancelFullCopy = () => {
+        cancelled = true
+        reject(new Error('Report view closed'))
+      }
       reportWorker.onmessage = (event: MessageEvent<string>) => resolve(event.data)
       reportWorker.onerror = event => reject(event.error ?? new Error(event.message))
       reportWorker.onmessageerror = () => reject(new Error(t('codexReport.fullReportGenerationFailed')))
@@ -469,9 +536,9 @@ async function copyFullReport() {
     } else {
       await navigator.clipboard.writeText(await result)
     }
-    if (!disposed) message.success(t('codexReport.fullReportCopied'))
-  } catch (error) {
-    if (!disposed) message.error(t('codexReport.copyFailed', { error: error instanceof Error ? error.message : String(error) }))
+    if (!disposed && !cancelled) message.success(t('codexReport.fullReportCopied'))
+  } catch {
+    if (!disposed && !cancelled) message.error(t('codexReport.copyRetry'))
   } finally {
     worker?.terminate()
     cancelFullCopy = undefined
@@ -482,16 +549,23 @@ async function copyFullReport() {
 function readSavedProjects(): string[] | null {
   try {
     const raw = localStorage.getItem(SELECTED_PROJECTS_KEY)
-    if (!raw) return null
+    if (raw === null) return null
     const parsed = JSON.parse(raw)
-    if (parsed?.version === 2) {
-      return Array.isArray(parsed.projects) ? parsed.projects.filter((value: unknown): value is string => typeof value === 'string') : null
+    const versioned = parsed?.version === 2 || parsed?.version === 3
+    const values: unknown = versioned ? parsed.projects : parsed
+    if (versioned && values === null) return null
+    if (Array.isArray(values) && values.every(item => typeof item === 'string' && item.length > 0)) {
+      if (parsed?.version === 3) return values
+      // A legacy empty array meant all, but an explicit v2 empty array meant none.
+      if (!values.length && !versioned) return null
+      if (values.length) legacyNames = values
+      return []
     }
-    // Legacy [] meant all projects.
-    return Array.isArray(parsed) && parsed.length ? parsed.filter((value): value is string => typeof value === 'string') : null
   } catch {
-    return null
+    // A damaged preference must never broaden a report to all projects.
   }
+  invalidSelection = true
+  return []
 }
 </script>
 

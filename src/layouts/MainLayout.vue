@@ -155,7 +155,7 @@ import WorkbenchIconButton from '@/components/workbench/WorkbenchIconButton.vue'
 import WorkbenchCloseButton from '@/components/workbench/WorkbenchCloseButton.vue'
 import TopbarSkillsPill from '@/components/skills/TopbarSkillsPill.vue'
 import AppNavIcon from '@/components/common/AppNavIcon.vue'
-import { listProjectProcesses, stopAllProjectProcesses, type ProjectProcessSnapshot } from '@/services/project/project-service'
+import { exitAfterStoppingProcesses, listProjectProcesses, type ProjectProcessSnapshot } from '@/services/project/project-service'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useSkillsStore } from '@/stores/skills'
 import { hasPrimaryModifier, isMacPlatform } from '@/utils/platform-shortcuts'
@@ -261,12 +261,7 @@ onMounted(async () => {
   unlistenTrayExit = await listen('lumina://request-exit', () => { void requestExit() })
   window.addEventListener('keydown', handleGlobalKeydown)
 
-  const skillsStore = useSkillsStore()
-  void skillsStore.scan().then(() => {
-    setTimeout(() => {
-      void skillsStore.checkUpdates()
-    }, 3000)
-  })
+  void skillsStore.scan()
 })
 onUnmounted(() => {
   compactWindow?.removeEventListener('change', handleCompactWindowChange)
@@ -334,7 +329,18 @@ async function handleCloseRequest() { if (preferencesStore.closeAction === 'hide
 async function requestExit() { try { rememberChoice.value = false; runningProcesses.value = (await listProjectProcesses()).filter(process => process.status.state === 'running'); exitDialogOpen.value = true } catch (error) { message.error(error instanceof Error ? error.message : String(error)) } }
 async function hideToTray() { exitDialogOpen.value = false; await appWindow.hide() }
 async function handleHideToTray() { if (rememberChoice.value) preferencesStore.setCloseAction('hideToTray'); await hideToTray() }
-async function exitApplication() { if (rememberChoice.value) preferencesStore.setCloseAction('exit'); exiting.value = true; try { await stopAllProjectProcesses(); await appWindow.destroy() } catch (error) { message.error(error instanceof Error ? error.message : String(error), { duration: 8000 }) } finally { exiting.value = false } }
+async function exitApplication() {
+  if (exiting.value) return
+  if (rememberChoice.value) preferencesStore.setCloseAction('exit')
+  exiting.value = true
+  try {
+    await exitAfterStoppingProcesses(() => appWindow.destroy())
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : String(error), { duration: 8000 })
+  } finally {
+    exiting.value = false
+  }
+}
 async function refreshMaximizedState() { isMaximized.value = await appWindow.isMaximized() }
 </script>
 

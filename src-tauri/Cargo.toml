@@ -1,11 +1,11 @@
 [package]
 name = "halowake"
-version = "1.6.3"
+version = "1.7.0"
 description = "Halowake - A local-first companion for AI coding workflows"
 authors = ["Halowake contributors"]
 license = "MIT"
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.90.0"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
@@ -14,23 +14,38 @@ name = "git_assistant_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.5.0", features = [] }
+tauri-build = { version = "~2.7.6", features = [] }
 
 [dependencies]
 encoding_rs = "0.8"
+memchr = "2"
 serde_json = "1.0"
 zstd = "0.13"
 serde = { version = "1.0", features = ["derive"] }
 log = "0.4"
-tauri = { version = "2.9.0", features = ["tray-icon"] }
+tauri = { version = "~2.12.7", features = ["tray-icon"] }
 tauri-plugin-log = "2.0.0"
 tauri-plugin-dialog = "2.6.0"
-tauri-plugin-updater = "2"
+tauri-plugin-updater = "~2.14.1"
 tauri-plugin-process = "2"
 reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.41.1", features = ["bundled", "backup"] }
 libc = "0.2"
 ring = "0.17"
 tempfile = "3"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3.6.3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3.6.3", features = ["apple-native"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3.6.3", features = ["sync-secret-service", "crypto-rust"] }
+
+# History scans search gigabytes of JSONL even in tauri:dev. Keep just the
+# byte-search dependency optimized while the application stays debuggable.
+[profile.dev.package.memchr]
+opt-level = 3

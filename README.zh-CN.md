@@ -29,10 +29,7 @@ Git Assistant 支持查看 Diff、勾选文件、生成提交信息和按文件�
 
 同时改善历史会话重复读取、页面按需加载、后台轮询和大型 Diff 的响应。[查看完整发布说明](docs/releases/v1.5.0.md)
 
-<p align="center">
-  <img src="src/assets/report-preview.png" alt="Halowake — 整合多种 AI Coding Agent 的会话与工作记录" width="100%" />
-  <sub>一个真实的使用场景：从本地 Agent 会话提取工作记录，筛选后复制给 AI 整理日报。</sub>
-</p>
+> **虚构示例**　在虚构的 sample-orchard 项目中，选中“修复搜索结果排序”这条记录，复制到日报草稿。
 
 ## 为什么做 Halowake？
 
@@ -66,9 +63,7 @@ Git Assistant 支持查看 Diff、勾选文件、生成提交信息和按文件�
 - 从日志识别服务端口与本地访问地址，快速打开页面。
 - 排查端口占用，查看关联进程，并在确认后终止目标进程。
 
-<p align="center">
-  <img src="src/assets/devdock-preview.png" alt="Halowake — DevDock 多项目进程工作台" width="100%" />
-</p>
+> **虚构示例**　在 sample-orchard 中启动预览服务，查看运行日志，再停止服务。
 
 ### 3. Git Assistant：在提交前保持控制权
 
@@ -79,9 +74,7 @@ AI 生成代码之后，仍然需要你决定**哪些文件应该进入这次提
 - 使用你配置的 Ollama 或 OpenAI-compatible 模型分析变更、生成 Commit 信息。
 - 查看提交历史与分支，执行常用的 Pull、Push、Merge、Rebase 等 Git 操作。
 
-<p align="center">
-  <img src="src/assets/git-assistant-preview.png.png" alt="Halowake — Git Assistant 文件变更与提交" width="100%" />
-</p>
+> **虚构示例**　在 sample-orchard 中检查搜索修复的差异，单独提交相关文件，保留未完成的笔记。
 
 ### 4. Skills Center：发现、安装与维护 Agent Skills
 
@@ -131,17 +124,15 @@ AI 生成代码之后，仍然需要你决定**哪些文件应该进入这次提
 
 Halowake 的项目扫描、Git 操作、会话提取、工作记录整理及本地管理数据主要在你的设备上运行，不依赖 Halowake 自建云服务。
 
-但 **Local-first 不代表所有功能都完全离线**：
-
-- **AI 生成提交信息**：使用在线模型时，必要的 Prompt 和选中的变更会发送给你配置的模型提供商；选择本地 Ollama 可在本机运行支持的模型。
-- **Skills 目录同步与安装**：会从配置的远程目录及技能来源下载数据。
-- **凭据**：应用使用本地配置与持久化存储；Windows 的部分密钥保护使用系统 DPAPI。请妥善保护本机账户，勿将个人配置或日志中的敏感内容直接公开。
+- 应用更新与技能目录的后台检查默认关闭。可在设置中分别开启，也可手动检查。已安装技能的更新检查、指南下载及 Git 远端操作可能联网。
+- 发送模型请求前请核对目标地址和选中的变更。API 密钥由 Windows 凭据管理器、macOS 钥匙串或 Linux Secret Service 保管。迁移前请解锁系统凭据库。
+- 参见[联网、数据留存与清理说明](docs/privacy.md)。发行构建可在“设置 → 关于”离线查看第三方许可与署名。
 
 **执行 Git 写入操作、进程终止及缓存清理前，请核对目标仓库、进程或目录。**
 
 ## 🛠️ 从源码运行
 
-开发环境需要 **Node.js 20+、Rust 1.77.2+、Git** 和对应系统的 [Tauri 2 构建依赖](https://v2.tauri.app/start/prerequisites/)。
+开发环境需要 **Node.js 22.23.5+（22.x）、24.22.3+（24.x，推荐）或 26.15.1+（26.x），Rust 1.90.0+、Git** 和对应系统的 [Tauri 2 构建依赖](https://v2.tauri.app/start/prerequisites/)。
 
 ```bash
 git clone https://github.com/zhkai-ybwn/Halowake.git

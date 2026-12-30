@@ -5,9 +5,10 @@ export type FullReportCopyRequest = {
   range: [number, number]
   sessions: CodexReportSession[]
   prompt: string
+  outputLanguage: 'zh-CN' | 'en-US'
 }
 
 self.onmessage = ({ data }: MessageEvent<FullReportCopyRequest>) => {
-  const record = renderWorkRecord(data.sessions, ...data.range)
+  const record = renderWorkRecord(data.sessions, ...data.range, data.outputLanguage)
   self.postMessage(`${data.prompt.trim()}\n\n---\n\n${record}`)
 }

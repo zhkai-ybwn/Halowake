@@ -67,13 +67,13 @@
       </section>
 
       <p v-if="error" class="config-error">{{ error }}</p>
-      <footer><button type="button" @click="$emit('close')">{{ t('common.cancel') }}</button><button class="primary" type="button" :disabled="loading || saving" @click="save">{{ saving ? t('devdock.config.saving') : t('common.save') }}</button></footer>
+      <footer><button type="button" @click="$emit('close')">{{ t('common.cancel') }}</button><button class="primary" type="button" :disabled="!revision || loading || saving" @click="save">{{ saving ? t('devdock.config.saving') : t('common.save') }}</button></footer>
     </div>
   </WorkbenchDrawer>
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import WorkbenchDrawer from '@/components/workbench/WorkbenchDrawer.vue'
 import { useLocale } from '@/composables/useLocale'
 import { loadProjectConfig, saveProjectConfig, validateProjectConfig, type LuminaProjectConfig, type ProjectCommand, type ProjectCommandCandidate } from '@/services/project/project-service'
@@ -107,6 +107,8 @@ const packageOverrides = ref<Array<{ id: string; name: string }>>([])
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
+const revision = ref('')
+let request = 0
 let nextKey = 0
 const defaultCommands = computed(() => {
   const items = new Map<string, string>()
@@ -117,13 +119,27 @@ const defaultCommands = computed(() => {
   return Array.from(items, ([id, name]) => ({ id, name }))
 })
 
-watch(() => [props.show, props.projectPath] as const, ([show]) => { if (show) void load() }, { immediate: true })
-
-async function load() {
-  loading.value = true
+watch(() => [props.show, props.projectPath] as const, ([show, projectPath]) => {
+  const current = ++request
+  revision.value = ''
+  loading.value = false
+  saving.value = false
   error.value = ''
+  Object.assign(config, emptyConfig())
+  pythonInterpreter.value = 'python'
+  commands.value = []
+  environmentRows.value = []
+  packageOverrides.value = []
+  if (show) void load(projectPath, current)
+}, { immediate: true, flush: 'sync' })
+
+onBeforeUnmount(() => { ++request })
+
+async function load(projectPath: string, current: number) {
+  loading.value = true
   try {
-    const loaded = await loadProjectConfig(props.projectPath)
+    const { config: loaded, revision: originalRevision } = await loadProjectConfig(projectPath)
+    if (current !== request) return
     Object.assign(config, emptyConfig(), loaded)
     pythonInterpreter.value = loaded.runtimes.python?.interpreter || 'python'
     environmentRows.value = Object.entries(loaded.environment).map(([name, value]) => ({ keyId: `env-${nextKey++}`, name, value }))
@@ -132,10 +148,11 @@ async function load() {
       id: command.id,
       name: loaded.commandOverrides[command.id]?.name || command.name,
     }))
+    revision.value = originalRevision
   } catch (cause) {
-    error.value = cause instanceof Error ? cause.message : String(cause)
+    if (current === request) error.value = cause instanceof Error ? cause.message : String(cause)
   } finally {
-    loading.value = false
+    if (current === request) loading.value = false
   }
 }
 
@@ -160,6 +177,10 @@ function addCandidate(candidate: ProjectCommandCandidate) {
 }
 
 async function save() {
+  if (!props.show || loading.value || saving.value || !revision.value) return
+  const current = request
+  const projectPath = props.projectPath
+  const expectedRevision = revision.value
   saving.value = true
   error.value = ''
   try {
@@ -176,13 +197,19 @@ async function save() {
       commandOverrides: Object.fromEntries(packageOverrides.value.map(item => [item.id, { name: item.name.trim() || undefined }])),
       defaults: { commandId: config.defaults.commandId || null },
     }
-    await validateProjectConfig(payload)
-    await saveProjectConfig(props.projectPath, payload)
+    const draft = JSON.parse(JSON.stringify(payload)) as LuminaProjectConfig
+    await validateProjectConfig(draft)
+    if (current !== request) return
+    const savedRevision = await saveProjectConfig(projectPath, draft, expectedRevision)
+    if (current !== request) return
+    revision.value = savedRevision
     emit('saved')
   } catch (cause) {
+    if (current !== request) return
     error.value = cause instanceof Error ? cause.message : String(cause)
+    if (/^CONFIG_(CONFLICT|RECOVERY_REQUIRED):/.test(error.value)) revision.value = ''
   } finally {
-    saving.value = false
+    if (current === request) saving.value = false
   }
 }
 

@@ -29,7 +29,7 @@
       <!-- Header Action Buttons -->
       <div class="editor-actions">
         <WorkbenchButton
-          :disabled="!workRecord"
+          :disabled="busy || !workRecord"
           @click="copyText(workRecord, t('codexReport.workRecordCopied'))"
         >
           <Icon icon="solar:copy-linear" />
@@ -37,7 +37,7 @@
         </WorkbenchButton>
         <WorkbenchButton
           variant="primary"
-          :disabled="!workRecord"
+          :disabled="busy || !workRecord"
           @click="copyForAi"
         >
           <Icon icon="solar:copy-linear" />
@@ -45,6 +45,22 @@
         </WorkbenchButton>
       </div>
     </header>
+    <div class="record-scope">
+      <label>
+        {{ t('codexReport.outputLanguage') }}
+        <select
+          :value="outputLanguage"
+          :disabled="busy || copyingFullReport"
+          @change="emit('update:outputLanguage', ($event.target as HTMLSelectElement).value === 'en-US' ? 'en-US' : 'zh-CN')"
+        >
+          <option value="zh-CN">中文</option>
+          <option value="en-US">English</option>
+        </select>
+      </label>
+      <span role="status">
+        {{ scopeLabel }}<span v-if="months.length"> · {{ t('codexReport.monthRule') }}</span>
+      </span>
+    </div>
 
     <div v-if="months.length" class="month-toolbar">
       <nav class="report-months" :aria-label="t('codexReport.monthDirectory')">
@@ -83,6 +99,7 @@
       <template v-else>
         <NInput
           v-if="editorMode === 'markdown'"
+          :disabled="busy"
           :value="workRecord"
           type="textarea"
           :autosize="false"
@@ -106,6 +123,9 @@ import { useLocale } from '@/composables/useLocale'
 
 const props = defineProps<{
   workRecord: string
+  busy: boolean
+  scopeLabel: string
+  outputLanguage: 'zh-CN' | 'en-US'
   webAiPrompt: string
   editorMode: 'markdown' | 'preview'
   months: { key: number; label: string; count: number }[]
@@ -115,6 +135,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
+  (e: 'update:outputLanguage', value: 'zh-CN' | 'en-US'): void
   (e: 'update:workRecord', value: string): void
   (e: 'update:editorMode', value: 'markdown' | 'preview'): void
   (e: 'select-month', value: number): void
@@ -142,8 +163,8 @@ async function copyText(text: string, successMessage: string) {
   try {
     await navigator.clipboard.writeText(text)
     message.success(successMessage)
-  } catch (error) {
-    message.error(t('codexReport.copyFailed', { error: error instanceof Error ? error.message : String(error) }))
+  } catch {
+    message.error(t('codexReport.copyRetry'))
   }
 }
 </script>
@@ -376,5 +397,20 @@ async function copyText(text: string, successMessage: string) {
     margin: 0.8em 0;
     padding-left: 12px;
   }
+}
+.record-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 4px 14px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  color: var(--lumina-text-secondary);
+}
+.record-scope select {
+  color: inherit;
+  font: inherit;
+  background: var(--lumina-bg-card);
 }
 </style>

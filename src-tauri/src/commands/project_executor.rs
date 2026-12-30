@@ -15,6 +15,7 @@ pub struct ResolvedCommand {
 
 pub fn resolve_executable(project_path: &str, command_id: &str) -> Result<ResolvedCommand, String> {
     let root = Path::new(project_path).canonicalize().map_err(|error| format!("WORKING_DIRECTORY_INVALID: {error}"))?;
+    let before = project_revision(&root);
     let config = read_project_config(project_path)?;
     let command = resolve_command(project_path, command_id)?;
     let common = command.common();
@@ -77,7 +78,30 @@ pub fn resolve_executable(project_path: &str, command_id: &str) -> Result<Resolv
         }
     };
     let preview = if matches!(command, ProjectCommandConfig::PackageScript { .. }) { preview } else { command_preview(&root, &config, &command) };
-    Ok(ResolvedCommand { command_id: if command_id.contains(':') { command_id.to_string() } else { format!("config:{command_id}") }, command_name: common.name.clone(), executor: executor.to_string(), program, args, working_directory: working, environment, command_preview: preview, config_revision: project_revision(&root) })
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut revision = DefaultHasher::new();
+    (&program, &args, &working, executor).hash(&mut revision);
+    let mut variables: Vec<_> = environment.iter().collect();
+    variables.sort();
+    variables.hash(&mut revision);
+    let mut preview = preview;
+    if matches!(command, ProjectCommandConfig::PackageScript { .. }) {
+        // A package command may run from a subdirectory. Stop at the project boundary.
+        let boundary = process_compatible_path(root.clone());
+        let manifest = working.ancestors().take_while(|dir| dir.starts_with(&boundary))
+            .map(|dir| dir.join("package.json")).find(|path| path.is_file())
+            .ok_or("COMMAND_NOT_FOUND: package.json")?;
+        let package = std::fs::read(manifest)
+            .map_err(|_| "COMMAND_NOT_FOUND: package.json".to_string())?;
+        let package: serde_json::Value = serde_json::from_slice(&package)
+            .map_err(|_| "COMMAND_INVALID: package.json".to_string())?;
+        let script = package["scripts"][&common.id].as_str().ok_or("COMMAND_NOT_FOUND: package script")?;
+        script.hash(&mut revision);
+        preview = crate::diagnostics::diagnostic(&format!("{preview} → {script}"));
+    }
+    if project_revision(&root) != before { return Err("PROJECT_CONFIG_CHANGED".into()); }
+    let config_revision = format!("run-v1-{:016x}", revision.finish());
+    Ok(ResolvedCommand { command_id: if command_id.contains(':') { command_id.to_string() } else { format!("config:{command_id}") }, command_name: common.name.clone(), executor: executor.to_string(), program, args, working_directory: working, environment, command_preview: preview, config_revision })
 }
 
 pub fn build_process_command(resolved: &ResolvedCommand) -> Command {
@@ -130,6 +154,23 @@ fn process_compatible_path(path: PathBuf) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn package_revision_follows_working_directory_and_parent_scripts() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir(root.join(".lumina")).unwrap();
+        std::fs::create_dir(root.join("sub")).unwrap();
+        std::fs::write(root.join(".lumina/project.json"), r#"{"schemaVersion":1,"workingDirectory":"sub","commands":[]}"#).unwrap();
+        std::fs::write(root.join("package.json"), r#"{"scripts":{"dev":"echo root"}}"#).unwrap();
+        let resolve = || resolve_executable(root.to_str().unwrap(), "package:dev").unwrap();
+        let first = resolve();
+        assert!(first.command_preview.contains("echo root"));
+        std::fs::write(root.join("sub/package.json"), r#"{"scripts":{"dev":"echo sub"}}"#).unwrap();
+        let second = resolve();
+        assert!(second.command_preview.contains("echo sub"));
+        assert_ne!(first.config_revision, second.config_revision);
+    }
 
     #[cfg(windows)]
     #[test]

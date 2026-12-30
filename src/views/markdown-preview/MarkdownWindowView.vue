@@ -70,14 +70,6 @@
           @click="reloadCurrentFile"
         />
 
-        <!-- Open in External Editor -->
-        <WorkbenchIconButton
-          v-if="currentFileContent"
-          icon="solar:pen-linear"
-          :label="t('markdownPreview.openInEditor')"
-          @click="openInExternalEditor"
-        />
-
         <!-- Copy Raw Markdown -->
         <WorkbenchIconButton
           v-if="currentFileContent"
@@ -92,6 +84,7 @@
     <main class="md-window-content">
       <div v-if="loading" class="window-state">
         <WorkbenchEmptyState icon="solar:refresh-circle-linear" :title="t('markdownPreview.loading')" />
+        <button type="button" @click="clearDocument('')">{{ t('common.cancel') }}</button>
       </div>
       <div v-else-if="error" class="window-state window-state--error">
         <WorkbenchEmptyState icon="solar:danger-triangle-linear" :title="error" />
@@ -100,8 +93,8 @@
         v-else-if="currentFileContent"
         ref="docViewer"
         :content="currentFileContent"
+        :truncated="truncated"
         :file-path="currentFilePath"
-        @file-dropped="loadFile"
         @stats-updated="updateStats"
       />
       <div v-else class="window-state">
@@ -113,10 +106,8 @@
 
 <script setup lang="ts">
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
-import { onMounted, onUnmounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
-import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import { getCurrentWindow } from '@tauri-apps/api/window'
+import { onMounted, onUnmounted, ref } from 'vue'
+import { Channel, invoke } from '@tauri-apps/api/core'
 import { Icon } from '@iconify/vue'
 import { useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
@@ -125,21 +116,20 @@ import WorkbenchEmptyState from '@/components/workbench/WorkbenchEmptyState.vue'
 import MarkdownDocumentViewer from './components/MarkdownDocumentViewer.vue'
 import {
   getMarkdownMetadata,
-  openMarkdownInEditor,
+  markdownIssue,
   readMarkdownFile,
 } from '@/services/markdown/markdown-files'
 import { useMarkdownHistoryStore } from '@/stores/markdown-history'
 
-const route = useRoute()
 const { t } = useI18n({ useScope: 'global' })
 const message = useMessage()
 const historyStore = useMarkdownHistoryStore()
-const appWindow = getCurrentWindow()
 
 const docViewer = ref<InstanceType<typeof MarkdownDocumentViewer> | null>(null)
 const currentFilePath = ref('')
 const currentFileName = ref('')
 const currentFileContent = ref('')
+const truncated = ref(false)
 const lastModifiedAt = ref<number | null>(null)
 const loading = ref(false)
 const error = ref('')
@@ -149,58 +139,50 @@ const stats = ref({
   readingTimeMinutes: 1,
 })
 
-let unlistenOpenEvent: UnlistenFn | null = null
+let fileRequestId = 0
+let disposed = false
 
-watch(
-  () => route.query.file,
-  newFile => {
-    if (typeof newFile === 'string' && newFile.trim()) {
-      void loadFile(newFile)
-    }
-  },
-  { immediate: true }
-)
+function clearDocument(err: unknown) {
+  fileRequestId++
+  currentFileContent.value = ''
+  truncated.value = false
+  currentFileName.value = ''
+  currentFilePath.value = ''
+  lastModifiedAt.value = null
+  loading.value = false
+  error.value = markdownIssue(err, t)
+}
 
 async function loadFile(filePath: string) {
-  if (!filePath) return
+  if (!filePath) return false
+  const requestId = ++fileRequestId
   loading.value = true
   error.value = ''
   try {
     const fileInfo = await readMarkdownFile(filePath)
+    if (requestId !== fileRequestId) return false
     currentFilePath.value = fileInfo.path
     currentFileName.value = fileInfo.name
+    truncated.value = !!fileInfo.truncated
     currentFileContent.value = fileInfo.content
     lastModifiedAt.value = fileInfo.modifiedAt
 
-    try {
-      await appWindow.setTitle(`Halowake - ${fileInfo.name}`)
-    } catch (titleErr) {
-      console.warn('Failed to set native window title:', titleErr)
-    }
     if (typeof document !== 'undefined') {
       document.title = `Halowake - ${fileInfo.name}`
     }
     historyStore.addRecentFile(fileInfo.path, fileInfo.name)
+    return true
   } catch (err) {
-    error.value = err instanceof Error ? err.message : String(err)
+    if (requestId === fileRequestId) clearDocument(err)
+    return false
   } finally {
-    loading.value = false
+    if (requestId === fileRequestId) loading.value = false
   }
 }
 
 async function reloadCurrentFile() {
   if (!currentFilePath.value) return
-  await loadFile(currentFilePath.value)
-  message.success(t('markdownPreview.reloaded'))
-}
-
-async function openInExternalEditor() {
-  if (!currentFilePath.value) return
-  try {
-    await openMarkdownInEditor(currentFilePath.value)
-  } catch (err) {
-    message.error(err instanceof Error ? err.message : String(err))
-  }
+  if (await loadFile(currentFilePath.value)) message.success(t('markdownPreview.reloaded'))
 }
 
 async function copyMarkdownText() {
@@ -223,26 +205,34 @@ function updateStats(newStats: { wordCount: number; readingTimeMinutes: number }
 
 useVisiblePolling(async () => {
   const path = currentFilePath.value
+  const requestId = fileRequestId
   try {
     const meta = await getMarkdownMetadata(path)
-    if (currentFilePath.value !== path || meta.modifiedAt === lastModifiedAt.value) return
+    if (requestId !== fileRequestId || currentFilePath.value !== path || meta.modifiedAt === lastModifiedAt.value) return
     const updated = await readMarkdownFile(path)
-    if (currentFilePath.value !== path) return
+    if (requestId !== fileRequestId || currentFilePath.value !== path) return
+    truncated.value = !!updated.truncated
     currentFileContent.value = updated.content
     lastModifiedAt.value = updated.modifiedAt
-  } catch { /* A file can temporarily disappear while an editor replaces it. */ }
-}, 3000, () => Boolean(currentFilePath.value))
+  } catch (err) {
+    if (requestId === fileRequestId) clearDocument(err)
+  }
+}, 3000, () => Boolean(currentFilePath.value) && !loading.value)
 
 onMounted(async () => {
-  unlistenOpenEvent = await listen<{ filePath: string }>('markdown-preview-open', event => {
-    if (event.payload?.filePath) {
-      void loadFile(event.payload.filePath)
-    }
+  const channel = new Channel<{ filePath: string }>(target => {
+    if (!disposed) void loadFile(target.filePath)
   })
+  try {
+    await invoke('read_window_request', { channel })
+  } catch (err) {
+    if (!disposed) clearDocument(err)
+  }
 })
 
 onUnmounted(() => {
-  unlistenOpenEvent?.()
+  disposed = true
+  ++fileRequestId
 })
 </script>
 

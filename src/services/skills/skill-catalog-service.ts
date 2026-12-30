@@ -1,3 +1,4 @@
+import { allowBackgroundRequest } from '@/services/background-network'
 import type {
   CatalogSkill,
   InstallPreference,
@@ -468,7 +469,7 @@ export function validateAndSanitizeRemoteRegistry(raw: unknown): {
  * 在线同步远端官方注册表（从独立的 halowake-skills-registry 数据中枢抓取）
  * 严格要求：只有 SQLite / 本地缓存落盘成功后，才允许返回 status === 'synced' 并更新 lastSyncTime。
  */
-export async function syncOnlineRegistry(): Promise<{
+export async function syncOnlineRegistry(background = false): Promise<{
   status: 'synced' | 'persist_failed' | 'cached_fallback' | 'failed'
   success: boolean
   updatedCount: number
@@ -486,9 +487,11 @@ export async function syncOnlineRegistry(): Promise<{
     let lastError: unknown
 
     for (const url of SKILLS_REGISTRY_URLS) {
+      if (background && !allowBackgroundRequest('registry')) break
       try {
         const res = await fetch(url, {
           signal: AbortSignal.timeout(12000),
+          credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
           cache: 'no-store',
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`)

@@ -7,15 +7,8 @@ use super::{
     MAX_TOTAL_EVIDENCE_CHARS, MIN_EVIDENCE_SCORE,
 };
 
-pub(super) fn load_file_actions(repo_path: &str) -> BTreeMap<String, String> {
-    let Ok(status) = runner::load_git_status(repo_path) else {
-        return BTreeMap::new();
-    };
-
-    status
-        .into_iter()
-        .map(|file| (file.path, file.change_type))
-        .collect()
+pub(super) fn load_file_actions(repo_path: &str) -> Result<BTreeMap<String, crate::git::models::ParsedGitFile>, String> {
+    Ok(runner::load_git_status(repo_path)?.into_iter().map(|file| (file.path.clone(), file)).collect())
 }
 
 pub(super) fn detect_action_from_diff_header(diff: &str) -> String {

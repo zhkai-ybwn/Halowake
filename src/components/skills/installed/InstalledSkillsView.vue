@@ -337,9 +337,9 @@ import { useI18n } from 'vue-i18n'
 import { useSkillsStore } from '@/stores/skills'
 import { useSkillExploreStore } from '@/stores/skill-explore'
 import { useWorkspaceStore } from '@/stores/workspace'
-import { inferSkillStage } from '@/services/skills/skill-catalog-service'
+import { useInstalledSkillFilters } from './useInstalledSkillFilters'
 import { findMatchingCatalogSkill } from '@/services/skills/skill-identity'
-import type { AgentSkill, CatalogSkill, SdlcStage } from '@/types/skills'
+import type { AgentSkill, CatalogSkill } from '@/types/skills'
 import { getSkillVisuals, type SkillVisual } from '@/utils/skill-visuals'
 import SkillStageBadge from '../common/SkillStageBadge.vue'
 
@@ -354,57 +354,22 @@ const searchInputRef = ref<HTMLInputElement | null>(null)
 const localSearch = ref('')
 let searchTimer: ReturnType<typeof setTimeout> | null = null
 
-export type InstalledFilterKind = 'all' | 'updates' | 'agent' | 'stage' | 'tag'
+export type { InstalledFilterKind, InstalledFilterState } from './useInstalledSkillFilters'
 
-export interface InstalledFilterState {
-  kind: InstalledFilterKind
-  value?: string
-}
+const {
+  availableStages,
+  categoryDimension,
+  filterState,
+  setFilter,
+  switchDimension,
+  selectedFilter,
+  sortMode,
+  stageCounts,
+  displaySkills,
+  getCustomTags,
+  getSkillSdlcStage,
+} = useInstalledSkillFilters(store, exploreStore, localSearch)
 
-const availableStages: Array<{ key: SdlcStage; label: string }> = [
-  { key: 'requirement', label: 'skills.stageRequirement' },
-  { key: 'design', label: 'skills.stageDesign' },
-  { key: 'coding', label: 'skills.stageCoding' },
-  { key: 'testing', label: 'skills.stageTesting' },
-  { key: 'delivery', label: 'skills.stageDelivery' },
-]
-
-const categoryDimension = ref<'agent' | 'sdlc'>('agent')
-const filterState = ref<InstalledFilterState>({ kind: 'all' })
-
-function setFilter(kind: InstalledFilterKind, value?: string) {
-  filterState.value = { kind, value }
-}
-
-function switchDimension(dim: 'agent' | 'sdlc') {
-  categoryDimension.value = dim
-  // 切换维度时清除不适用的旧条件，避免隐藏的残留筛选
-  if (filterState.value.kind === 'agent' || filterState.value.kind === 'stage') {
-    filterState.value = { kind: 'all' }
-  }
-}
-
-const selectedFilter = computed({
-  get: () => {
-    if (filterState.value.kind === 'all') return 'all'
-    if (filterState.value.kind === 'updates') return 'updates'
-    return filterState.value.value || 'all'
-  },
-  set: (val: string) => {
-    if (val === 'all') {
-      filterState.value = { kind: 'all' }
-    } else if (val === 'updates') {
-      filterState.value = { kind: 'updates' }
-    } else if (exploreStore.allCustomCategories.includes(val)) {
-      filterState.value = { kind: 'tag', value: val }
-    } else if (categoryDimension.value === 'sdlc' || availableStages.some(s => s.key === val)) {
-      filterState.value = { kind: 'stage', value: val }
-    } else {
-      filterState.value = { kind: 'agent', value: val }
-    }
-  },
-})
-const sortMode = ref<'recent' | 'name'>('recent')
 const editingTagSkillId = ref<string | null>(null)
 const tagDraft = ref('')
 const tagInputRef = ref<HTMLInputElement | null>(null)
@@ -439,18 +404,6 @@ function confirmUninstall(skill: AgentSkill) {
   })
 }
 
-
-
-const sdlcStageCache = new WeakMap<AgentSkill, SdlcStage>()
-function getSkillSdlcStage(skill: AgentSkill): SdlcStage {
-  const cached = sdlcStageCache.get(skill)
-  if (cached) return cached
-  const match = findMatchingCatalogSkill(skill, exploreStore.catalogSkills)
-  const stage = match ? match.stage : inferSkillStage(skill.name, skill.description)
-  sdlcStageCache.set(skill, stage)
-  return stage
-}
-
 const skillVisualCache = new WeakMap<AgentSkill, SkillVisual>()
 function getCachedSkillVisuals(skill: AgentSkill): SkillVisual {
   const cached = skillVisualCache.get(skill)
@@ -458,10 +411,6 @@ function getCachedSkillVisuals(skill: AgentSkill): SkillVisual {
   const res = getSkillVisuals(skill)
   skillVisualCache.set(skill, res)
   return res
-}
-
-function getCustomTags(skill: AgentSkill | string): string[] {
-  return exploreStore.getSkillCustomCategories(skill)
 }
 
 function openSkillDetails(skill: AgentSkill) {
@@ -518,56 +467,6 @@ function saveTag(skill: AgentSkill) {
   exploreStore.addSkillCustomCategory(skill.catalogId || skill.id, tag)
   message.success(t('skills.review.tagAdded', { name: skill.name, tag }))
 }
-
-const stageCounts = computed<Record<string, number>>(() => {
-  const counts: Record<string, number> = {}
-  store.skills.forEach(s => {
-    const st = getSkillSdlcStage(s)
-    counts[st] = (counts[st] || 0) + 1
-  })
-  return counts
-})
-
-const displaySkills = computed(() => {
-  let list = store.skills
-
-  // 1. 过滤分类
-  const filter = filterState.value
-  if (filter.kind === 'updates') {
-    list = list.filter(s => s.hasUpdate)
-  } else if (filter.kind === 'agent' && filter.value) {
-    const agentVal = filter.value
-    list = list.filter(
-      s =>
-        s.agentType === agentVal ||
-        (s.associatedAgents && s.associatedAgents.includes(agentVal))
-    )
-  } else if (filter.kind === 'stage' && filter.value) {
-    const stageVal = filter.value
-    list = list.filter(s => getSkillSdlcStage(s) === stageVal)
-  } else if (filter.kind === 'tag' && filter.value) {
-    const tagVal = filter.value
-    list = list.filter(s => getCustomTags(s).includes(tagVal))
-  }
-
-  // 2. 搜索查询
-  const q = localSearch.value.trim().toLowerCase()
-  if (q) {
-    list = list.filter(s => {
-      const tags = getCustomTags(s).join(' ').toLowerCase()
-      return (
-        s.name.toLowerCase().includes(q) ||
-        s.description.toLowerCase().includes(q) ||
-        s.agentLabel.toLowerCase().includes(q) ||
-        tags.includes(q)
-      )
-    })
-  }
-
-  return [...list].sort((a, b) => sortMode.value === 'recent'
-    ? (b.installedAt || 0) - (a.installedAt || 0) || a.name.localeCompare(b.name)
-    : a.name.localeCompare(b.name))
-})
 
 function isRecentlyAdded(skill: AgentSkill): boolean {
   return !!skill.installedAt && Date.now() - skill.installedAt < 7 * 24 * 60 * 60 * 1000

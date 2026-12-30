@@ -1,7 +1,7 @@
 use crate::ai::ollama;
 use crate::ai::qwencloud;
 use crate::git::models::{
-    AiModelConfig, AiProviderType, GitAiAnalysis, GitAiPayload, GitCommitPayload,
+    AiModelConfig, AiProviderType, GitAiAnalysis, GitAiPayload, GitCommitPayload, GitCommitResult,
     GitCommitPromptPayload, GitCommitPromptPreview, GitFileDiffPayload, GitFileDiffResponse,
     GitCommandResult, GitCommitDetail, GitCommitDetailPayload, GitCommitFileDiffPayload,
     GitBranch, GitBranchPayload, GitBranchUpstreamPayload, GitClonePayload, GitCommitFileDiffResponse,
@@ -16,7 +16,9 @@ use crate::git::runner;
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+use super::read_windows::{ReadWindows, Mode, Target};
+use crate::storage::AppDatabase;
 
 static AI_GENERATION_TASKS: OnceLock<Mutex<HashMap<String, tokio::task::AbortHandle>>> = OnceLock::new();
 
@@ -48,8 +50,14 @@ pub async fn load_git_snapshot(
 }
 
 #[tauri::command]
-pub async fn load_git_file_stats(repo_path: String) -> Result<Vec<crate::git::models::GitFileStat>, String> {
-    run_git_task("加载文件行数统计", move || runner::load_file_stats(&repo_path)).await
+pub async fn load_git_file_stats(
+    repo_path: String,
+    worktree_paths: Option<Vec<String>>,
+) -> Result<Vec<crate::git::models::GitFileStat>, String> {
+    run_git_task("加载文件行数统计", move || {
+        let paths = worktree_paths.as_ref().map(|paths| paths.iter().map(String::as_str).collect::<Vec<_>>());
+        runner::load_file_stats_for_paths(&repo_path, paths.as_deref())
+    }).await
 }
 
 #[derive(Debug, Deserialize)]
@@ -59,7 +67,11 @@ pub struct CancelGitAiPayload {
 }
 
 #[tauri::command]
-pub async fn load_git_file_diff(payload: GitFileDiffPayload) -> Result<GitFileDiffResponse, String> {
+pub async fn load_git_file_diff(window: WebviewWindow, payload: GitFileDiffPayload) -> Result<GitFileDiffResponse, String> {
+    window.state::<ReadWindows>().check(window.label(), &Target::WorkingTree {
+        repo_path: payload.repo_path.clone(), file_path: payload.file_path.clone(),
+        mode: if payload.staged { Mode::Staged } else { Mode::Unstaged },
+    })?;
     run_git_task("加载文件 Diff", move || {
         runner::load_file_diff(
             &payload.repo_path,
@@ -72,12 +84,16 @@ pub async fn load_git_file_diff(payload: GitFileDiffPayload) -> Result<GitFileDi
 }
 
 #[tauri::command]
-pub async fn load_git_file_head_diff(payload: GitFileActionPayload) -> Result<GitFileDiffResponse, String> {
+pub async fn load_git_file_head_diff(window: WebviewWindow, payload: GitFileActionPayload) -> Result<GitFileDiffResponse, String> {
+    window.state::<ReadWindows>().check(window.label(), &Target::WorkingTree {
+        repo_path: payload.repo_path.clone(), file_path: payload.file_path.clone(),
+        mode: Mode::Head,
+    })?;
     run_git_task("加载文件上一版本 Diff", move || runner::load_file_head_diff(&payload)).await
 }
 
 #[tauri::command]
-pub async fn commit_git_changes(app: AppHandle, payload: GitCommitPayload) -> Result<GitCommandResult, String> {
+pub async fn commit_git_changes(app: AppHandle, payload: GitCommitPayload) -> Result<GitCommitResult, String> {
     run_git_task("提交变更", move || {
         runner::commit_changes_with_progress(&payload, |event| {
             let _ = app.emit("git-command-progress", event);
@@ -247,17 +263,34 @@ pub async fn abort_git_rebase(payload: GitRepoPayload) -> Result<GitCommandResul
 }
 
 #[tauri::command]
-pub async fn load_git_log(payload: GitLogPayload) -> Result<Vec<GitLogEntry>, String> {
-    run_git_task("加载 Git Log", move || runner::load_git_log(&payload)).await
+pub async fn load_git_log(window: WebviewWindow, payload: GitLogPayload) -> Result<Vec<GitLogEntry>, String> {
+    let scopes = window.state::<ReadWindows>();
+    let ticket = scopes.log_ticket(window.label(), &payload.repo_path, payload.file_path.as_deref())?;
+    let entries = run_git_task("加载 Git Log", move || runner::load_git_log(&payload)).await?;
+    scopes.record_log(&ticket, entries.iter().map(|entry| entry.hash.clone()))?;
+    Ok(entries)
 }
 
 #[tauri::command]
-pub async fn load_git_commit_detail(payload: GitCommitDetailPayload) -> Result<GitCommitDetail, String> {
-    run_git_task("加载提交明细", move || runner::load_git_commit_detail(&payload)).await
+pub async fn load_git_commit_detail(window: WebviewWindow, payload: GitCommitDetailPayload) -> Result<GitCommitDetail, String> {
+    let scopes = window.state::<ReadWindows>();
+    let ticket = scopes.detail_ticket(window.label(), &payload.repo_path, &payload.hash)?;
+    let mut detail = run_git_task("加载提交明细", move || runner::load_git_commit_detail(&payload)).await?;
+    if let Some(Target::Log { file_path, .. }) = ticket.as_deref() {
+        if !file_path.is_empty() {
+            detail.changed_files.retain(|file| file.path == *file_path);
+        }
+    }
+    scopes.record_detail(&ticket, &detail.hash, detail.changed_files.iter().map(|file| file.path.clone()))?;
+    Ok(detail)
 }
 
 #[tauri::command]
-pub async fn load_git_commit_file_diff(payload: GitCommitFileDiffPayload) -> Result<GitCommitFileDiffResponse, String> {
+pub async fn load_git_commit_file_diff(window: WebviewWindow, payload: GitCommitFileDiffPayload) -> Result<GitCommitFileDiffResponse, String> {
+    window.state::<ReadWindows>().check(window.label(), &Target::Commit {
+        repo_path: payload.repo_path.clone(), file_path: payload.file_path.clone(),
+        hash: payload.hash.clone(),
+    })?;
     run_git_task("加载提交文件 Diff", move || runner::load_git_commit_file_diff(&payload)).await
 }
 
@@ -287,15 +320,17 @@ pub async fn build_git_commit_prompt(payload: GitCommitPromptPayload) -> Result<
 }
 
 #[tauri::command]
-pub async fn generate_git_ai_analysis(payload: GitAiPayload) -> Result<GitAiAnalysis, String> {
+pub async fn generate_git_ai_analysis(database: tauri::State<'_, AppDatabase>, payload: GitAiPayload) -> Result<GitAiAnalysis, String> {
     let prompt = build_analysis_prompt(&payload);
-    call_ai_with_prompt(&payload.model, &prompt).await
+    let model = super::ai_settings::resolve_model(&database, payload.model)?;
+    call_ai_with_prompt(&model, &prompt).await
 }
 
 #[tauri::command]
-pub async fn generate_git_ai_analysis_from_prompt(payload: GitPromptAiPayload) -> Result<GitAiAnalysis, String> {
+pub async fn generate_git_ai_analysis_from_prompt(database: tauri::State<'_, AppDatabase>, payload: GitPromptAiPayload) -> Result<GitAiAnalysis, String> {
     let request_id = payload.request_id;
-    let task = tokio::spawn(async move { call_ai_with_prompt(&payload.model, &payload.prompt).await });
+    let model = super::ai_settings::resolve_model(&database, payload.model)?;
+    let task = tokio::spawn(async move { call_ai_with_prompt(&model, &payload.prompt).await });
     ai_generation_tasks()
         .lock()
         .map_err(|_| "AI 生成任务状态不可用".to_string())?
@@ -345,28 +380,21 @@ where
 }
 
 #[tauri::command]
-pub async fn test_ai_model_connection(model: AiModelConfig) -> Result<String, String> {
-    if !model.enabled {
-        return Err("Model is disabled".to_string());
-    }
+pub async fn test_ai_model_connection(database: tauri::State<'_, AppDatabase>, model: AiModelConfig) -> Result<String, String> {
+    let model = super::ai_settings::resolve_model(&database, model)?;
 
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(20))
-        .build()
-        .map_err(|e| format!("HTTP client error: {}", e))?;
+    let client = crate::ai::model_client(20)?;
 
     let response = match model.provider {
         AiProviderType::Ollama => {
             client
-                .get(format!("{}/api/tags", model.base_url.trim_end_matches('/')))
+                .get(crate::ai::model_endpoint(&model.base_url, "api/tags")?)
                 .send()
                 .await
         }
         AiProviderType::OpenaiCompatible => {
             let base_url = model.base_url.trim().trim_end_matches('/');
-            let models_url = format!("{base_url}/models");
-            let mut url = reqwest::Url::parse(&models_url)
-                .map_err(|error| format!("Invalid model API URL: {error}"))?;
+            let mut url = crate::ai::model_endpoint(base_url, "models")?;
             if qwencloud::is_official_openai_endpoint(base_url) {
                 let model_id = model.model.trim();
                 if model_id.is_empty() {
@@ -383,12 +411,11 @@ pub async fn test_ai_model_connection(model: AiModelConfig) -> Result<String, St
             request.send().await
         }
     }
-    .map_err(|e| format!("Connection failed: {}", e))?;
+    .map_err(|e| crate::ai::model_request_error("connection test", &e))?;
 
     if !response.status().is_success() {
         let status = response.status();
-        let text = response.text().await.unwrap_or_default();
-        return Err(format!("Connection failed with status {}: {}", status, text));
+        return Err(format!("Connection failed with status {status}"));
     }
 
     Ok(format!("{} connected", model.name))

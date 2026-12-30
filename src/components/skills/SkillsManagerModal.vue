@@ -170,7 +170,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { NModal, useMessage } from 'naive-ui'
+import { NModal, useDialog, useMessage } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import { useI18n } from 'vue-i18n'
 import { useSkillsStore } from '@/stores/skills'
@@ -188,6 +188,7 @@ const store = useSkillsStore()
 const exploreStore = useSkillExploreStore()
 const workspaceStore = useWorkspaceStore()
 const message = useMessage()
+const dialog = useDialog()
 
 const maximized = ref(false)
 
@@ -237,7 +238,17 @@ async function handleRescan() {
   }
 }
 
-async function handleCheckUpdates() {
+function handleCheckUpdates() {
+  dialog.warning({
+    title: t('skills.checkUpdates'),
+    content: t('settings.network.remoteCheck'),
+    positiveText: t('skills.checkUpdates'),
+    negativeText: t('common.cancel'),
+    onPositiveClick: handleCheckUpdatesConfirmed,
+  })
+}
+
+async function handleCheckUpdatesConfirmed() {
   const currentCwd = workspaceStore.refreshFromStorage() || undefined
   const res = await store.checkUpdates(currentCwd)
   if (store.errorMessage) {
@@ -280,7 +291,17 @@ async function handleUpdateAll() {
   }
 }
 
-async function handleSyncRegistry() {
+function handleSyncRegistry() {
+  dialog.warning({
+    title: t('skills.syncRegistry'),
+    content: t('settings.network.syncCatalog'),
+    positiveText: t('skills.syncRegistry'),
+    negativeText: t('common.cancel'),
+    onPositiveClick: handleSyncRegistryConfirmed,
+  })
+}
+
+async function handleSyncRegistryConfirmed() {
   try {
     const res = await exploreStore.syncRegistry()
     if (res.status === 'synced') {

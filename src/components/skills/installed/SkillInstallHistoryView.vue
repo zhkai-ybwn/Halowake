@@ -1,6 +1,6 @@
 <template>
   <div class="install-history-view">
-    <div v-if="history.length > 0" class="history-toolbar">
+    <div class="history-toolbar">
       <div>
         <h3>{{ t('skills.review.history') }} <span>{{ history.length }}</span></h3>
         <p>{{ t('skills.review.historySubtitle') }}</p>
@@ -20,17 +20,23 @@
       </div>
     </div>
 
+    <p v-if="skipped" class="history-omitted" role="status">
+      {{ t('skills.review.historyOmitted', { count: skipped }) }}
+    </p>
     <div class="history-scroll">
       <div v-if="loading" class="history-state">
         <span class="history-state__icon"><Icon icon="solar:refresh-linear" class="spin-glyph" /></span>
         <strong>{{ t('skills.review.historyLoading') }}</strong>
-        <p>{{ t('skills.review.pleaseWait') }}</p>
+        <button type="button" class="history-retry" @click="cancelPage">{{ t('common.cancel') }}</button>
+      </div>
+      <div v-else-if="cancelled && !history.length && !skipped" class="history-state">
+        <button type="button" class="history-retry" @click="loadHistory()">{{ t('skills.review.retry') }}</button>
       </div>
       <div v-else-if="error" class="history-state history-state--error" role="alert">
         <span class="history-state__icon"><Icon icon="solar:danger-circle-linear" /></span>
         <strong>{{ t('skills.review.historyError') }}</strong>
         <p>{{ t('skills.review.historyErrorHint') }}</p>
-        <button type="button" class="history-retry" @click="loadHistory">
+        <button type="button" class="history-retry" @click="loadHistory()">
           <Icon icon="solar:refresh-linear" />
           {{ t('skills.review.retry') }}
         </button>
@@ -39,7 +45,8 @@
           <pre>{{ error }}</pre>
         </details>
       </div>
-      <div v-else-if="history.length === 0" class="history-state history-state--empty">
+      <div v-else-if="!history.length && skipped" />
+      <div v-else-if="!history.length && !query && statusFilter === 'all'" class="history-state history-state--empty">
         <span class="history-state__icon"><Icon icon="solar:box-minimalistic-linear" /></span>
         <strong>{{ t('skills.review.historyEmpty') }}</strong>
         <p>{{ t('skills.review.historyEmptyHint') }}</p>
@@ -63,13 +70,13 @@
           </button>
         </div>
       </div>
-      <div v-else-if="filteredHistory.length === 0" class="history-state">
+      <div v-else-if="history.length === 0" class="history-state">
         <span class="history-state__icon"><Icon icon="solar:magnifer-linear" /></span>
         <strong>{{ t('skills.review.historyNoMatch') }}</strong>
         <p>{{ t('skills.review.historyNoMatchHint') }}</p>
       </div>
       <div v-else class="history-list">
-        <article v-for="entry in filteredHistory" :key="entry.id" class="history-card">
+        <article v-for="entry in history" :key="entry.id" class="history-card">
           <div class="history-main">
             <div class="history-name-row">
               <strong>{{ entry.displayName }}</strong>
@@ -100,11 +107,16 @@
         </article>
       </div>
     </div>
+    <div v-if="offsets.length || hasMore" class="history-toolbar">
+      <button type="button" class="history-retry" :disabled="!offsets.length || loading" @click="changePage(false)">{{ t('skills.review.historyPrev') }}</button>
+      <span role="status">{{ offset + 1 }}–{{ offset + history.length + skipped }}</span>
+      <button type="button" class="history-retry" :disabled="!hasMore || loading" @click="changePage(true)">{{ t('skills.review.historyNext') }}</button>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { onBeforeUnmount, ref, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import { useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
@@ -123,37 +135,67 @@ const error = ref('')
 const query = ref('')
 const statusFilter = ref<'all' | SkillInstallHistoryEntry['status']>('all')
 
-const filteredHistory = computed(() => {
-  const term = query.value.trim().toLowerCase()
-  return history.value.filter(entry => {
-    if (statusFilter.value !== 'all' && entry.status !== statusFilter.value) return false
-    if (!term) return true
-    return [entry.skillId, entry.displayName, entry.subSkillId, entry.gitUrl, entry.subPath,
-      entry.projectCwd, ...entry.targetAgents, ...entry.installedPaths]
-      .some(value => value?.toLowerCase().includes(term))
-  })
-})
+const offsets = ref<number[]>([])
+const offset = ref(0)
+const hasMore = ref(false)
+const skipped = ref(0)
+const cancelled = ref(false)
+let request = 0
+let timer: ReturnType<typeof setTimeout> | undefined
 
-async function loadHistory() {
+function cancelPage() {
+  clearTimeout(timer)
+  request++
+  cancelled.value = true
+  loading.value = false
+}
+
+async function loadHistory(direction: 'next' | 'prev' | 'reset' = 'reset') {
+  cancelled.value = false
+  const token = ++request
+  const start = direction === 'next' ? offset.value + history.value.length + skipped.value
+    : direction === 'prev' ? offsets.value.at(-1) ?? 0 : 0
   loading.value = true
   error.value = ''
   try {
-    history.value = await listSkillInstallHistory()
-  } catch (cause) {
-    error.value = t('skills.review.historyReadFailed', { error: cause instanceof Error ? cause.message : String(cause) })
+    const data = await listSkillInstallHistory(start, query.value.trim(), statusFilter.value)
+    if (token !== request) return
+    if (direction === 'next') offsets.value.push(offset.value)
+    else if (direction === 'prev') offsets.value.pop()
+    else offsets.value = []
+    history.value = data.entries
+    skipped.value = data.skipped ?? 0
+    offset.value = start
+    hasMore.value = data.hasMore
+  } catch {
+    if (token === request) error.value = t('skills.review.historyErrorHint')
   } finally {
-    loading.value = false
+    if (token === request) loading.value = false
   }
 }
 
-watch(() => exploreStore.activeMainTab, tab => {
-  if (tab === 'history') void loadHistory()
+function changePage(next: boolean) {
+  void loadHistory(next ? 'next' : 'prev')
+}
+
+watch([() => exploreStore.activeMainTab, query, statusFilter], ([tab], old) => {
+  cancelPage()
+  history.value = []
+  skipped.value = 0
+  offsets.value = []
+  offset.value = 0
+  hasMore.value = false
+  error.value = ''
+  if (tab !== 'history') return
+  if (old?.[0] === 'history') {
+    loading.value = true
+    timer = setTimeout(() => void loadHistory(), 180)
+  } else void loadHistory()
 }, { immediate: true })
+onBeforeUnmount(cancelPage)
 
 watch(() => exploreStore.installModalVisible, (visible, prevVisible) => {
-  if (!visible && prevVisible && exploreStore.activeMainTab === 'history') {
-    void loadHistory()
-  }
+  if (!visible && prevVisible && exploreStore.activeMainTab === 'history') void loadHistory()
 })
 
 function statusLabel(status: SkillInstallHistoryEntry['status']) {

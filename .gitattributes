@@ -1,0 +1,9 @@
+# Keep the owner's historical test data out of source archives. Tracked files and history are preserved.
+/docs/audits/2026-11-03-work-report-data-comparison.md export-ignore
+/docs/audits/2026-11-03-work-report-session-comparison.csv export-ignore
+/docs/plans/2026-11-03-work-report-history-fix.md export-ignore
+/docs/audits/2026-07-17-main-surfaces export-ignore
+/src/assets/report-preview.png export-ignore
+/src/assets/devdock-preview.png export-ignore
+/src/assets/git-assistant-preview.png.png export-ignore
+/src/assets/lumina-workflow.png export-ignore

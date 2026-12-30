@@ -15,7 +15,7 @@ describe('explicit project selection', () => {
   it('represents no selection independently of all projects', async () => {
     const wrapper = mountFilter(null)
     const group = () => wrapper.findComponent({ name: 'CheckboxGroup' })
-    expect(group().props('value')).toEqual(['A', 'B'])
+    expect(group().props('value')).toEqual(['path:d:/a', 'path:d:/b'])
     await wrapper.findAll('.shortcut-btn')[1]!.trigger('click')
     expect(wrapper.emitted('update:selectedProjects')?.at(-1)).toEqual([[]])
     await wrapper.setProps({ selectedProjects: [] })
@@ -28,7 +28,7 @@ describe('explicit project selection', () => {
     const wrapper = mountFilter(null)
     await wrapper.findAll('.shortcut-btn')[2]!.trigger('click')
     expect(wrapper.emitted('update:selectedProjects')?.at(-1)).toEqual([[]])
-    await wrapper.setProps({ selectedProjects: ['A'] })
+    await wrapper.setProps({ selectedProjects: ['path:d:/a'] })
     wrapper.findComponent({ name: 'CheckboxGroup' }).vm.$emit('update:value', [])
     expect(wrapper.emitted('update:selectedProjects')?.at(-1)).toEqual([[]])
     wrapper.unmount()

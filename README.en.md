@@ -28,10 +28,7 @@ Git Assistant supports diff viewing, file selection, commit message generation, 
 
 This release also improves repeated session loading, on-demand page loading, background polling, and large diffs. [Read the full release notes](docs/releases/v1.5.0.md)
 
-<p align="center">
-  <img src="src/assets/report-preview.png" alt="Halowake — Aggregating sessions and work logs across multiple AI coding agents" width="100%" />
-  <sub>A real-world use case: Extracting work facts from local agent sessions, selecting records, and copying them to an AI for daily standup reports.</sub>
-</p>
+> **Fictional example**  In the fictional sample-orchard project, select the entry about a search fix and copy it into a draft report.
 
 ## Why Halowake?
 
@@ -65,9 +62,7 @@ No need to remember which terminal launched which service, or repeatedly hunt do
 - Sniffs service ports and localhost URLs from logs to open pages with one click.
 - Troubleshoot port conflicts, identify culprit processes, and terminate them after confirmation.
 
-<p align="center">
-  <img src="src/assets/devdock-preview.png" alt="Halowake — DevDock Multi-Project Process Workbench" width="100%" />
-</p>
+> **Fictional example**  In sample-orchard, start the local preview service and inspect its log before stopping it.
 
 ### 3. Git Assistant: Maintain full control before committing
 
@@ -78,9 +73,7 @@ After an AI generates code, you still decide **which files belong in the commit*
 - Analyze diffs and generate Conventional Commit messages using your configured Ollama or OpenAI-compatible model.
 - Browse commit history and branches, executing common Git operations like Pull, Push, Merge, Rebase.
 
-<p align="center">
-  <img src="src/assets/git-assistant-preview.png.png" alt="Halowake — Git Assistant File Changes and Commits" width="100%" />
-</p>
+> **Fictional example**  In sample-orchard, review the search fix and commit it separately from the notes.
 
 ### 4. Skills Center: Discover, install, and manage Agent Skills
 
@@ -130,17 +123,15 @@ Launch Halowake, then add or select a local project directory. You can start by 
 
 Project scanning, Git operations, session parsing, report aggregation, and local state run on your machine without relying on Halowake-hosted cloud services.
 
-However, **Local-first does not mean every feature is completely offline**:
-
-- **AI commit messages**: When using online models, the necessary prompts and selected diffs are sent to your configured provider; choosing local Ollama runs supported models on your device.
-- **Skills registry sync & installation**: Downloads data from configured remote registries and skill repositories.
-- **Credentials**: Uses local configuration and persistence; Windows protects certain keys via DPAPI. Protect your local accounts and never expose sensitive configurations or logs publicly.
+- Application and Skills catalog background checks are off by default. Enable either in Settings, or check manually. Installed skill updates, guide downloads and Git remote operations may contact external hosts.
+- Review the destination and selected changes before sending a prompt to a model. API keys use Windows Credential Manager, macOS Keychain or Linux Secret Service. Unlock the system store before migration.
+- See [Data, network access and deletion](docs/privacy.md#english). Open **Settings → About** for offline third-party notices in production builds.
 
 **Always verify target repositories, processes, or directories before executing Git writes, process termination, or cache cleanup.**
 
 ## 🛠️ Run from Source
 
-The development environment requires **Node.js 20+, Rust 1.77.2+, Git**, and OS-specific [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/).
+The development environment requires **Node.js 22.x from 22.23.5, 24.x from 24.22.3 (recommended) or 26.x from 26.15.1, Rust 1.90.0+, Git**, and OS-specific [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
 git clone https://github.com/zhkai-ybwn/Halowake.git

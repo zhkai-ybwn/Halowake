@@ -30,7 +30,7 @@
 
       <!-- Existing content: Regenerate with Popconfirm overwrite guard -->
       <NPopconfirm
-        v-else-if="hasExistingContent"
+        v-else-if="hasExistingContent && !previewOnly"
         :positive-text="t('common.ok')"
         :negative-text="t('common.cancel')"
         @positive-click="$emit('generate')"
@@ -59,7 +59,7 @@
         @click="$emit('generate')"
       >
         <Icon icon="solar:magic-stick-3-linear" class="ai-gen-btn__icon" />
-        <span>{{ t('gitAssistant.ai.generate') }}</span>
+        <span>{{ t(previewOnly ? 'gitAssistant.ai.previewOnly' : 'gitAssistant.ai.generate') }}</span>
       </button>
 
       <div v-if="currentModelLabel" class="ai-gen-meta">
@@ -126,6 +126,7 @@ const props = withDefaults(
     selectedCount: number
     title: string
     body: string
+    previewOnly?: boolean
     aiLoading?: boolean
     canGenerate?: boolean
     promptGenerationStep?: string

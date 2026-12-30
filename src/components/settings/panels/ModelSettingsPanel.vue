@@ -5,11 +5,23 @@
         <h2>{{ t('settings.aiModels.title') }}</h2>
         <p>{{ t('settings.aiModels.description') }}</p>
       </div>
-      <button class="action-button" type="button" @click="createModel">
+      <button class="action-button" type="button" :disabled="!aiSettings.ready" @click="createModel">
         {{ t('settings.aiModels.add') }}
       </button>
     </div>
 
+    <div v-if="aiSettings.loadError || aiSettings.saveError" role="alert" class="empty-state">
+      {{ t(aiSettings.loadError || aiSettings.saveError) }}
+      <button
+        class="ghost-button"
+        type="button"
+        :disabled="aiSettings.loading"
+        @click="aiSettings.loadError ? aiSettings.initSettings() : aiSettings.persist()"
+      >
+        {{ t('settings.aiModels.retry') }}
+      </button>
+    </div>
+    <p v-if="aiSettings.legacyWarning" role="status">{{ t('settings.aiModels.legacyWarning') }}</p>
     <div class="model-list">
       <div v-if="!aiSettings.models.length" class="empty-state">
         {{ t('settings.aiModels.empty') }}
@@ -71,6 +83,7 @@
               <NSelect
                 class="field-select"
                 :value="model.provider"
+                :disabled="model.hasApiKey || !!savingSecret"
                 :options="providerOptions"
                 size="small"
                 @update:value="value => updateModel(model.id, { provider: value as AiProviderType })"
@@ -81,6 +94,7 @@
               <span>{{ t('settings.aiModels.baseUrl') }}</span>
               <input
                 :value="model.baseUrl"
+                :disabled="model.hasApiKey || !!savingSecret"
                 placeholder="https://api.example.com/v1"
                 @input="updateModel(model.id, { baseUrl: ($event.target as HTMLInputElement).value })"
               />
@@ -95,16 +109,28 @@
               />
             </label>
 
-            <label class="field field--wide">
-              <span>{{ t('settings.aiModels.apiKey') }}</span>
-              <input
-                :value="model.apiKey ?? ''"
-                type="password"
-                autocomplete="off"
-                :placeholder="model.provider === 'ollama' ? t('settings.aiModels.apiKeyOptional') : 'sk-...'"
-                @input="updateModel(model.id, { apiKey: ($event.target as HTMLInputElement).value })"
-              />
-            </label>
+            <form class="field field--wide" @submit.prevent="saveSecret(model, $event)">
+              <label class="field">
+                <span>{{ t('settings.aiModels.apiKey') }}</span>
+                <input
+                  name="credential"
+                  type="password"
+                  autocomplete="new-password"
+                  :disabled="!!savingSecret"
+                  :placeholder="t(model.hasApiKey ? 'settings.aiModels.keyReplace' : 'settings.aiModels.apiKeyEmpty')"
+                  required
+                />
+              </label>
+              <span>{{ t('settings.aiModels.keyHint') }}</span>
+              <div class="footer-actions">
+                <button class="ghost-button" type="submit" :disabled="!!savingSecret">
+                  {{ t('settings.aiModels.keySave') }}
+                </button>
+                <button v-if="model.hasApiKey" class="ghost-button danger" type="button" :disabled="!!savingSecret" @click="removeSecret(model)">
+                  {{ t('settings.aiModels.keyRemove') }}
+                </button>
+              </div>
+            </form>
           </div>
 
           <div class="model-item__footer">
@@ -114,13 +140,13 @@
               role="status"
               aria-live="polite"
             >
-              {{ testErrors[model.id] || testResults[model.id] || maskApiKey(model.apiKey) }}
+              {{ testErrors[model.id] || testResults[model.id] || t(model.hasApiKey ? 'settings.aiModels.keyStored' : 'settings.aiModels.apiKeyEmpty') }}
             </span>
             <div class="footer-actions">
-              <button class="ghost-button" type="button" :disabled="testingId === model.id" @click="testModel(model)">
+              <button class="ghost-button" type="button" :disabled="testingId === model.id || !!savingSecret" @click="testModel(model)">
                 {{ testingId === model.id ? t('settings.aiModels.testing') : t('settings.aiModels.test') }}
               </button>
-              <button class="ghost-button danger" type="button" @click="deleteModel(model.id)">
+              <button class="ghost-button danger" type="button" :disabled="!!savingSecret" @click="deleteModel(model)">
                 {{ t('settings.aiModels.delete') }}
               </button>
             </div>
@@ -133,15 +159,17 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
-import { NCheckbox, NSelect } from 'naive-ui'
+import { NCheckbox, NSelect, useDialog } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
-import { testAiModelConnection } from '@/services/ai-settings-service'
+import { modelDestination, setModelSecret, testAiModelConnection } from '@/services/ai-settings-service'
 import { useAiSettingsStore } from '@/stores/ai-settings'
 import type { AiModelConfig, AiProviderType } from '@/types/ai-settings'
 
 const aiSettings = useAiSettingsStore()
+const dialog = useDialog()
 const { t } = useI18n({ useScope: 'global' })
 const testingId = ref('')
+const savingSecret = ref('')
 const expandedId = ref('')
 const testResults = reactive<Record<string, string>>({})
 const testErrors = reactive<Record<string, string>>({})
@@ -160,12 +188,43 @@ function updateModel(modelId: string, patch: Partial<AiModelConfig>) {
   delete testErrors[modelId]
 }
 
-function deleteModel(modelId: string) {
-  aiSettings.deleteModel(modelId)
-  if (expandedId.value === modelId) expandedId.value = ''
+function deleteModel(model: AiModelConfig) {
+  const remove = () => {
+    aiSettings.deleteModel(model.id)
+    if (expandedId.value === model.id) expandedId.value = ''
+  }
+  if (!model.hasApiKey) return remove()
+  dialog.warning({
+    title: t('settings.aiModels.delete'),
+    content: t('settings.aiModels.deleteWithKey', { name: model.name || model.model }),
+    positiveText: t('settings.aiModels.delete'),
+    negativeText: t('common.cancel'),
+    onPositiveClick: remove,
+  })
 }
 
-async function testModel(model: AiModelConfig) {
+function testModel(model: AiModelConfig) {
+  const target = modelDestination(model, true)
+  if (!target) {
+    testErrors[model.id] = t('settings.aiModels.invalidEndpoint')
+    return
+  }
+  const snapshot = { ...model }
+  dialog.warning({
+    title: t('settings.aiModels.test'),
+    content: t('settings.aiModels.confirmTest', { address: target }),
+    positiveText: t('settings.aiModels.test'),
+    negativeText: t('common.cancel'),
+    onPositiveClick: async () => {
+      const current = aiSettings.models.find(item => item.id === snapshot.id)
+      if (!current || current !== model || modelDestination(current, true) !== target
+        || current.hasApiKey !== snapshot.hasApiKey || current.model !== snapshot.model) return
+      await runConnectionTest(snapshot)
+    },
+  })
+}
+
+async function runConnectionTest(model: AiModelConfig) {
   testingId.value = model.id
   delete testResults[model.id]
   delete testErrors[model.id]
@@ -179,11 +238,43 @@ async function testModel(model: AiModelConfig) {
   }
 }
 
-function maskApiKey(apiKey?: string) {
-  if (!apiKey) return t('settings.aiModels.apiKeyEmpty')
-  const trimmed = apiKey.trim()
-  if (trimmed.length <= 8) return '****'
-  return `${trimmed.slice(0, 4)}****${trimmed.slice(-4)}`
+async function changeSecret(model: AiModelConfig, secret: string | null) {
+  if (savingSecret.value) return
+  savingSecret.value = model.id
+  delete testErrors[model.id]
+  delete testResults[model.id]
+  try {
+    await aiSettings.waitForSaves()
+    if (!aiSettings.models.includes(model)) return
+    await setModelSecret(model, secret)
+    aiSettings.models = aiSettings.models.map(item => item.id === model.id ? { ...item, hasApiKey: secret !== null } : item)
+  } catch {
+    testErrors[model.id] = t('settings.aiModels.vaultError')
+  } finally {
+    savingSecret.value = ''
+  }
+}
+
+async function saveSecret(model: AiModelConfig, event: Event) {
+  const form = event.currentTarget as HTMLFormElement
+  const input = form.elements.namedItem('credential') as HTMLInputElement
+  const secret = input.value.trim()
+  input.value = ''
+  if (!secret || !modelDestination(model, true)) {
+    testErrors[model.id] = t('settings.aiModels.invalidEndpoint')
+    return
+  }
+  await changeSecret(model, secret)
+}
+
+function removeSecret(model: AiModelConfig) {
+  dialog.warning({
+    title: t('settings.aiModels.keyRemove'),
+    content: t('settings.aiModels.keyRemoveConfirm', { name: model.name }),
+    positiveText: t('settings.aiModels.keyRemove'),
+    negativeText: t('common.cancel'),
+    onPositiveClick: () => changeSecret(model, null),
+  })
 }
 
 function toggleExpanded(modelId: string) {

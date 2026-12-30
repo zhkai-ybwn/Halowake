@@ -127,7 +127,7 @@ import {
   loadGitLog,
 } from '@/services/git/git-service'
 import { STATUS_META } from '@/views/git-assistant/git-assistant.config'
-import { emit as tauriEmit, listen } from '@tauri-apps/api/event'
+import { Channel, invoke } from '@tauri-apps/api/core'
 import { openGitDiffWindow } from '@/services/git/git-diff-window'
 import WorkbenchEmptyState from '@/components/workbench/WorkbenchEmptyState.vue'
 
@@ -274,32 +274,23 @@ async function handleOpenLogFileDiff(file: GitCommitChangedFile) {
 }
 
 // ── Tauri Events ──
-let unlistenInit: (() => void) | null = null
 let unmounted = false
 
 onMounted(async () => {
-  const unlisten = await listen<{ repoPath: string; filePath: string; branch: string }>('git-log-init', (event) => {
+  const channel = new Channel<{ repoPath: string; filePath: string; branch: string }>(target => {
     if (unmounted) return
-    repoPath.value = event.payload.repoPath
-    filePath.value = event.payload.filePath
-    branch.value = event.payload.branch
+    repoPath.value = target.repoPath
+    filePath.value = target.filePath
+    branch.value = target.branch
     void loadLog()
   })
-  if (unmounted) {
-    unlisten()
-    return
-  }
-  unlistenInit = unlisten
-
-  // Request init data from main window
-  await tauriEmit('git-log-request-init')
+  await invoke('read_window_request', { channel })
 })
 
 onUnmounted(() => {
   unmounted = true
   ++logRequestId
   ++detailRequestId
-  unlistenInit?.()
 })
 </script>
 

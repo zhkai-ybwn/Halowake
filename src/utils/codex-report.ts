@@ -99,8 +99,16 @@ export function getProjectName(cwd: string | null) {
   return segments.at(-1) || cwd
 }
 
+export function reportProjectKey(project: { cwd: string | null; name?: string; projectName?: string }) {
+  const raw = project.cwd?.trim().replace(/\\/g, '/') ?? ''
+  if (!raw) return 'missing:' + (project.projectName || project.name || getProjectName(null))
+  const unc = raw.startsWith('//')
+  const path = (unc ? '/' : '') + raw.replace(/\/+/g, '/').replace(/\/$/, '')
+  return 'path:' + (unc || /^[A-Za-z]:/.test(path) ? path.toLowerCase() : path || '/')
+}
+
 export function sessionSelectionKey(session: CodexReportSession) {
-  return `${session.provider}:${session.id}`
+  return JSON.stringify([session.provider, session.id, reportProjectKey(session)])
 }
 
 export function hasWorkContent(session: CodexReportSession) {
@@ -140,16 +148,19 @@ export function formatReportDate(timestamp: number) {
   }
 }
 
-function sessionLabel(session: CodexReportSession) {
+function sessionLabel(session: CodexReportSession, english: boolean) {
   const firstRequest = session.userMessages[0]?.replaceAll(/\s+/g, ' ').trim()
-  if (!firstRequest) return session.id || '未命名会话'
+  if (!firstRequest) return session.id || (english ? 'Untitled session' : '未命名会话')
   return firstRequest.length > 72 ? `${firstRequest.slice(0, 72)}…` : firstRequest
 }
 
-export function renderWorkRecord(sessions: CodexReportSession[], reportDate: number, reportEnd = reportDate) {
+export function renderWorkRecord(sessions: CodexReportSession[], reportDate: number, reportEnd = reportDate, language: 'zh-CN' | 'en-US' = 'zh-CN') {
+  const english = language === 'en-US'
+  const displayProject = (session: CodexReportSession) =>
+    session.projectName || (!session.cwd && english ? 'Unknown project' : getProjectName(session.cwd))
   const from = formatReportDate(reportDate)
   const to = formatReportDate(reportEnd)
-  const dateLabel = from === to ? from : `${from}～${to}`
+  const dateLabel = from === to ? from : `${from}${english ? " – " : "～"}${to}`
   const showDates = from !== to || sessions.some(session =>
     formatReportDate(Date.parse(session.startedAt)) !== from || formatReportDate(Date.parse(session.endedAt)) !== from)
 
@@ -157,7 +168,7 @@ export function renderWorkRecord(sessions: CodexReportSession[], reportDate: num
   const providerStats = new Map<string, number>()
 
   for (const session of sessions) {
-    const project = session.projectName || getProjectName(session.cwd)
+    const project = reportProjectKey(session)
     const group = projectGroups.get(project)
     if (group) group.push(session)
     else projectGroups.set(project, [session])
@@ -169,30 +180,49 @@ export function renderWorkRecord(sessions: CodexReportSession[], reportDate: num
   const times = sessions
     .flatMap(session => [session.startedAt, session.endedAt])
     .filter(Boolean)
-    .sort()
+    .sort((a, b) => Date.parse(a) - Date.parse(b))
 
   const providerSummaryStr = [...providerStats.entries()]
     .map(([p, count]) => `${p} (${count})`)
     .join(' · ')
 
-  const header = [
+  const crossesMonth = sessions.some(session =>
+    formatReportDate(Date.parse(session.startedAt)).slice(0, 7) !== formatReportDate(Date.parse(session.endedAt)).slice(0, 7))
+  const span = times.length
+    ? `${formatSessionTime(times[0], showDates)}–${formatSessionTime(times.at(-1) ?? times[0], showDates)}`
+    : ''
+  const header = (english ? [
+    `# AI-assisted development work record | ${dateLabel}`,
+    '## Summary',
+    crossesMonth ? '- Cross-month sessions count once in their local start month within this range.' : '',
+    `- Sessions: ${sessions.length}`,
+    `- Projects: ${projectGroups.size}`,
+    providerSummaryStr ? `- Tools: ${providerSummaryStr}` : '',
+    span ? `- Time range: ${span}` : '',
+  ] : [
     `# AI 辅助编程工作记录｜${dateLabel}`,
-    '',
     '## 汇总概况',
+    crossesMonth ? '- 跨月会话按查询范围内的本地开始月归属，仅计一次。' : '',
     `- 纳入会话总数：${sessions.length} 个`,
     `- 涉及项目：${projectGroups.size} 个`,
     providerSummaryStr ? `- 工具来源分布：${providerSummaryStr}` : '',
-    times.length
-      ? `- 记录时间跨度：${formatSessionTime(times[0], showDates)}–${formatSessionTime(times.at(-1) ?? times[0], showDates)}`
-      : '',
-  ].filter(Boolean)
+    span ? `- 记录时间跨度：${span}` : '',
+  ]).filter(Boolean)
 
-  for (const [project, groupedSessions] of projectGroups) {
-    header.push('', `## 📁 项目：${project}`)
+  const names = new Map<string, number>()
+  for (const [first] of projectGroups.values()) {
+    const name = displayProject(first!)
+    names.set(name, (names.get(name) ?? 0) + 1)
+  }
+  for (const groupedSessions of projectGroups.values()) {
+    const first = groupedSessions[0]!
+    const name = displayProject(first)
+    const project = names.get(name) === 1 ? name : name + ' (' + (first.cwd || (english ? 'No path' : '无路径')) + ')'
+    header.push('', `## 📁 ${english ? 'Project: ' : '项目：'}${project}`)
     for (const session of groupedSessions) {
-      header.push('', `### [${getProviderLabel(session.provider)}] ${formatSessionTime(session.startedAt, showDates)}–${formatSessionTime(session.endedAt, showDates)}｜${sessionLabel(session)}`)
-      for (const message of session.userMessages) header.push(`- 任务意图：${message}`)
-      for (const message of session.assistantMessages) header.push(`- 完成结论：${message}`)
+      header.push('', `### [${getProviderLabel(session.provider)}] ${formatSessionTime(session.startedAt, showDates)}–${formatSessionTime(session.endedAt, showDates)}${english ? ' | ' : '｜'}${sessionLabel(session, english)}`)
+      for (const message of session.userMessages) header.push(`- ${english ? 'Request: ' : '任务意图：'}${message}`)
+      for (const message of session.assistantMessages) header.push(`- ${english ? 'Outcome: ' : '完成结论：'}${message}`)
     }
   }
 

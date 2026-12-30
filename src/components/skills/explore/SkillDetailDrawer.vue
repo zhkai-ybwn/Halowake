@@ -207,11 +207,12 @@
                 >{{ guide.kind }}</button>
               </div>
               <p class="instruction-text">{{ t('skills.review.detail.guideSource', { path: sourceGuide.path }) }}{{ sourceGuide.kind === 'README' && !sourceGuides.some(guide => guide.kind === 'SKILL.md') ? t('skills.review.detail.repositoryReadme') : '' }}</p>
-              <div class="source-guide-preview" @click="handleGuideLinkClick" v-html="renderedGuide.html" />
+              <RemoteImageControls :images="renderedGuide.remoteImages" :target="guideArticle" />
+              <div ref="guideArticle" class="source-guide-preview" @click="handleGuideLinkClick" v-html="renderedGuide.html" />
               <p v-if="renderedGuide.truncated" class="instruction-text">{{ t('skills.review.detail.guideTruncated') }}</p>
             </template>
             <p v-else class="instruction-text">{{ sourceGuideError || t('skills.review.detail.noGuide') }}</p>
-            <button v-if="!skill.usageGuide && !sourceGuideLoading && sourceGuideError" type="button" class="source-retry" @click="loadGuides(skill)">{{ t('skills.review.detail.retryGuide') }}</button>
+            <button v-if="!skill.usageGuide && !sourceGuideLoading && !sourceGuide" type="button" class="source-retry" @click="loadGuides(skill)">{{ t(sourceGuideError ? 'skills.review.detail.retryGuide' : 'settings.network.loadGuide') }}</button>
             <p v-if="!skill.usageGuide && !sourceGuide && !sourceGuideLoading && !isUsageUnknown" class="instruction-text">{{ t('skills.review.detail.indexHint', { hint: skill.howToUse }) }}</p>
           </div>
         </div>
@@ -328,6 +329,7 @@ import { useSkillsStore } from '@/stores/skills'
 import { openExternalUrl } from '@/services/app-service'
 import { loadSkillSourceGuides, type SkillSourceGuide } from '@/services/skills/skill-source-guide'
 import { renderSkillMarkdownPreview } from '@/services/skills/skill-markdown-preview'
+import RemoteImageControls from '@/components/RemoteImageControls.vue'
 import SkillStageBadge from '../common/SkillStageBadge.vue'
 import SkillScoreBadge from '../common/SkillScoreBadge.vue'
 
@@ -357,9 +359,10 @@ const selectedGuideKind = ref<SkillSourceGuide['kind']>('SKILL.md')
 const sourceGuide = computed(() => sourceGuides.value.find(guide => guide.kind === selectedGuideKind.value) || sourceGuides.value[0] || null)
 const sourceGuideLoading = ref(false)
 const sourceGuideError = ref('')
+const guideArticle = ref<HTMLElement | null>(null)
 const renderedGuide = computed(() => sourceGuide.value
   ? renderSkillMarkdownPreview(sourceGuide.value)
-  : { html: '', truncated: false })
+  : { html: '', remoteImages: [], truncated: false })
 let guideRequest = 0
 
 async function loadGuides(current: typeof skill.value) {
@@ -383,7 +386,12 @@ async function loadGuides(current: typeof skill.value) {
   }
 }
 
-watch(skill, current => { void loadGuides(current) })
+watch(skill, () => {
+  ++guideRequest
+  sourceGuideLoading.value = false
+  sourceGuides.value = []
+  sourceGuideError.value = ''
+})
 
 const installedTargets = computed(() => {
   if (!skill.value) {

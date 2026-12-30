@@ -9,6 +9,7 @@ import {
   continueGitRebase,
   fetchGitChanges,
   type GitCommandResult,
+  type GitCommitResult,
   type GitRepositoryState,
   markGitFilesResolved,
   pullGitChanges,
@@ -129,13 +130,14 @@ export function useGitRemote(
     if (repoPath) await startGitProgressListener(repoPath).catch(error => console.error(error))
   }
 
-  function finishGitCommand(result: GitCommandResult, nextActionLabel = '', phase?: string, resultDetail = '') {
+  function finishGitCommand(result: GitCommandResult | GitCommitResult, nextActionLabel = '', phase?: string, resultDetail = '') {
     stopGitProgressListener()
+    const noCommit = 'committed' in result && !result.committed
     gitCommandDialog.value = {
       ...gitCommandDialog.value,
-      phase: phase ?? t('gitAssistant.gitCommand.completed'),
+      phase: phase ?? t(noCommit ? 'gitAssistant.gitCommand.indexSynchronized' : 'gitAssistant.gitCommand.completed'),
       running: false,
-      success: true,
+      success: noCommit ? null : true,
       finishedAt: Date.now(),
       progressPercent: 100,
       progressPhase: '',
@@ -148,14 +150,15 @@ export function useGitRemote(
       message: result.message,
       suggestion: result.suggestion ?? '',
       resultDetail,
+      nextAction: noCommit ? '' : gitCommandDialog.value.nextAction,
       nextActionLabel,
     }
   }
 
-  function failGitCommand(err: unknown, resultDetail = '') {
+  function failGitCommand(err: unknown, resultDetail = '', inferRemoteAction = true) {
     stopGitProgressListener()
     const message = err instanceof Error ? err.message : String(err)
-    const lowerMessage = message.toLowerCase()
+    const lowerMessage = inferRemoteAction ? message.toLowerCase() : ''
     const nextAction: '' | 'push' | 'pull' =
       lowerMessage.includes('non-fast-forward') || lowerMessage.includes('fetch first')
         ? 'pull'

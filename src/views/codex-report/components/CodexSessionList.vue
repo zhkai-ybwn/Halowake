@@ -66,7 +66,7 @@
         :description="t('codexReport.emptyFilter')"
       >
         <template
-          v-if="selectedProjects !== null && selectedProjects.length < allProjectCount"
+          v-if="selectedProjects !== null && (allProjectCount === null || selectedProjects.length < allProjectCount)"
           #actions
         >
           <WorkbenchButton variant="secondary" @click="emit('reset-projects')">
@@ -103,7 +103,7 @@
                   <Icon :icon="getProviderIcon(session.provider)" />
                   {{ getProviderLabel(session.provider) }}
                 </span>
-                <span class="project-badge">{{ session.projectName || getProjectName(session.cwd) }}</span>
+                <span class="project-badge" :title="session.cwd || t('codexReport.missingPath')">{{ session.projectName || getProjectName(session.cwd) }}</span>
               </div>
               <span class="session-time">{{ formatSessionTime(session.startedAt) }}</span>
             </div>
@@ -157,7 +157,7 @@ const props = defineProps<{
   includedIds: string[]
   sessionView: 'all' | 'included' | 'excluded'
   selectedProjects: string[] | null
-  allProjectCount: number
+  allProjectCount: number | null
 }>()
 
 const emit = defineEmits<{

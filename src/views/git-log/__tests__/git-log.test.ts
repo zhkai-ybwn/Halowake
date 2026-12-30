@@ -4,11 +4,9 @@ import { expect, it, vi } from 'vitest'
 import { i18n } from '@/i18n'
 import { openGitDiffWindow } from '@/services/git/git-diff-window'
 import type { GitCommitDetail, GitLogEntry } from '@/services/git/git-service'
-import { setTauriInvokeHandler } from '@/test/setup'
+import { MockChannel, setTauriInvokeHandler } from '@/test/setup'
 import GitLogView from '../GitLogView.vue'
 
-const { listenMock } = vi.hoisted(() => ({ listenMock: vi.fn() }))
-vi.mock('@tauri-apps/api/event', () => ({ emit: vi.fn(), listen: listenMock }))
 vi.mock('@/services/git/git-diff-window', () => ({ openGitDiffWindow: vi.fn() }))
 
 function deferred<T>() {
@@ -37,8 +35,11 @@ it('shows the log before its first detail and opens the diff for the displayed c
   const firstDetail = deferred<GitCommitDetail>()
   const secondDetail = deferred<GitCommitDetail>()
   const repoPath = '/project/test'
-  listenMock.mockResolvedValue(vi.fn())
   setTauriInvokeHandler((command, args) => {
+    if (command === 'read_window_request') {
+      expect(args?.channel).toBeInstanceOf(MockChannel)
+      return (args?.channel as MockChannel).send({ kind: 'log', repoPath, filePath: '', branch: 'main' })
+    }
     if (command === 'load_git_log') return [first, second]
     if (command === 'load_git_commit_detail') {
       const payload = args?.payload as { hash: string }
@@ -49,8 +50,6 @@ it('shows the log before its first detail and opens the diff for the displayed c
 
   const wrapper = shallowMount(GitLogView, { global: { plugins: [createPinia(), i18n] } })
   try {
-    const initialize = listenMock.mock.calls.find(([event]) => event === 'git-log-init')?.[1]
-    initialize({ payload: { repoPath, filePath: '', branch: 'main' } })
     await flushPromises()
     expect(wrapper.findAll('.git-log-row')).toHaveLength(2)
     expect(wrapper.find('.git-log-file-row').exists()).toBe(false)

@@ -1,3 +1,4 @@
+import { deferRemoteImages } from '../markdown/remote-images'
 import DOMPurify from 'dompurify'
 import { Marked } from 'marked'
 import type { SkillSourceGuide } from './skill-source-guide'
@@ -13,6 +14,7 @@ const IMAGE_HOSTS = new Set([
 
 export interface SkillMarkdownPreview {
   html: string
+  remoteImages: string[]
   truncated: boolean
 }
 
@@ -63,5 +65,6 @@ export function renderSkillMarkdownPreview(guide: SkillSourceGuide): SkillMarkdo
     }
   }
 
-  return { html: fragment.innerHTML, truncated }
+  const remoteImages = deferRemoteImages(fragment.content)
+  return { html: fragment.innerHTML, remoteImages, truncated }
 }

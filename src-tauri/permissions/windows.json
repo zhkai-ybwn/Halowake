@@ -1,0 +1,149 @@
+{
+  "permission": [
+    {
+      "identifier": "main-commands",
+      "commands": {
+        "allow": [
+          "set_tray_locale",
+          "open_read_window",
+          "load_git_snapshot",
+          "load_git_file_stats",
+          "load_git_file_diff",
+          "load_git_file_head_diff",
+          "commit_git_changes",
+          "fetch_git_changes",
+          "sync_git_status",
+          "push_git_changes",
+          "pull_git_changes",
+          "rebase_git_changes",
+          "configure_git_origin",
+          "repair_git_upstream",
+          "open_git_file_external",
+          "mark_git_files_resolved",
+          "revert_git_file",
+          "stage_git_files",
+          "unstage_git_files",
+          "load_git_branches",
+          "create_git_branch",
+          "switch_git_branch",
+          "checkout_git_remote_branch",
+          "merge_git_branch",
+          "delete_git_branch",
+          "set_git_branch_upstream",
+          "init_git_repository",
+          "clone_git_repository",
+          "abort_git_merge",
+          "continue_git_merge",
+          "continue_git_rebase",
+          "abort_git_rebase",
+          "load_git_log",
+          "load_git_commit_detail",
+          "load_git_commit_file_diff",
+          "ensure_git_project_profile",
+          "load_git_project_profile",
+          "save_git_project_profile",
+          "build_git_commit_prompt",
+          "generate_git_ai_analysis",
+          "generate_git_ai_analysis_from_prompt",
+          "cancel_git_ai_analysis",
+          "test_ai_model_connection",
+          "load_git_commit_history",
+          "save_git_commit_history",
+          "clear_git_commit_history",
+          "load_ai_settings",
+          "save_ai_settings",
+          "verify_legacy_ai_settings",
+          "set_model_secret",
+          "load_codex_projects",
+          "load_codex_report_sessions",
+          "detect_installed_ai_tools",
+          "load_codex_report_templates",
+          "save_codex_report_template",
+          "delete_codex_report_template",
+          "reset_builtin_codex_report_templates",
+          "load_project_manifest",
+          "load_project_config",
+          "validate_project_config",
+          "save_project_config_command",
+          "discover_project_commands",
+          "load_devdock_projects",
+          "save_devdock_project",
+          "remove_devdock_project",
+          "load_devdock_run_history",
+          "clear_devdock_run_history",
+          "start_project_command",
+          "start_project_process",
+          "list_project_processes",
+          "download_project_update",
+          "discard_project_update",
+          "install_project_update",
+          "stop_project_process",
+          "stop_all_project_processes",
+          "cancel_project_process_exit",
+          "restart_project_process",
+          "load_project_process_logs",
+          "open_project_url",
+          "check_pid_alive",
+          "find_processes_by_port",
+          "kill_process_by_pid",
+          "load_storage_settings",
+          "save_storage_settings",
+          "get_storage_overview",
+          "preview_storage_cleanup",
+          "run_storage_cleanup",
+          "scan_agent_storage",
+          "clear_agent_cache",
+          "read_markdown_file",
+          "get_markdown_file_metadata",
+          "get_initial_markdown_file",
+          "open_markdown_in_editor",
+          "scan_agent_skills",
+          "check_agent_skills_updates",
+          "update_agent_skill",
+          "open_skill_folder",
+          "resolve_skill_revision",
+          "install_agent_skill",
+          "list_skill_install_history",
+          "uninstall_agent_skill",
+          "load_skill_registry",
+          "save_skill_registry",
+          "search_skill_registry",
+          "rebuild_skill_registry_fts",
+          "log_frontend_error"
+        ]
+      }
+    },
+    {
+      "identifier": "log-reads",
+      "commands": {
+        "allow": [
+          "read_window_request",
+          "load_git_log",
+          "load_git_commit_detail",
+          "open_read_window"
+        ]
+      }
+    },
+    {
+      "identifier": "diff-reads",
+      "commands": {
+        "allow": [
+          "read_window_request",
+          "load_git_file_diff",
+          "load_git_file_head_diff",
+          "load_git_commit_file_diff"
+        ]
+      }
+    },
+    {
+      "identifier": "preview-reads",
+      "commands": {
+        "allow": [
+          "read_window_request",
+          "read_markdown_file",
+          "get_markdown_file_metadata"
+        ]
+      }
+    }
+  ]
+}

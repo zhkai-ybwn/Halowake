@@ -1,4 +1,4 @@
-use reqwest::{Client, Url};
+use reqwest::Url;
 use serde::Deserialize;
 use serde_json::json;
 
@@ -34,10 +34,8 @@ pub async fn call_openai_compatible_generate(
     config: &AiModelConfig,
     prompt: &str,
 ) -> Result<GitAiAnalysis, String> {
-    let client = Client::builder()
-        .timeout(std::time::Duration::from_secs(180))
-        .build()
-        .map_err(|e| format!("HTTP client error: {}", e))?;
+    let endpoint = super::model_endpoint(&config.base_url, "chat/completions")?;
+    let client = super::model_client(180)?;
 
     let base_url = config.base_url.trim().trim_end_matches('/');
     let mut body = json!({
@@ -60,7 +58,7 @@ pub async fn call_openai_compatible_generate(
     }
 
     let mut request = client
-        .post(format!("{base_url}/chat/completions"))
+        .post(endpoint)
         .header("Content-Type", "application/json")
         .json(&body);
 
@@ -71,24 +69,23 @@ pub async fn call_openai_compatible_generate(
     let resp = request
         .send()
         .await
-        .map_err(|e| format!("OpenAI compatible request failed: {}", e))?;
+        .map_err(|e| super::model_request_error("OpenAI compatible", &e))?;
 
     let status = resp.status();
 
     if !status.is_success() {
-        let text = resp.text().await.unwrap_or_default();
-        return Err(format!("OpenAI compatible API error {}: {}", status, text));
+        return Err(format!("OpenAI compatible HTTP {}. Check service settings and retry.", status.as_u16()));
     }
 
     let value: ChatResponse = resp
         .json()
         .await
-        .map_err(|e| format!("Parse response failed: {}", e))?;
+        .map_err(|_| "MODEL_RESPONSE_INVALID: Check the response format and retry.".to_string())?;
 
     let raw = value
         .choices
         .get(0)
-        .ok_or("Missing choices")?
+        .ok_or("MODEL_CHOICES_MISSING: Check the model configuration and retry.")?
         .message
         .content
         .clone();
@@ -96,7 +93,7 @@ pub async fn call_openai_compatible_generate(
     let cleaned = clean_json(&raw);
 
     let parsed: GitAiAnalysis = serde_json::from_str(&cleaned)
-        .map_err(|e| format!("JSON parse failed: {}\nraw: {}", e, cleaned))?;
+        .map_err(|_| "MODEL_JSON_INVALID: Retry with a model that supports structured output.".to_string())?;
 
     Ok(parsed)
 }

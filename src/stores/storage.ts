@@ -7,6 +7,7 @@ import {
 } from '@/services/storage-service'
 import type {
   CompleteStorageCleanupResult,
+  PreparedCleanup,
   StorageOverview,
   StorageSettings,
 } from '@/types/storage'
@@ -79,11 +80,12 @@ export const useStorageStore = defineStore('storage', {
       }
     },
 
-    async runCleanup(force = true): Promise<CompleteStorageCleanupResult> {
+    async runCleanup(force: boolean, preview?: PreparedCleanup): Promise<CompleteStorageCleanupResult> {
       this.cleaning = true
       this.error = ''
       try {
-        const result = await runStorageCleanup(this.settings.retentionDays, force)
+        const result = await runStorageCleanup(force, preview)
+        if (result.failures.length) this.error = result.failures.join(', ')
         if (result.performed && result.completedAt) {
           this.settings.lastCleanupAt = result.completedAt
         }

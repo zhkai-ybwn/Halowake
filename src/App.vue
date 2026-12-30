@@ -12,7 +12,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
+import { allowBackgroundRequest } from '@/services/background-network'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { setTrayLocale } from '@/services/app-service'
 import { useRouter } from 'vue-router'
 import { darkTheme, type GlobalThemeOverrides, NConfigProvider } from 'naive-ui'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -25,11 +27,19 @@ const router = useRouter()
 const preferencesStore = usePreferencesStore()
 let updateTimer: ReturnType<typeof setTimeout> | undefined
 
+if (props.mainWindow) {
+  watch(() => preferencesStore.locale, locale => {
+    void setTrayLocale(locale).catch(() => console.warn('Tray language unavailable'))
+  }, { immediate: true })
+}
+
 onMounted(async () => {
   if (!props.mainWindow) return
   const updaterStore = useUpdaterStore()
   updateTimer = setTimeout(() => {
-    void updaterStore.checkForUpdates({ silent: true, openModalIfAvailable: true })
+    if (allowBackgroundRequest('updates')) {
+      void updaterStore.checkForUpdates({ silent: true, openModalIfAvailable: true, background: true })
+    }
   }, 3000)
 
   try {

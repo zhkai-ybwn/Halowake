@@ -155,6 +155,7 @@
 </template>
 
 <script setup lang="ts">
+import { copyableDiagnostics, diagnosticText } from '@/services/app-error-service'
 import { AnsiUp } from 'ansi_up'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import WorkbenchModalPanel from '@/components/workbench/WorkbenchModalPanel.vue'
@@ -197,9 +198,10 @@ function formatPorts(ports: number[]): string {
 const description = computed(() => {
   if (!props.logs) return ''
   const ports = props.logs.process.ports
+  const preview = diagnosticText(props.logs.process.commandPreview || props.logs.process.command)
   return ports.length
-    ? `${props.logs.process.commandPreview || props.logs.process.command} · ${t('devdock.processes.ports', { ports: formatPorts(ports) })}`
-    : props.logs.process.commandPreview || props.logs.process.command
+    ? `${preview} · ${t('devdock.processes.ports', { ports: formatPorts(ports) })}`
+    : preview
 })
 
 const processState = computed(() => {
@@ -236,7 +238,7 @@ const classifiedLines = computed(() => {
       result.push({
         timestamp: line.timestamp,
         stream: line.stream,
-        text: chunk,
+        text: diagnosticText(chunk),
         level: classifyLogLevel(line.stream, chunk),
       })
     }
@@ -374,9 +376,7 @@ function toggleAutoScroll() {
 
 async function copyAllLogs() {
   if (!visibleLines.value.length) return
-  const plainText = visibleLines.value
-    .map(line => `[${line.level.toUpperCase()}] [${line.stream}] ${line.text.replace(/\u001B\[[0-?]*[ -/]*[@-~]/g, '')}`)
-    .join('\n')
+  const plainText = copyableDiagnostics(visibleLines.value)
   try {
     await navigator.clipboard.writeText(plainText)
     copied.value = true

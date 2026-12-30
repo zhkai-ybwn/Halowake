@@ -6,13 +6,38 @@ import {
   validateAndSanitizeRemoteRegistry,
 } from '@/services/skills/skill-catalog-service'
 import { useSkillExploreStore } from '@/stores/skill-explore'
-import { setFetchHandler, setTauriInvokeHandler } from '@/test/setup'
+import { flushPromises } from '@vue/test-utils'
+import { SKILLS_REGISTRY_URLS } from '@/config/skills-registry'
+import { fetchMock, setFetchHandler, setTauriInvokeHandler } from '@/test/setup'
 
 describe('skill-catalog-service & useSkillExploreStore registry sync consistency (T05)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     localStorage.clear()
     vi.clearAllMocks()
+  })
+
+  it.each(['first-run', 'upgrade', 'denied', 'allowed', 'withdrawn', 'offline'])('only refreshes the catalog with current background consent (%s)', async mode => {
+    const key = 'lumina.network.v1.registry'
+    if (mode === 'upgrade') localStorage.setItem('lumina.skills.lastSyncTime', '1')
+    if (mode === 'denied') localStorage.setItem(key, 'true')
+    if (['allowed', 'withdrawn', 'offline'].includes(mode)) localStorage.setItem(key, JSON.stringify(SKILLS_REGISTRY_URLS))
+    if (mode === 'offline') vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    try {
+      setFetchHandler(async () => {
+        if (mode === 'withdrawn') localStorage.removeItem(key)
+        throw new Error('proxy unavailable')
+      })
+      useSkillExploreStore()
+      await flushPromises()
+      const urls = mode === 'allowed' ? [...SKILLS_REGISTRY_URLS] : mode === 'withdrawn' ? [SKILLS_REGISTRY_URLS[0]] : []
+      expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(urls)
+      for (const [, init] of fetchMock.mock.calls) {
+        expect(init?.credentials).toBe('omit')
+        expect(init?.referrerPolicy).toBe('no-referrer')
+        expect(init?.redirect).toBe('error')
+      }
+    } finally { vi.restoreAllMocks() }
   })
 
   it('validates and sanitizes remote registry entries, rejecting traversal subPath and invalid gitUrl (F13)', () => {
@@ -413,5 +438,59 @@ describe('skill-catalog-service & useSkillExploreStore registry sync consistency
       howToAct: '根据设计编写代码',
       promptExample: '请帮我实现这个功能',
     })
+  })
+})
+
+describe('immutable skill approval', () => {
+  it('uses the same revision for source previews on both hosts, and asks again for a changed revision', async () => {
+    const { installAgentSkill } = await import('../skills-service')
+    const { loadSkillSourceGuides } = await import('../skill-source-guide')
+    const { setFetchHandler, setTauriInvokeHandler } = await import('@/test/setup')
+    const rev = 'a'.repeat(40)
+    let head = rev
+    const urls: string[] = []
+    let installed: unknown
+    setTauriInvokeHandler((cmd, args) => {
+      if (cmd === 'resolve_skill_revision') return head
+      if (cmd === 'install_agent_skill') installed = args?.args
+    })
+    setFetchHandler(async input => {
+      urls.push(String(input))
+      if (String(input).startsWith('https://raw.')) throw Error('unavailable')
+      return new Response('review fixture')
+    })
+    const args = {
+      skillId: 'one', gitUrl: 'https://github.com/acme/review', subPath: 'skills/one',
+      targetMode: 'specific_agent' as const, targetAgents: ['codex'], addToGitignore: false,
+    }
+    const guides = await loadSkillSourceGuides(args as unknown as import('@/types/skills').CatalogSkill)
+    expect(guides[0].url).toContain('/blob/' + rev + '/skills/one/')
+    expect(urls.every(url => url.includes(rev))).toBe(true)
+    head = 'b'.repeat(40)
+    const deny = vi.fn(async () => false)
+    await expect(installAgentSkill(args, vi.fn(), deny)).rejects.toThrow()
+    expect(deny).toHaveBeenCalledWith(expect.objectContaining({ revision: head, text: 'review fixture' }))
+    expect(installed).toBeUndefined()
+    await installAgentSkill(args, vi.fn(), async review => {
+      expect(review.gitUrl).toBe(args.gitUrl)
+      expect(review.subPath).toBe('skills/one')
+      expect(review.revision).toBe(head)
+      args.targetAgents.push('cursor')
+      head = 'c'.repeat(40)
+      return true
+    })
+    expect(installed).toMatchObject({ expectedCommit: 'b'.repeat(40), targetAgents: ['codex'], subPath: 'skills/one' })
+  })
+
+  it('rejects absent or abbreviated remote commits before fetching or installing', async () => {
+    const { installAgentSkill } = await import('../skills-service')
+    const { setTauriInvokeHandler, fetchMock, invokeMock } = await import('@/test/setup')
+    setTauriInvokeHandler(() => '1234567')
+    await expect(installAgentSkill({
+      skillId: 'one', gitUrl: 'https://github.com/acme/review', targetMode: 'global',
+      targetAgents: [], addToGitignore: false,
+    }, vi.fn(), async () => true)).rejects.toThrow()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(invokeMock.mock.calls.some(([cmd]) => cmd === 'install_agent_skill')).toBe(false)
   })
 })

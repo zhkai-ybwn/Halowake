@@ -12,8 +12,60 @@ use super::process::{
 };
 use super::sync::load_repository_state;
 
+pub(super) fn tracked_status(repo_path: &str) -> Result<Vec<ParsedGitFile>, String> {
+    let raw = run_git_raw(repo_path, &["--no-optional-locks", "status", "--porcelain=v1", "-z", "--untracked-files=no"])?;
+    Ok(parse_git_status_z(&raw))
+}
+
+fn staged_file_diff(repo_path: &str, file_path: &str, unified: &str) -> Result<String, String> {
+    let args = ["--literal-pathspecs", "diff", "--cached", unified, "--no-color", "--no-ext-diff", "--no-textconv", "--", file_path];
+    let patch = run_git_raw(repo_path, &args)?;
+    // A path-limited rename looks like an addition until Git sees both paths.
+    if patch.lines().take(3).any(|line| line.starts_with("new file mode")) {
+        if let Some(source) = tracked_status(repo_path)?.into_iter()
+            .find(|file| file.path == file_path && file.change_type == "renamed")
+            .and_then(|file| file.original_path)
+        {
+            let mut both = args.to_vec();
+            both.push(&source);
+            return run_git_raw(repo_path, &both);
+        }
+    }
+    Ok(patch)
+}
+
 pub fn load_git_status(repo_path: &str) -> Result<Vec<ParsedGitFile>, String> {
     load_status_with_unchanged_paths(repo_path, "--untracked-files=all").map(|(status, _)| status)
+}
+
+// Porcelain -z paths are literal and relative to the repository root, even when
+// the user opened a subdirectory. Never pass a truncated or lossy selection.
+// For a broad change set, one unrestricted diff is cheaper than argv batches.
+fn worktree_diff(repo_path: &str, flags: &[&str], paths: Option<&[&str]>) -> Result<String, String> {
+    // An inherited GIT_LITERAL_PATHSPECS would make Git treat the :(top,literal)
+    // prefix as part of the filename. Enable pathspec syntax only for this command.
+    let mut args = vec![
+        "--no-optional-locks", "--no-literal-pathspecs", "diff", "--no-relative",
+        "-z", "--no-ext-diff", "--no-textconv",
+    ];
+    args.extend_from_slice(flags);
+    args.push("--");
+    let mut specs = Vec::new();
+    if let Some(paths) = paths {
+        if paths.is_empty() {
+            return Ok(String::new());
+        }
+        let mut units = 0;
+        for path in paths {
+            units += 2 * path.encode_utf16().count() + 20;
+            if paths.len() > 256 || units > 24_000 || path.is_empty() || path.contains('\u{fffd}') {
+                return run_git_raw(repo_path, &args);
+            }
+            specs.push(format!(":(top,literal){path}"));
+        }
+        args.extend(specs.iter().map(String::as_str));
+    }
+    run_git_raw(repo_path, &args)
 }
 
 fn load_status_with_unchanged_paths(repo_path: &str, untracked: &str) -> Result<(Vec<ParsedGitFile>, Vec<String>), String> {
@@ -22,21 +74,22 @@ fn load_status_with_unchanged_paths(repo_path: &str, untracked: &str) -> Result<
         &["--no-optional-locks", "status", "--porcelain=v1", "-z", untracked],
     )?;
     let mut status = parse_git_status_z(&output);
-    let unstaged_only_modified = |file: &ParsedGitFile| file.x == " " && file.y == "M";
-    if !status.iter().any(unstaged_only_modified) {
-        return Ok((status, vec![]));
+    // A staged deletion plus an untracked replacement produces two entries
+    // for one path. Until deletion is committed or unstaged, preview only the
+    // staged operation, never the local replacement's content.
+    let removals: HashSet<_> = status.iter().filter(|file| file.x == "D")
+        .map(|file| file.path.clone()).collect();
+    if !removals.is_empty() {
+        status.retain(|file| file.change_type != "untracked" || !removals.contains(&file.path));
     }
+    let unstaged_only_modified = |file: &ParsedGitFile| file.x == " " && file.y == "M";
+    let candidates: Vec<_> = status.iter().filter(|file| unstaged_only_modified(file))
+        .map(|file| file.path.as_str()).collect();
 
-    // Status can report a stat/EOL mismatch even when Git's clean conversion
-    // produces the indexed content. Use names, not numstat: binary files and
-    // mode-only changes have no added/removed lines but must remain visible.
-    let changed = run_git_raw(
-        repo_path,
-        &[
-            "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff",
-            "--no-textconv", "--ignore-submodules=none", "--",
-        ],
-    )?;
+    // Git's clean conversion can eliminate an EOL-only change. Name-only also
+    // keeps binary and executable-bit changes that have no line counts.
+    let changed = worktree_diff(repo_path,
+        &["--name-only", "--no-renames", "--ignore-submodules=none"], Some(&candidates))?;
     let changed: HashSet<&str> = changed.split_terminator('\0').collect();
     let mut unchanged_paths = Vec::new();
     status.retain(|file| {
@@ -49,7 +102,7 @@ fn load_status_with_unchanged_paths(repo_path: &str, untracked: &str) -> Result<
     Ok((status, unchanged_paths))
 }
 
-struct IndexRefreshLock(PathBuf);
+pub(super) struct IndexRefreshLock(pub(super) PathBuf);
 
 impl IndexRefreshLock {
     fn path_for(index: &std::path::Path) -> PathBuf {
@@ -136,6 +189,7 @@ pub fn load_git_snapshot_with_details(
     include_stats: bool,
     include_details: bool,
 ) -> Result<GitSnapshot, String> {
+    super::selection::recover_if_needed(repo_path)?;
     let (repo_root, branch, repository_state, status, staged_files, file_stats, branches) =
         thread::scope(|scope| {
             let repo_root =
@@ -155,7 +209,10 @@ pub fn load_git_snapshot_with_details(
                 .join()
                 .map_err(|_| "读取文件状态任务异常".to_string())??;
             let file_stats = if include_stats && !status.iter().any(|file| file.change_type == "updated-but-unmerged") {
-                load_file_stats(repo_path)?
+                let paths = status.iter().filter(|file| file.unstaged && file.change_type != "untracked")
+                    .flat_map(|file| std::iter::once(file.path.as_str()).chain(file.original_path.as_deref()))
+                    .collect::<Vec<_>>();
+                load_file_stats_for_paths(repo_path, Some(&paths))?
             } else {
                 vec![]
             };
@@ -186,7 +243,7 @@ pub fn load_git_snapshot_with_details(
 
     Ok(GitSnapshot {
         repo_path: repo_path.to_string(),
-        repo_root,
+        repo_root: crate::project_path::identity(&repo_root),
         branch,
         repository_state,
         status,
@@ -209,13 +266,11 @@ pub fn load_file_diff(
     } else {
         "--unified=3"
     };
-    let args = if staged {
-        vec!["--literal-pathspecs", "diff", "--cached", unified, "--no-color", "--no-ext-diff", "--no-textconv", "--", file_path]
+    let diff = if staged {
+        staged_file_diff(repo_path, file_path, unified)?
     } else {
-        vec!["--literal-pathspecs", "diff", unified, "--no-color", "--no-ext-diff", "--no-textconv", "--", file_path]
+        run_git_raw(repo_path, &["--literal-pathspecs", "diff", unified, "--no-color", "--no-ext-diff", "--no-textconv", "--", file_path])?
     };
-
-    let diff = run_git_raw(repo_path, &args)?;
 
     Ok(GitFileDiffResponse {
         file_path: file_path.to_string(),
@@ -331,12 +386,17 @@ fn load_patch_batch<'a>(
 }
 
 pub fn load_file_stats(repo_path: &str) -> Result<Vec<GitFileStat>, String> {
+    load_file_stats_for_paths(repo_path, None)
+}
+
+pub(crate) fn load_file_stats_for_paths(repo_path: &str, worktree_paths: Option<&[&str]>) -> Result<Vec<GitFileStat>, String> {
     if run_git(repo_path, &["rev-parse", "--verify", "HEAD"]).is_err() {
         return Ok(vec![]);
     }
 
-    let unstaged_raw = run_git_raw(repo_path, &["diff", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--"])?;
-    let staged_raw = run_git_raw(repo_path, &["diff", "--cached", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--"])?;
+    let unstaged_raw = worktree_diff(repo_path, &["--numstat"], worktree_paths)?;
+    // Keep the complete, index-only comparison so rename/copy pairs stay intact.
+    let staged_raw = run_git_raw(repo_path, &["diff", "--cached", "--no-relative", "--numstat", "-z", "--no-ext-diff", "--no-textconv", "--"])?;
 
     let mut stats = parse_numstat(&unstaged_raw);
     stats.extend(parse_numstat(&staged_raw));
@@ -401,10 +461,7 @@ fn load_selected_file_diff_with_context(
         repo_path,
         &["--literal-pathspecs", "diff", unified, "--no-color", "--no-ext-diff", "--no-textconv", "--", file_path],
     )?;
-    let staged = run_git_raw(
-        repo_path,
-        &["--literal-pathspecs", "diff", "--cached", unified, "--no-color", "--no-ext-diff", "--no-textconv", "--", file_path],
-    )?;
+    let staged = staged_file_diff(repo_path, file_path, unified)?;
     let mut result = String::new();
 
     if !staged.trim().is_empty() {

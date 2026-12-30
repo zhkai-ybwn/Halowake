@@ -7,6 +7,13 @@ use std::{
 
 mod opencode;
 mod history_cache;
+mod sessions;
+
+pub use sessions::normalize_project_path;
+use sessions::{
+    canonical_timestamp, finalize_draft, get_project_name, is_in_range, merge_sessions,
+    report_project_key, update_bounds,
+};
 
 #[derive(Debug, Serialize)]
 pub struct ReportLoad<T> {
@@ -131,35 +138,6 @@ fn history_reader(path: &Path) -> Option<Box<dyn BufRead>> {
     }
 }
 
-fn canonical_timestamp(timestamp: &str) -> Option<String> {
-    DateTime::parse_from_rfc3339(timestamp).ok()
-        .map(|ts| ts.with_timezone(&Utc).to_rfc3339_opts(SecondsFormat::Millis, true))
-}
-
-fn merge_sessions(sessions: Vec<CodexReportSession>) -> Vec<CodexReportSession> {
-    let mut merged: HashMap<(String, String), CodexReportSession> = HashMap::new();
-    for session in sessions {
-        let key = (session.provider.clone(), session.id.clone());
-        if let Some(existing) = merged.get_mut(&key) {
-            if session.started_at < existing.started_at { existing.started_at = session.started_at; }
-            if session.ended_at > existing.ended_at { existing.ended_at = session.ended_at; }
-            if existing.cwd.is_none() && session.cwd.is_some() {
-                existing.cwd = session.cwd;
-                existing.project_name = session.project_name;
-            }
-            existing.user_messages.extend(session.user_messages);
-            existing.assistant_messages.extend(session.assistant_messages);
-        } else { merged.insert(key, session); }
-    }
-    let mut sessions: Vec<_> = merged.into_values().collect();
-    for session in &mut sessions {
-        session.user_messages = deduplicate(std::mem::take(&mut session.user_messages));
-        session.assistant_messages = deduplicate(std::mem::take(&mut session.assistant_messages));
-    }
-    sessions.sort_by(|a,b| b.started_at.cmp(&a.started_at).then_with(|| a.provider.cmp(&b.provider)).then_with(|| a.id.cmp(&b.id)));
-    sessions
-}
-
 #[tauri::command]
 pub async fn detect_installed_ai_tools() -> Result<ReportLoad<Vec<InstalledToolInfo>>, String> {
     tokio::task::spawn_blocking(|| with_warnings(detect_installed_ai_tools_sync))
@@ -258,7 +236,7 @@ fn record_project_activity(
     if normalized.is_empty() {
         return;
     }
-    let key = normalized.to_lowercase();
+    let key = report_project_key(&normalized);
     let name = if let Some(hint) = name_hint {
         if !hint.is_empty() && hint != "Outside of Project" {
             hint.to_string()
@@ -310,7 +288,7 @@ fn load_codex_projects_sync(warnings: &mut Vec<String>) -> Result<Vec<CodexProje
             if let Some((cwd, timestamp)) = extract_codex_session_meta(&path) {
                 // Metadata ID is shared by resumed/compacted rollout files.
                 let id = history_session_id(&path).unwrap_or_else(|| path.to_string_lossy().into_owned());
-                if seen_codex.insert(id) {
+                if seen_codex.insert((id, report_project_key(&cwd))) {
                     record_project_activity(&mut project_map, &cwd, None, timestamp, "codex", 1);
                 }
             }
@@ -394,13 +372,23 @@ where
         return items.iter().filter_map(&parser).collect();
     }
 
-    let chunk_size = (items.len() + num_threads - 1) / num_threads;
+    // Adjacent history files often have very different decompression costs.
+    // Distribute individual files, then restore input order before merging.
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let next = AtomicUsize::new(0);
     std::thread::scope(|s| {
-        let handles: Vec<_> = items
-            .chunks(chunk_size)
-            .map(|chunk| {
+        let handles: Vec<_> = (0..num_threads.min(items.len()))
+            .map(|_| {
                 s.spawn(|| {
-                    chunk.iter().filter_map(&parser).collect::<Vec<_>>()
+                    let mut rows = Vec::new();
+                    loop {
+                        let index = next.fetch_add(1, Ordering::Relaxed);
+                        let Some(item) = items.get(index) else { break };
+                        if let Some(row) = parser(item) {
+                            rows.push((index, row));
+                        }
+                    }
+                    rows
                 })
             })
             .collect();
@@ -411,15 +399,31 @@ where
                 results.extend(sub);
             }
         }
-        results
+        results.sort_unstable_by_key(|(index, _)| *index);
+        results.into_iter().map(|(_, row)| row).collect()
     })
 }
 
 #[tauri::command]
-pub async fn load_codex_report_sessions(query: CodexReportQuery) -> Result<ReportLoad<Vec<CodexReportSession>>, String> {
-    tokio::task::spawn_blocking(move || with_warnings(|warnings| load_report_sessions_with_warnings(&get_home_dir()?, query, warnings)))
-        .await
-        .map_err(|e| format!("执行加载会话任务失败: {}", e))?
+pub async fn load_codex_report_sessions(
+    app: tauri::AppHandle,
+    query: CodexReportQuery,
+) -> Result<ReportLoad<Vec<CodexReportSession>>, String> {
+    use tauri::Manager;
+    let directory = app.path().app_cache_dir().ok();
+    tokio::task::spawn_blocking(move || {
+        let load = || {
+            with_warnings(|warnings| {
+                load_report_sessions_with_warnings(&get_home_dir()?, query, warnings)
+            })
+        };
+        match directory {
+            Some(dir) => history_cache::with_date_index(&dir.join("lumina"), load),
+            None => load(),
+        }
+    })
+    .await
+    .map_err(|e| format!("执行加载会话任务失败: {}", e))?
 }
 
 #[cfg(test)]
@@ -493,7 +497,7 @@ fn load_report_sessions_with_warnings(home: &Path, query: CodexReportQuery, warn
                 }
             }
             agy_candidates.sort();
-            let sessions = parse_items_parallel(agy_candidates, |(transcript_file, conv_id)| {
+            let mut sessions = parse_items_parallel(agy_candidates, |(transcript_file, conv_id)| {
                 parse_antigravity_transcript(
                     transcript_file,
                     conv_id,
@@ -503,6 +507,19 @@ fn load_report_sessions_with_warnings(home: &Path, query: CodexReportQuery, warn
                     &to_str,
                 )
             });
+            // The two encodings of the same conversation share a directory.
+            // A continuation can lack metadata; never join two explicit roots.
+            let roots: HashMap<_, _> = sessions.iter().filter_map(|row| {
+                row.cwd.as_ref().map(|cwd| (row.id.clone(), (cwd.clone(), row.project_name.clone())))
+            }).collect();
+            for row in &mut sessions {
+                if row.cwd.is_none() {
+                    if let Some((cwd, name)) = roots.get(&row.id) {
+                        row.cwd = Some(cwd.clone());
+                        row.project_name = name.clone();
+                    }
+                }
+            }
             all_sessions.extend(sessions);
         }
     }
@@ -519,10 +536,14 @@ fn collect_jsonl_files(directory: &Path, files: &mut Vec<PathBuf>) -> Result<(),
     for entry in fs::read_dir(directory)
         .map_err(|error| format!("读取目录失败 {}: {}", directory.display(), error))?
     {
-        let path = entry
-            .map_err(|error| format!("读取条目失败: {}", error))?
-            .path();
-        if path.is_dir() {
+        let entry = entry.map_err(|error| format!("读取条目失败: {}", error))?;
+        let path = entry.path();
+        // Windows directory enumeration already supplies the file type.
+        let is_dir = match entry.file_type() {
+            Ok(kind) if !kind.is_symlink() => kind.is_dir(),
+            _ => path.is_dir(),
+        };
+        if is_dir {
             collect_jsonl_files(&path, files)?;
         } else if is_jsonl_history(&path) {
             files.push(path);
@@ -583,7 +604,7 @@ fn parse_codex_session(path: &Path, from: &str, to: &str) -> Option<CodexReportS
         ..Default::default()
     };
 
-    for entry in history_cache::records(path)?.iter() {
+    for entry in history_cache::records_in_range(path, from, to)?.iter() {
         let timestamp = entry.get("timestamp").and_then(Value::as_str).unwrap_or_default();
         let entry_type = entry.get("type").and_then(Value::as_str).unwrap_or_default();
         let payload = entry.get("payload").unwrap_or(&Value::Null);
@@ -664,7 +685,7 @@ fn parse_claude_session(path: &Path, from: &str, to: &str) -> Option<CodexReport
         ..Default::default()
     };
 
-    for entry in history_cache::records(path)?.iter() {
+    for entry in history_cache::records_in_range(path, from, to)?.iter() {
         if let Some(cwd) = entry.get("cwd").and_then(Value::as_str).filter(|cwd| !cwd.is_empty()) {
             draft.cwd = Some(normalize_project_path(cwd));
         }
@@ -733,7 +754,7 @@ fn parse_antigravity_transcript(
         (None, None)
     };
 
-    for entry in history_cache::records(path)?.iter() {
+    for entry in history_cache::records_in_range(path, from, to)?.iter() {
         let timestamp = entry.get("created_at")
             .or_else(|| entry.get("timestamp"))
             .and_then(Value::as_str)
@@ -863,38 +884,6 @@ fn parse_opencode_session(path: &Path, from: &str, to: &str) -> Option<CodexRepo
     finalize_draft(draft, from, to)
 }
 
-fn finalize_draft(mut draft: SessionDraft, from: &str, to: &str) -> Option<CodexReportSession> {
-    if draft.user_messages.is_empty() && draft.assistant_messages.is_empty() {
-        return None;
-    }
-    if draft.ended_at.is_empty() {
-        draft.ended_at = draft.started_at.clone();
-    }
-    if draft.started_at.is_empty() {
-        draft.started_at = draft.ended_at.clone();
-    }
-    if !is_in_range(&draft.ended_at, from, to) && !is_in_range(&draft.started_at, from, to) {
-        return None;
-    }
-
-    let project_name = if !draft.project_name.is_empty() {
-        draft.project_name
-    } else {
-        get_project_name(draft.cwd.as_deref().unwrap_or("未识别项目"))
-    };
-
-    Some(CodexReportSession {
-        id: draft.id,
-        provider: draft.provider,
-        started_at: draft.started_at,
-        ended_at: draft.ended_at,
-        cwd: draft.cwd,
-        project_name,
-        user_messages: deduplicate(draft.user_messages),
-        assistant_messages: deduplicate(draft.assistant_messages),
-    })
-}
-
 fn extract_agy_user_request(content: &str) -> String {
     if let Some(start) = content.find("<USER_REQUEST>") {
         if let Some(end) = content.find("</USER_REQUEST>") {
@@ -903,31 +892,6 @@ fn extract_agy_user_request(content: &str) -> String {
         }
     }
     content.trim().to_string()
-}
-
-pub fn normalize_project_path(raw: &str) -> String {
-    let mut p = raw.trim().replace('/', "\\");
-    if let Some(stripped) = p.strip_prefix("file:\\\\\\") {
-        p = stripped.to_string();
-    } else if let Some(stripped) = p.strip_prefix("file:\\\\") {
-        p = stripped.to_string();
-    } else if let Some(stripped) = p.strip_prefix("file:\\") {
-        p = stripped.to_string();
-    }
-    p = p.replace("%3A", ":").replace("%3a", ":");
-
-    while p.contains("\\\\") {
-        p = p.replace("\\\\", "\\");
-    }
-
-    if p.len() >= 2 && p.chars().nth(1) == Some(':') {
-        let drive = p.chars().next().unwrap().to_ascii_uppercase();
-        p = format!("{}{}", drive, &p[1..]);
-    }
-    while p.len() > 3 && p.ends_with('\\') {
-        p.pop();
-    }
-    p
 }
 
 fn load_antigravity_metadata(home: &Path) -> (
@@ -1096,34 +1060,6 @@ fn extract_text_value(val: &Value) -> Option<String> {
     None
 }
 
-fn is_in_range(timestamp: &str, from: &str, to: &str) -> bool {
-    match (DateTime::parse_from_rfc3339(timestamp), DateTime::parse_from_rfc3339(from), DateTime::parse_from_rfc3339(to)) {
-        (Ok(timestamp), Ok(from), Ok(to)) => timestamp >= from && timestamp <= to,
-        _ => false,
-    }
-}
-
-fn update_bounds(draft: &mut SessionDraft, timestamp: &str) {
-    let Some(canonical) = canonical_timestamp(timestamp) else { return; };
-    let timestamp = canonical.as_str();
-    if draft.started_at.is_empty() || timestamp < draft.started_at.as_str() {
-        draft.started_at = timestamp.to_string();
-    }
-    if draft.ended_at.is_empty() || timestamp > draft.ended_at.as_str() {
-        draft.ended_at = timestamp.to_string();
-    }
-}
-
-fn get_project_name(cwd: &str) -> String {
-    let normalized = normalize_project_path(cwd);
-    let path = Path::new(&normalized);
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .filter(|s| !s.is_empty())
-        .unwrap_or(cwd)
-        .to_string()
-}
-
 fn clean_user_message(text: &str) -> Option<String> {
     clean_report_text(text, 1_500, true)
 }
@@ -1175,16 +1111,6 @@ fn is_runtime_context(text: &str) -> bool {
     .any(|marker| text.contains(marker))
 }
 
-fn deduplicate(messages: Vec<String>) -> Vec<String> {
-    let mut unique = Vec::new();
-    for message in messages {
-        if !unique.iter().any(|existing| existing == &message) {
-            unique.push(message);
-        }
-    }
-    unique
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1193,6 +1119,45 @@ mod tests {
 
 
 
+
+    #[test]
+    fn report_scope_merges_only_the_same_provider_root_and_session_in_time_order() {
+        let start = "2026-12-31T15:59:59.000Z";
+        let end = "2026-12-31T16:00:01.000Z";
+        let fragment = |provider: &str, cwd: &str, time: &str, text: &str| {
+            let mut draft = SessionDraft {
+                provider: provider.into(), cwd: Some(cwd.into()), id: "same".into(),
+                user_messages: vec![text.into()], assistant_messages: vec!["done".into()],
+                ..Default::default()
+            };
+            update_bounds(&mut draft, time);
+            finalize_draft(draft, start, end)
+        };
+        assert!(fragment("codex", "C:/A/app", "2027-01-01T00:00:01.001+08:00", "out").is_none());
+        let rows = merge_sessions(vec![
+            fragment("codex", "C:/A/app", "2026-12-31T23:59:59+08:00", "one").unwrap(),
+            fragment("codex", r"c:\A\app", end, "two").unwrap(),
+            fragment("claude", "C:/A/app", end, "different tool").unwrap(),
+            fragment("codex", "C:/B/app", end, "different root").unwrap(),
+        ]);
+        assert_eq!(rows.len(), 3);
+        let merged = rows.last().unwrap();
+        assert_eq!((&*merged.started_at, &*merged.ended_at), (start, end));
+        assert_eq!(merged.user_messages, ["one", "two"]);
+        assert_eq!(merged.assistant_messages, ["done"]);
+    }
+
+    #[test]
+    fn report_sessions_do_not_merge_same_id_across_distinct_project_roots() {
+        let make = |cwd: Option<&str>| CodexReportSession {
+            id: "continued".into(), provider: "codex".into(), started_at: "1".into(), ended_at: "2".into(),
+            cwd: cwd.map(str::to_string), project_name: "app".into(),
+            user_messages: vec!["test".into()], assistant_messages: vec!["done".into()],
+        };
+        let rows = merge_sessions(vec![make(Some("D:/A/app/")), make(Some("d:\\A\\app")),
+            make(Some("D:/B/app")), make(None), make(Some("/Client/app")), make(Some("/client/app"))]);
+        assert_eq!(rows.len(), 5);
+    }
 
     #[test]
     #[ignore = "synthetic performance benchmark"]
@@ -1216,6 +1181,64 @@ mod tests {
         assert_eq!(first, second);
         assert_eq!(first, 10_000);
         println!("100 synthetic files / 10000 messages: cold={cold:?}, warm={warm:?}");
+    }
+
+    #[test]
+    fn date_switches_track_archives_resumes_rewrites_and_deleted_files() {
+        let temp = tempfile::tempdir().unwrap();
+        let root = temp.path();
+        let active = root.join(".codex/sessions/2025/12/31");
+        let archive = root.join(".codex/archived_sessions");
+        fs::create_dir_all(&active).unwrap();
+        fs::create_dir_all(&archive).unwrap();
+        let path = active.join("session.jsonl");
+        let zipped = archive.join("continued.jsonl.zst");
+        let meta = "{\"type\":\"session_meta\",\"payload\":{\"id\":\"b03-date\",\"cwd\":\"D:/fixture\"}}\n";
+        let entry = |time: &str, message: &str| {
+            serde_json::json!({"timestamp":time,"type":"event_msg","payload":{"type":"user_message","message":message}}).to_string() + "\n"
+        };
+        let june = "2026-07-01T07:59:59+08:00";
+        let july = "2026-07-01T08:00:00+08:00";
+        let get = |day: &str| {
+            let rows = load_report_sessions_from_home(root, CodexReportQuery {
+                from: day.into(), to: day.into(), providers: Some(vec!["codex".into()]),
+            }).unwrap();
+            rows.into_iter().filter(|s| s.id == "b03-date").flat_map(|s| s.user_messages).collect::<Vec<_>>()
+        };
+        let june_day = "2026-06-30";
+        let july_day = "2026-07-01";
+        fs::write(&path, format!("{meta}{}", entry(june, "old"))).unwrap();
+        assert!(get(july_day).is_empty());
+        assert_eq!(get(june_day), ["old"]);
+        let append = || fs::OpenOptions::new().append(true).open(&path).unwrap()
+            .write_all(entry(july, "resumed").as_bytes()).unwrap();
+        append();
+        assert_eq!(get(july_day), ["resumed"]);
+        let stored = format!("{meta}{}", entry(july, "archived"));
+        fs::write(&zipped, zstd::stream::encode_all(stored.as_bytes(), 1).unwrap()).unwrap();
+        assert_eq!(get(july_day), ["archived", "resumed"]);
+        let rewrite = |time: &str, text: &str, seconds| {
+            fs::write(&path, format!("{meta}{}", entry(time, text))).unwrap();
+            File::options().write(true).open(&path).unwrap().set_modified(
+                std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds)
+            ).unwrap();
+        };
+        rewrite(june, "one", 100);
+        assert_eq!(get(july_day), ["archived"]);
+        assert_eq!(get(june_day), ["one"]);
+        // A restore can preserve size and modification time while changing the day.
+        std::thread::sleep(std::time::Duration::from_millis(25));
+        rewrite(july, "two", 100);
+        assert!(get(june_day).is_empty());
+        assert_eq!(get(july_day), ["archived", "two"]);
+        fs::remove_file(&zipped).unwrap();
+        assert_eq!(get(july_day), ["two"]);
+        fs::write(&path, "").unwrap();
+        assert!(get(july_day).is_empty());
+        fs::remove_file(&path).unwrap();
+        assert!(get(june_day).is_empty());
+        rewrite(june, "new", 300);
+        assert_eq!(get(june_day), ["new"]);
     }
 
     #[test]

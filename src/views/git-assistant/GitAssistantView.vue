@@ -114,6 +114,7 @@
           :title="commitTitle"
           :body="commitBody"
           :ai-loading="aiLoading"
+          :preview-only="!autoSendPromptToApi"
           :can-generate="Boolean(snapshot) && selectedRaws.length > 0"
           :prompt-generation-step="promptGenerationStep"
           :current-model-label="selectedCommitModelLabel"
@@ -677,7 +678,8 @@
   </div>
 </template>
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onActivated, onDeactivated, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
+import { projectPathKey } from '@/utils/project-path'
+import { computed, defineAsyncComponent, h, onActivated, onDeactivated, onMounted, onUnmounted, ref, shallowRef, useId, watch } from 'vue'
 import { NButton, NCheckbox, NInput, NModal, NSelect, useDialog, type SelectInst } from 'naive-ui'
 import { useLocale } from '@/composables/useLocale'
 import {
@@ -727,7 +729,7 @@ const {
   loadRecentRepos, loadSnapshotByPath, refreshCurrentSnapshot, selectRepository, handleSelectDirectory, handleRefresh,
   handleSwitchRecentRepo, renameRecentRepo, setAliasInputRef,
   startEditAlias, finishEditAlias, cancelEditAlias, removeRecentRepo,
-} = useGitSnapshot()
+} = useGitSnapshot(() => viewActive.value)
 
 function clearFileSelection() { selectedRaws.value = [] }
 
@@ -758,6 +760,19 @@ const {
   (msg) => { error.value = msg },
   startGitCommand, finishGitCommand, failGitCommand,
   loadSnapshotByPath, clearFileSelection,
+  (title, content, positiveText) => new Promise<boolean>(resolve => {
+    dialog.warning({
+      title, positiveText, negativeText: t('common.cancel'),
+      content: () => h('div', {
+        style: { whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', maxHeight: '55vh', overflow: 'auto' },
+      }, content),
+      onPositiveClick: () => resolve(true),
+      onNegativeClick: () => resolve(false),
+      onClose: () => resolve(false),
+      onMaskClick: () => resolve(false),
+      onAfterLeave: () => resolve(false),
+    })
+  }),
 )
 
 // ── UI-only state ──
@@ -937,8 +952,8 @@ const selectedCommitModelLabel = computed(() => {
 const selectedCommitLanguageLabel = computed(() => commitLanguageOptions.value.find(option => option.value === commitLanguage.value)?.label ?? '')
 
 const filteredCommitMessageHistory = computed(() => {
-  const cur = normalizePath(displayRepoPath.value).toLowerCase()
-  return commitMessageHistory.value.filter(e => !cur || normalizePath(e.repoPath).toLowerCase() === cur)
+  const cur = projectPathKey(displayRepoPath.value)
+  return commitMessageHistory.value.filter(e => !cur || projectPathKey(e.repoPath) === cur)
 })
 
 const needsRemoteUrl = computed(() => Boolean(snapshot.value && !repositoryState.value?.remoteName))

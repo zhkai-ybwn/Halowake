@@ -37,8 +37,8 @@ export async function loadGitSnapshot(repoPath: string): Promise<GitSnapshot> {
   })
 }
 
-export async function loadGitFileStats(repoPath: string): Promise<GitFileStat[]> {
-  return await invoke<GitFileStat[]>('load_git_file_stats', { repoPath })
+export async function loadGitFileStats(repoPath: string, worktreePaths?: string[]): Promise<GitFileStat[]> {
+  return await invoke<GitFileStat[]>('load_git_file_stats', { repoPath, worktreePaths })
 }
 
 export interface GitFileDiffResponse {
@@ -73,8 +73,9 @@ export async function commitGitChanges(payload: {
   title: string
   body: string
   selectedFiles: string[]
-}): Promise<GitCommandResult> {
-  return await invoke<GitCommandResult>('commit_git_changes', { payload })
+  confirmedDeletions?: string[]
+}): Promise<GitCommitResult> {
+  return await invoke<GitCommitResult>('commit_git_changes', { payload })
 }
 
 export interface GitCommandResult {
@@ -83,6 +84,10 @@ export interface GitCommandResult {
   stdout: string
   stderr: string
   suggestion?: string | null
+}
+
+export interface GitCommitResult extends GitCommandResult {
+  committed: boolean
 }
 
 export type GitSyncRecommendedAction = 'push' | 'pull' | 'resolveDivergence' | 'configureRemote' | 'publishBranch' | 'none'

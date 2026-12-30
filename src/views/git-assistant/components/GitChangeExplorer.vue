@@ -112,8 +112,8 @@
           />
         </label>
 
-        <div class="path-cell mono" :title="file.path">
-          {{ file.path }}
+        <div class="path-cell mono" :title="file.originalPath ? file.originalPath + ' → ' + file.path : file.path">
+          <template v-if="file.originalPath">{{ file.originalPath }} → </template>{{ file.path }}
         </div>
         <div class="extension-cell mono">{{ file.extension || '-' }}</div>
         <div class="status-cell" :class="`tone-${statusMeta[file.type].tone}`">

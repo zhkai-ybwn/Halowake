@@ -1,3 +1,4 @@
+use super::PathColumn;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
@@ -36,7 +37,7 @@ pub fn save_git_commit_history_entry(
                 expires_at = excluded.expires_at;",
             params![
                 entry.id,
-                entry.repo_path,
+                crate::project_path::identity(&entry.repo_path),
                 entry.repo_name,
                 entry.title,
                 entry.body,
@@ -60,7 +61,7 @@ pub fn list_git_commit_history_entries(
     let mut sql = "SELECT id, repo_path, repo_name, title, body, source, selected_file_count, created_at, expires_at
                    FROM git_commit_history ".to_string();
     if repo_path.is_some() {
-        sql.push_str("WHERE repo_path = ?1 COLLATE NOCASE ");
+        sql.push_str("WHERE repo_path IN (SELECT value FROM json_each(?1)) ");
     }
     sql.push_str("ORDER BY created_at DESC LIMIT ?;");
 
@@ -69,7 +70,7 @@ pub fn list_git_commit_history_entries(
         .map_err(|error| format!("查询 Git 提交历史失败: {error}"))?;
     let mut rows = if let Some(path) = repo_path {
         statement
-            .query(params![path, limit as i64])
+            .query(params![PathColumn::Commits.json(&connection, path)?, limit as i64])
             .map_err(|error| format!("执行 Git 提交历史查询失败: {error}"))?
     } else {
         statement
@@ -133,8 +134,8 @@ pub fn clear_git_commit_history_entries(
     if let Some(path) = repo_path {
         connection
             .execute(
-                "DELETE FROM git_commit_history WHERE repo_path = ?1 COLLATE NOCASE;",
-                params![path],
+                "DELETE FROM git_commit_history WHERE repo_path IN (SELECT value FROM json_each(?1));",
+                params![PathColumn::Commits.json(&connection, path)?],
             )
             .map_err(|error| format!("清空 Git 提交历史失败: {error}"))?;
     } else {

@@ -236,6 +236,11 @@ pub(super) fn append_detected_urls(text: &str, urls: &mut Vec<String>) {
             .trim_end_matches('.')
             .trim_end_matches(':')
             .trim_end_matches(',');
+        // Do not surface authorization parameters through the independent URL list.
+        let candidate = candidate.split(['?', '#']).next().unwrap_or("");
+        if candidate.contains('@') || candidate.len() > 2048 {
+            continue;
+        }
         if (candidate.starts_with("http://") || candidate.starts_with("https://"))
             && is_localhost_url(candidate)
             && !urls.iter().any(|url| url == candidate)

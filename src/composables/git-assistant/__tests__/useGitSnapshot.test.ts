@@ -26,8 +26,20 @@ function snapshot(repoRoot: string, branch = 'main', rows: string[] = []): GitSn
 }
 
 describe('Git repository snapshot', () => {
+  it('keeps case-distinct recent roots separate and reuses the same resolved root', async () => {
+    vi.mocked(loadGitSnapshot).mockResolvedValueOnce(snapshot('/work/App')).mockResolvedValueOnce(snapshot('/work/app')).mockResolvedValueOnce(snapshot('/work/App'))
+    const state = useGitSnapshot()
+    await state.selectRepository('/work/App')
+    await state.selectRepository('/work/app')
+    await state.selectRepository('/work/alias')
+    expect(state.recentRepos.value.map(r => r.path)).toEqual(['/work/App', '/work/app'])
+    state.removeRecentRepo('/work/app')
+    expect(state.recentRepos.value.map(r => r.path)).toEqual(['/work/App'])
+  })
+
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(loadGitSnapshot).mockReset()
     localStorage.clear()
     vi.mocked(loadGitFileStats).mockResolvedValue([])
   })
@@ -59,6 +71,92 @@ describe('Git repository snapshot', () => {
     vi.mocked(loadGitSnapshot).mockResolvedValueOnce(snapshot('/repo', 'other', ['M  a.ts']))
     await state.handleRefresh()
     expect(state.selectedRaws.value).toEqual([])
+  })
+
+  it('shares a manual refresh and loads statistics once for the current tracked paths', async () => {
+    vi.mocked(loadGitSnapshot).mockResolvedValueOnce(snapshot('/repo'))
+    const state = useGitSnapshot()
+    await state.selectRepository('/repo')
+    let finish!: (value: GitSnapshot) => void
+    const pending = new Promise<GitSnapshot>(resolve => { finish = resolve })
+    vi.mocked(loadGitSnapshot).mockReturnValue(pending)
+    const burst = [state.handleRefresh(), state.handleRefresh(), state.handleRefresh()]
+    const calls = vi.mocked(loadGitSnapshot).mock.calls.length
+    finish(snapshot('/repo', 'main', [' M literal[1].ts', '?? new.md', 'MM both.txt', 'M  staged.ts']))
+    await Promise.all(burst)
+    expect(calls).toBe(2)
+    expect(loadGitFileStats).toHaveBeenCalledExactlyOnceWith('/repo', ['literal[1].ts', 'both.txt'])
+    expect(setCurrentProjectPath).toHaveBeenCalledTimes(2)
+    expect(state.loading.value).toBe(false)
+  })
+
+  it('queues one fresh read after writes and never publishes the pre-write result', async () => {
+    vi.mocked(loadGitSnapshot).mockResolvedValueOnce(snapshot('/repo'))
+    const state = useGitSnapshot()
+    await state.selectRepository('/repo')
+    let finish!: (value: GitSnapshot) => void
+    vi.mocked(loadGitSnapshot).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+      .mockResolvedValue(snapshot('/repo', 'after'))
+    const first = state.handleRefresh()
+    const writes = [state.loadSnapshotByPath('/repo'), state.refreshCurrentSnapshot('/repo', true)]
+    const repeated = state.handleRefresh()
+    const before = vi.mocked(loadGitSnapshot).mock.calls.length
+    finish(snapshot('/repo', 'old', [' M stale.ts']))
+    const [, current] = await Promise.all(writes)
+    await Promise.all([first, repeated])
+    expect(before).toBe(2)
+    expect(loadGitSnapshot).toHaveBeenCalledTimes(3)
+    expect(loadGitFileStats).not.toHaveBeenCalled()
+    expect(current?.branch).toBe('after')
+    expect(state.snapshot.value?.branch).toBe('after')
+    expect(state.loading.value).toBe(false)
+  })
+
+  it('drops queued work on switch, rejects late stats and never refreshes a hidden view manually', async () => {
+    let active = true
+    const state = useGitSnapshot(() => active)
+    let finishStats!: (value: GitSnapshot['fileStats']) => void
+    vi.mocked(loadGitFileStats).mockReturnValueOnce(new Promise(resolve => { finishStats = resolve }))
+    vi.mocked(loadGitSnapshot).mockResolvedValueOnce(snapshot('/one', 'main', [' M one.ts']))
+    await state.selectRepository('/one')
+    active = false
+    vi.mocked(loadGitSnapshot).mockResolvedValue(snapshot('/one'))
+    await state.handleRefresh()
+    const hiddenCalls = vi.mocked(loadGitSnapshot).mock.calls.length
+    active = true
+    let finish!: (value: GitSnapshot) => void
+    vi.mocked(loadGitSnapshot).mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+      .mockImplementation(async path => snapshot(path))
+    const pending = [state.handleRefresh(), state.loadSnapshotByPath('/one')]
+    await state.selectRepository('/two')
+    finish(snapshot('/one', 'late'))
+    finishStats([{ path: 'one.ts', added: 2, removed: 0 }])
+    await Promise.all(pending)
+    expect(hiddenCalls).toBe(1)
+    expect(vi.mocked(loadGitSnapshot).mock.calls.map(([path]) => path)).toEqual(['/one', '/one', '/two'])
+    expect(state.displayRepoPath.value).toBe('/two')
+    expect(state.snapshot.value?.fileStats).toEqual([])
+    expect(state.loading.value).toBe(false)
+  })
+
+  it('recovers from a failed pending read and keeps only the latest queued repository selection', async () => {
+    const state = useGitSnapshot()
+    vi.mocked(loadGitSnapshot).mockResolvedValueOnce(snapshot('/one'))
+    await state.selectRepository('/one')
+    let reject!: (error: Error) => void
+    vi.mocked(loadGitSnapshot).mockReturnValueOnce(new Promise((_, fail) => { reject = fail }))
+      .mockResolvedValueOnce(snapshot('/one', 'updated'))
+    const pending = state.handleRefresh()
+    const fresh = state.refreshCurrentSnapshot('/one', true)
+    reject(new Error('stale read'))
+    await pending
+    expect((await fresh)?.branch).toBe('updated')
+    expect(state.error.value).toBe('')
+    expect(state.loading.value).toBe(false)
+    vi.mocked(loadGitSnapshot).mockResolvedValueOnce(snapshot('/one', 'latest'))
+    await state.handleRefresh()
+    expect(state.snapshot.value?.branch).toBe('latest')
+    expect(loadGitSnapshot).toHaveBeenCalledTimes(4)
   })
 
   it('loads branches on demand, shares the pending request, and drops stale branch results on switch', async () => {

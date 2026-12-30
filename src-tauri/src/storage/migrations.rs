@@ -264,23 +264,90 @@ const MIGRATIONS: &[&str] = &[
     -- Migration 11: Add operationId, itemKey, targetOutcomesJson, retryOfOperationId to skill_install_history
     SELECT 1;
     "#,
+    r#"
+    -- Existing rows have no approved execution revision.
+    ALTER TABLE devdock_run_history ADD COLUMN config_revision TEXT;
+    ALTER TABLE devdock_run_history ADD COLUMN working_directory TEXT;
+    "#,
 ];
 
-pub fn run_migrations(connection: &mut Connection) -> Result<(), String> {
-    let current = connection
-        .query_row("PRAGMA user_version", [], |row| row.get::<_, usize>(0))
+pub(super) fn supported_version(connection: &Connection) -> Result<usize, String> {
+    let version: i64 = connection
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
         .map_err(|error| format!("读取 SQLite schema 版本失败: {error}"))?;
-
-    for (index, sql) in MIGRATIONS.iter().enumerate().skip(current) {
-        let transaction = connection
-            .transaction()
-            .map_err(|error| format!("开启 SQLite migration 事务失败: {error}"))?;
-        apply_migration(&transaction, index + 1, sql)?;
-        transaction
-            .commit()
-            .map_err(|error| format!("提交 SQLite migration 失败: {error}"))?;
+    let latest = MIGRATIONS.len();
+    if version < 0 || version > latest as i64 {
+        return Err(format!(
+            "DB_VERSION_UNSUPPORTED: 数据库版本 {version} 不在本应用支持的范围 0–{latest} 内。\
+             已停止启动，请使用与该数据库兼容的版本。"
+        ));
     }
-    Ok(())
+    Ok(version as usize)
+}
+
+fn backup_before_upgrade(
+    transaction: &Transaction<'_>,
+    version: usize,
+) -> Result<Option<std::path::PathBuf>, String> {
+    use rusqlite::{backup::NO_PROGRESS, OpenFlags, MAIN_DB};
+    use std::path::Path;
+
+    let path = transaction.path().ok_or("无法确定 SQLite 数据库路径。")?;
+    if path.is_empty() {
+        return Ok(None); // In-memory database.
+    }
+    let populated: bool = transaction
+        .query_row("SELECT EXISTS (SELECT 1 FROM sqlite_schema)", [], |row| row.get(0))
+        .map_err(|e| e.to_string())?;
+    if !populated && version == 0 {
+        return Ok(None);
+    }
+
+    // The immediate transaction excludes other writers. A separate reader sees
+    // the committed pages, including those that have not left the WAL yet.
+    let source = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|e| e.to_string())?;
+    let dir = Path::new(path).parent().ok_or("无法确定 SQLite 数据库目录。")?;
+    let tmp = tempfile::Builder::new()
+        .prefix(&format!("lumina-before-v{version}-"))
+        .suffix(".tmp")
+        .tempfile_in(dir)
+        .map_err(|e| e.to_string())?;
+    source.backup(MAIN_DB, tmp.path(), NO_PROGRESS).map_err(|e| e.to_string())?;
+    {
+        let copy = Connection::open(tmp.path()).map_err(|e| e.to_string())?;
+        copy.execute_batch("PRAGMA journal_mode = DELETE;").map_err(|e| e.to_string())?;
+        let integrity: String = copy.query_row("PRAGMA integrity_check", [], |r| r.get(0))
+            .map_err(|e| e.to_string())?;
+        if integrity != "ok" || supported_version(&copy)? != version {
+            return Err("备份校验未通过，已取消迁移。".into());
+        }
+    }
+    tmp.as_file().sync_all().map_err(|e| e.to_string())?;
+    let backup = tmp.path().with_extension("backup");
+    tmp.persist_noclobber(&backup).map_err(|e| e.to_string())?;
+    Ok(Some(backup))
+}
+
+pub fn run_migrations(connection: &mut Connection) -> Result<(), String> {
+    if supported_version(connection)? == MIGRATIONS.len() {
+        return Ok(());
+    }
+    let transaction = connection
+        .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)
+        .map_err(|error| format!("开启 SQLite migration 事务失败: {error}"))?;
+    let current = supported_version(&transaction)?;
+    if current == MIGRATIONS.len() {
+        return Ok(());
+    }
+    let backup = backup_before_upgrade(&transaction, current)
+        .map_err(|error| format!("DB_BACKUP_FAILED: 无法生成并校验迁移前备份，未开始迁移。{error}"))?;
+    let recovery = backup.as_ref().map(|path| format!("迁移前备份位于 {}。", path.display())).unwrap_or_default();
+    for (index, sql) in MIGRATIONS.iter().enumerate().skip(current) {
+        apply_migration(&transaction, index + 1, sql)
+            .map_err(|e| format!("DB_MIGRATION_FAILED: {e}。{recovery}"))?;
+    }
+    transaction.commit().map_err(|e| format!("DB_MIGRATION_FAILED: 提交 SQLite 迁移失败。{e}。{recovery}"))
 }
 
 fn apply_migration(transaction: &Transaction<'_>, version: usize, sql: &str) -> Result<(), String> {
@@ -374,6 +441,9 @@ fn apply_migration(transaction: &Transaction<'_>, version: usize, sql: &str) -> 
             }
         }
     }
+    // Some legacy installations contain only the skill catalog.
+    let sql = if version == 12 && !transaction.table_exists(None, "devdock_run_history")
+        .map_err(|error| format!("检查运行历史表失败: {error}"))? { "" } else { sql };
     transaction
         .execute_batch(sql)
         .map_err(|error| format!("执行 SQLite migration v{version} 失败: {error}"))?;
@@ -381,13 +451,115 @@ fn apply_migration(transaction: &Transaction<'_>, version: usize, sql: &str) -> 
         crate::storage::skill_registry_repository::backfill_skill_registry_fts_tx(transaction)?;
     }
     transaction
-        .pragma_update(None, "user_version", version)
+        .pragma_update(None, "user_version", i32::try_from(version).map_err(|_| "SQLite 版本超出范围")?)
         .map_err(|error| format!("更新 SQLite schema 版本失败: {error}"))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn backups(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+        std::fs::read_dir(dir).unwrap().flatten().map(|entry| entry.path())
+            .filter(|path| path.extension().is_some_and(|ext| ext == "backup"))
+            .collect()
+    }
+
+    #[test]
+    fn rerun_revision_migration_preserves_legacy_history_without_implied_approval() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        let tx = connection.transaction().unwrap();
+        for (index, sql) in MIGRATIONS.iter().take(11).enumerate() {
+            apply_migration(&tx, index + 1, sql).unwrap();
+        }
+        tx.execute("INSERT INTO devdock_run_history (id,project_path,project_name,command_id,command_name,status,started_at,duration_ms)
+            VALUES ('old','a','a','package:dev','dev','done',5,1)", []).unwrap();
+        apply_migration(&tx, 12, MIGRATIONS[11]).unwrap();
+        let legacy: (String, Option<String>, Option<String>) = tx.query_row(
+            "SELECT id,config_revision,working_directory FROM devdock_run_history", [],
+            |row| Ok((row.get(0)?,row.get(1)?,row.get(2)?))).unwrap();
+        assert_eq!(legacy, ("old".into(),None,None));
+    }
+
+    #[test]
+    fn future_version_fails_before_journal_changes_or_business_connections() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("future.db");
+        let mut connection = Connection::open(&path).unwrap();
+        connection.execute_batch("CREATE TABLE future (content TEXT); INSERT INTO future VALUES ('keep'); PRAGMA user_version=999;").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let error = run_migrations(&mut connection).unwrap_err();
+        assert!(error.contains("999") && error.contains(&MIGRATIONS.len().to_string()));
+        drop(connection);
+        let db = crate::storage::AppDatabase::from_path(path.clone());
+        assert!(db.connect().unwrap_err().contains("999"));
+        assert!(db.connect_read().unwrap_err().contains("999"));
+        assert_eq!(std::fs::read(&path).unwrap(), bytes);
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn upgrade_preserves_a_reopenable_wal_snapshot_and_skips_current_and_empty_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("fixture.db");
+        let mut connection = Connection::open(&path).unwrap();
+        connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;").unwrap();
+        run_migrations(&mut connection).unwrap();
+        assert!(backups(dir.path()).is_empty());
+        drop(connection);
+        let path = dir.path().join("older.db");
+        let mut connection = Connection::open(&path).unwrap();
+        connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0;").unwrap();
+        let tx = connection.transaction().unwrap();
+        for (index, sql) in MIGRATIONS.iter().take(8).enumerate() {
+            apply_migration(&tx, index + 1, sql).unwrap();
+        }
+        tx.commit().unwrap();
+        connection.execute_batch("CREATE TABLE fixture(id INTEGER PRIMARY KEY, text TEXT);
+            INSERT INTO fixture VALUES(42, 'original'), (99, 'wal');").unwrap();
+        let schema = |c: &Connection| c.query_row(
+            "SELECT group_concat(sql, ';') FROM (SELECT sql FROM sqlite_schema WHERE sql IS NOT NULL ORDER BY name)",
+            [], |row| row.get::<_, String>(0),
+        ).unwrap();
+        let before = schema(&connection);
+        run_migrations(&mut connection).unwrap();
+        run_migrations(&mut connection).unwrap();
+        assert_eq!(connection.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), MIGRATIONS.len() as i64);
+        connection.execute_batch("UPDATE fixture SET text = 'after';").unwrap();
+        let snapshots = backups(dir.path());
+        assert_eq!(snapshots.len(), 1);
+        let restored = dir.path().join("restore.db");
+        std::fs::copy(&snapshots[0], &restored).unwrap();
+        let mut old = Connection::open(&restored).unwrap();
+        assert_eq!(schema(&old), before);
+        assert_eq!(old.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 8);
+        assert_eq!(old.query_row("SELECT count(*) FROM fixture", [], |r| r.get::<_, i64>(0)).unwrap(), 2);
+        assert_eq!(old.query_row("SELECT text FROM fixture WHERE id=99", [], |r| r.get::<_, String>(0)).unwrap(), "wal");
+        run_migrations(&mut old).unwrap();
+        assert_eq!(schema(&old), schema(&connection));
+    }
+
+    #[test]
+    fn later_migration_failure_rolls_back_the_entire_upgrade_and_can_retry() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("partial.db");
+        let mut connection = Connection::open(&path).unwrap();
+        // Migration 9 can run, but v10 requires a pre-existing registry.
+        connection.execute_batch("CREATE TABLE keep(id INTEGER); INSERT INTO keep VALUES (42);
+            CREATE TABLE skill_install_history(skill_id TEXT, sub_skill_id TEXT);
+            INSERT INTO skill_install_history VALUES ('fixture', null);
+            PRAGMA user_version=8;").unwrap();
+        assert!(run_migrations(&mut connection).is_err());
+        drop(connection);
+        let mut connection = Connection::open(&path).unwrap();
+        assert_eq!(connection.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 8);
+        assert_eq!(connection.query_row("SELECT count(*) FROM pragma_table_info('skill_install_history') WHERE name='display_name'",
+            [], |r| r.get::<_, i64>(0)).unwrap(), 0);
+        assert_eq!(connection.query_row("SELECT id FROM keep", [], |r| r.get::<_, i64>(0)).unwrap(), 42);
+        assert_eq!(backups(dir.path()).len(), 1);
+        assert!(run_migrations(&mut connection).is_err());
+        assert_eq!(connection.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 8);
+    }
 
     #[test]
     fn migration_creates_review_and_history_schema() {
@@ -484,7 +656,7 @@ mod tests {
         assert_eq!(name, "native-ui");
         assert_eq!(source, "https://example.com/native");
         run_migrations(&mut connection).unwrap();
-        assert_eq!(connection.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0)).unwrap(), 11);
+        assert_eq!(connection.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0)).unwrap(), MIGRATIONS.len() as i64);
     }
 
     #[test]
@@ -519,7 +691,7 @@ mod tests {
         run_migrations(&mut connection).unwrap();
 
         let version: i64 = connection.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-        assert_eq!(version, 11);
+        assert_eq!(version, MIGRATIONS.len() as i64);
 
         let (title_zh, category, repo_stars, spec_score): (String, String, i64, i64) = connection
             .query_row(

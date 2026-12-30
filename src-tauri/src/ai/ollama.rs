@@ -4,10 +4,8 @@ use crate::git::models::{AiModelConfig, GitAiAnalysis, OllamaGenerateResponse};
 use crate::git::prompt::build_analysis_schema;
 
 pub async fn call_ollama_generate(config: &AiModelConfig, prompt: &str) -> Result<GitAiAnalysis, String> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(180))
-        .build()
-        .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))?;
+    let endpoint = super::model_endpoint(&config.base_url, "api/generate")?;
+    let client = super::model_client(180)?;
 
     let request_body = json!({
         "model": config.model,
@@ -21,44 +19,39 @@ pub async fn call_ollama_generate(config: &AiModelConfig, prompt: &str) -> Resul
     });
 
     let response = client
-        .post(format!("{}/api/generate", config.base_url.trim_end_matches('/')))
+        .post(endpoint)
         .json(&request_body)
         .send()
         .await
-        .map_err(|e| {
-            format!(
-                "请求 Ollama 失败: {}。请确认 Ollama 正在运行，并且模型 {} 已可用。",
-                e, config.model
-            )
-        })?;
+        .map_err(|e| super::model_request_error("Ollama", &e))?;
 
     if !response.status().is_success() {
-        let status = response.status();
-        let text = response
-            .text()
-            .await
-            .unwrap_or_else(|_| "无法读取错误响应".to_string());
-        return Err(format!("Ollama 返回错误状态 {}: {}", status, text));
+        return Err(format!("Ollama HTTP {}。请检查模型与服务配置后重试。", response.status().as_u16()));
     }
+    let reply: OllamaGenerateResponse = response.json().await
+        .map_err(|_| "OLLAMA_RESPONSE_INVALID: 请检查服务返回格式后重试。".to_string())?;
+    parse_analysis(reply)
+}
 
-    let ollama_resp: OllamaGenerateResponse = response
-        .json()
-        .await
-        .map_err(|e| format!("解析 Ollama 响应失败: {}", e))?;
-
-    if let Some(err) = ollama_resp.error {
-        return Err(format!("Ollama 返回错误: {}", err));
+fn parse_analysis(reply: OllamaGenerateResponse) -> Result<GitAiAnalysis, String> {
+    if reply.error.is_some() {
+        return Err("OLLAMA_GENERATION_FAILED: 请检查模型是否可用后重试。".to_string());
     }
+    serde_json::from_str(reply.response.trim())
+        .map_err(|_| "OLLAMA_JSON_INVALID: 请使用支持结构化输出的模型后重试。".to_string())
+}
 
-    let cleaned = ollama_resp.response.trim();
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-    let parsed: GitAiAnalysis = serde_json::from_str(cleaned).map_err(|e| {
-        format!(
-            "模型返回的 JSON 解析失败: {}。原始返回片段: {}",
-            e,
-            cleaned.chars().take(500).collect::<String>()
-        )
-    })?;
-
-    Ok(parsed)
+    #[test]
+    fn diagnostic_model_errors_do_not_echo_generated_text_or_provider_details() {
+        for error in [None, Some("PRIVATE_TEST".to_string())] {
+            let reply = OllamaGenerateResponse { response: "PRIVATE_TEST".into(), error };
+            let message = parse_analysis(reply).unwrap_err();
+            assert!(message.starts_with("OLLAMA_") && message.contains("重试"));
+            assert!(!message.contains("PRIVATE_TEST"));
+        }
+    }
 }

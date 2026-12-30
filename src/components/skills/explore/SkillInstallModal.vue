@@ -1,11 +1,12 @@
 <template>
   <NModal
-    v-model:show="exploreStore.installModalVisible"
+    :show="exploreStore.installModalVisible"
     :mask-closable="!isInstalling"
     :close-on-esc="!isInstalling"
     transform-origin="center"
+    @update:show="visible => { if (!visible) cancelInstall() }"
   >
-    <div class="install-sheet-modal" role="dialog" :aria-label="modalTitle">
+    <div class="install-sheet-modal" role="dialog" aria-modal="true" :aria-label="modalTitle" @keydown.esc.stop="cancelInstall">
       <!-- Sheet Header -->
       <header class="sheet-header">
         <div class="header-icon-box">
@@ -27,7 +28,7 @@
           type="button"
           class="sheet-close-btn"
           :disabled="isInstalling"
-          @click="exploreStore.closeInstallDialog"
+          @click="cancelInstall"
         >
           <Icon icon="solar:close-circle-linear" />
         </button>
@@ -103,60 +104,75 @@
             <label class="section-title">{{ t('skills.review.install.destination') }}</label>
           </div>
 
-          <div class="target-modes-grid">
+          <div class="target-modes-grid" role="radiogroup" :aria-label="t('skills.review.install.destination')">
             <!-- 模式 1: 放入当前项目内 -->
-            <div
+            <label
               class="target-mode-card"
               :class="{ active: localPref.targetMode === 'project' }"
-              @click="localPref.targetMode = 'project'"
             >
-              <div class="card-radio">
-                <span v-if="localPref.targetMode === 'project'" class="radio-dot"></span>
-              </div>
-              <div class="card-info">
-                <div class="card-title">
+              <input
+                v-model="localPref.targetMode"
+                type="radio"
+                name="skill-install-destination"
+                value="project"
+                class="card-radio"
+                :disabled="isInstalling"
+                @keydown.enter.prevent="localPref.targetMode = 'project'"
+              />
+              <span class="card-info">
+                <span class="card-title">
                   <Icon icon="solar:folder-with-files-linear" class="title-glyph" />
                   <span>{{ t('skills.review.install.project') }}</span>
-                </div>
-                <p class="card-desc">{{ t('skills.review.install.projectHint') }}</p>
-              </div>
-            </div>
+                </span>
+                <span class="card-desc">{{ t('skills.review.install.projectHint') }}</span>
+              </span>
+            </label>
 
             <!-- 模式 2: 对应特定 Agent -->
-            <div
+            <label
               class="target-mode-card"
               :class="{ active: localPref.targetMode === 'specific_agent' }"
-              @click="localPref.targetMode = 'specific_agent'"
             >
-              <div class="card-radio">
-                <span v-if="localPref.targetMode === 'specific_agent'" class="radio-dot"></span>
-              </div>
-              <div class="card-info">
-                <div class="card-title">
+              <input
+                v-model="localPref.targetMode"
+                type="radio"
+                name="skill-install-destination"
+                value="specific_agent"
+                class="card-radio"
+                :disabled="isInstalling"
+                @keydown.enter.prevent="localPref.targetMode = 'specific_agent'"
+              />
+              <span class="card-info">
+                <span class="card-title">
                   <Icon icon="solar:devices-linear" class="title-glyph" />
                   <span>{{ t('skills.review.install.agent') }}</span>
-                </div>
-                <p class="card-desc">{{ t('skills.review.install.agentHint') }}</p>
-              </div>
-            </div>
+                </span>
+                <span class="card-desc">{{ t('skills.review.install.agentHint') }}</span>
+              </span>
+            </label>
 
             <!-- 模式 3: 全局通用 -->
-            <div
+            <label
               class="target-mode-card"
               :class="{ active: localPref.targetMode === 'global' }"
-              @click="localPref.targetMode = 'global'"
             >
-              <div class="card-radio">
-                <span v-if="localPref.targetMode === 'global'" class="radio-dot"></span>
-              </div>
-              <div class="card-info">
-                <div class="card-title">
+              <input
+                v-model="localPref.targetMode"
+                type="radio"
+                name="skill-install-destination"
+                value="global"
+                class="card-radio"
+                :disabled="isInstalling"
+                @keydown.enter.prevent="localPref.targetMode = 'global'"
+              />
+              <span class="card-info">
+                <span class="card-title">
                   <Icon icon="solar:global-linear" class="title-glyph" />
                   <span>{{ t('skills.review.install.global') }}</span>
-                </div>
-                <p class="card-desc">{{ t('skills.review.install.globalHint') }}</p>
-              </div>
-            </div>
+                </span>
+                <span class="card-desc">{{ t('skills.review.install.globalHint') }}</span>
+              </span>
+            </label>
           </div>
         </div>
 
@@ -240,24 +256,24 @@
         </div>
       </div>
 
-      <div v-if="exploreStore.installProgress" class="install-feedback" :class="{ 'install-feedback--error': exploreStore.installError }" role="status" aria-live="polite">
+      <div v-if="exploreStore.installProgress" class="install-feedback" :class="{ 'install-feedback--error': exploreStore.installError }" :role="exploreStore.installError ? 'alert' : 'status'" aria-atomic="true">
         <div class="install-feedback__heading">
           <Icon :icon="exploreStore.installError ? 'solar:danger-circle-linear' : 'solar:download-minimalistic-linear'" />
           <div>
             <strong>{{ exploreStore.installError ? t('skills.review.install.incomplete') : t('skills.review.install.progress', { current: exploreStore.installCurrent, total: exploreStore.installTotal }) }}</strong>
-            <span>{{ exploreStore.installProgress.message }}</span>
+            <span>{{ installMessage(exploreStore.installProgress.message, 'stages.' + exploreStore.installProgress.phase) }}</span>
           </div>
           <small v-if="exploreStore.installProgress.percent !== null && !exploreStore.installError">{{ exploreStore.installProgress.percent }}%</small>
         </div>
         <div v-if="isInstalling" class="install-feedback__track" :class="{ 'install-feedback__track--indeterminate': exploreStore.installProgress.percent === null }">
           <span :style="exploreStore.installProgress.percent === null ? undefined : { width: `${exploreStore.installProgress.percent}%` }"></span>
         </div>
-        <p v-if="exploreStore.installError" class="install-feedback__error">{{ exploreStore.installError }}</p>
+        <p v-if="exploreStore.installError" class="install-feedback__error">{{ installMessage(exploreStore.installError) }}</p>
         <div
           v-if="exploreStore.lastInstallBatchResult && exploreStore.lastInstallBatchResult.installedPaths.length > 0 && exploreStore.installError"
           class="install-feedback__partial-paths"
         >
-          <small>已完成路径（{{ exploreStore.lastInstallBatchResult.installedPaths.length }}）：{{ exploreStore.lastInstallBatchResult.installedPaths.join('、') }}</small>
+          <small>{{ t('skills.review.install.completedPaths', { count: exploreStore.lastInstallBatchResult.installedPaths.length }) }} · {{ exploreStore.lastInstallBatchResult.installedPaths.join(', ') }}</small>
         </div>
       </div>
 
@@ -267,7 +283,7 @@
           type="button"
           class="sheet-btn sheet-btn--ghost"
           :disabled="isInstalling"
-          @click="exploreStore.closeInstallDialog"
+          @click="cancelInstall"
         >
           {{ t('common.cancel', '取消') }}
         </button>
@@ -279,7 +295,7 @@
           @click="handleConfirm(true)"
         >
           <Icon icon="solar:restart-linear" />
-          <span>重试失败项 ({{ exploreStore.lastInstallBatchResult?.failedCount }})</span>
+          <span>{{ t('skills.review.install.retryFailed', { count: exploreStore.lastInstallBatchResult?.failedCount }) }}</span>
         </button>
 
         <button
@@ -292,7 +308,7 @@
             :icon="isInstalling ? 'solar:refresh-linear' : 'solar:cloud-download-linear'"
             :class="{ 'spin-glyph': isInstalling }"
           />
-          <span>{{ isInstalling ? t('skills.installingBtn') : t('skills.installConfirmBtn') }}</span>
+          <span>{{ isInstalling ? t('skills.installingBtn') : t('skills.reviewRevision') }}</span>
         </button>
       </footer>
     </div>
@@ -300,17 +316,24 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import { NModal, useMessage } from 'naive-ui'
+import { computed, h, nextTick, ref, watch } from 'vue'
+import { NModal, useDialog, useMessage } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import { useI18n } from 'vue-i18n'
 import { useSkillExploreStore } from '@/stores/skill-explore'
 import { useSkillsStore } from '@/stores/skills'
 import { useWorkspaceStore } from '@/stores/workspace'
-import type { InstallPreference } from '@/types/skills'
+import type { InstallPreference, SkillInstallReview } from '@/types/skills'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+
+function installMessage(text: string, fallback = 'recovery') {
+  return !text || (locale.value === 'en-US' && /\p{Script=Han}/u.test(text))
+    ? t('skills.review.install.' + fallback)
+    : text
+}
 const message = useMessage()
+const dialog = useDialog()
 const exploreStore = useSkillExploreStore()
 const skillsStore = useSkillsStore()
 const workspaceStore = useWorkspaceStore()
@@ -325,14 +348,27 @@ function createDraftPreference(): InstallPreference {
 
 const localPref = ref<InstallPreference>(createDraftPreference())
 
+let opener: HTMLElement | null = null
+function cancelInstall() {
+  if (!isInstalling.value) exploreStore.closeInstallDialog()
+}
+
 watch(
   () => exploreStore.installModalVisible,
   visible => {
     if (visible) {
+      opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
       workspaceStore.refreshFromStorage()
       localPref.value = createDraftPreference()
+    } else {
+      const target = opener
+      opener = null
+      void nextTick(() => {
+        if (!exploreStore.installModalVisible && target?.isConnected) target.focus()
+      })
     }
-  }
+  },
+  { flush: 'sync', immediate: true },
 )
 
 const activeProjectCwd = computed(() => {
@@ -441,33 +477,59 @@ function toggleAgent(agentKey: string) {
   }
 }
 
+function confirmSource(review: SkillInstallReview): Promise<boolean> {
+  if (!exploreStore.installModalVisible) return Promise.resolve(false)
+  const mode = review.targetMode
+  const target = mode === 'project' ? `${review.projectCwd}/.agents/skills`
+    : mode === 'global' ? '~/.agents/skills' : review.targetAgents.join(', ')
+  return new Promise(resolve => {
+    dialog.warning({
+      title: t('skills.reviewRevision'),
+      content: () => h('div', { style: 'overflow-wrap:anywhere' }, [
+        h('p', review.gitUrl + ' / ' + (review.subPath || '.')),
+        h('code', review.revision),
+        h('p', t('skills.reviewDestination', { target })),
+        h('pre', { style: 'white-space:pre-wrap;max-height:38vh;overflow:auto', tabindex: 0 }, review.text),
+      ]),
+      positiveText: t('skills.installConfirmBtn'),
+      negativeText: t('common.cancel'),
+      onPositiveClick: () => resolve(exploreStore.installModalVisible),
+      onNegativeClick: () => resolve(false),
+      onClose: () => resolve(false),
+      onAfterLeave: () => resolve(false),
+      maskClosable: false,
+    })
+  })
+}
+
 async function handleConfirm(onlyFailed = false) {
   const currentCwd = activeProjectCwd.value || undefined
 
   const res = await exploreStore.executeInstall({
     projectCwd: currentCwd,
     preference: localPref.value,
+    confirmSource,
     persistPreference: localPref.value.remember,
     onlyFailed,
   })
 
   if (res.status === 'skipped') {
     await skillsStore.scan(currentCwd)
-    message.info(res.message)
+    message.info(installMessage(res.message, 'skipped'))
     return
   }
 
   if (res.status === 'installed') {
     const scan = await skillsStore.scan(currentCwd)
     if (skillsStore.errorMessage) {
-      message.warning(t('skills.review.install.scanFailed', { error: skillsStore.errorMessage }))
+      message.warning(t('skills.review.install.scanFailed', { error: installMessage(skillsStore.errorMessage) }))
     } else {
       const scannedPaths = new Set(skillsStore.skills.map(skill => skill.path.replace(/\\/g, '/').toLowerCase()))
       const missedPaths = res.installedPaths.filter(path => !scannedPaths.has(path.replace(/\\/g, '/').toLowerCase()))
       if (missedPaths.length) {
         message.warning(t('skills.review.install.pathsMissed', { count: missedPaths.length }))
       } else {
-        message.success(t('skills.review.install.scanned', { message: res.message, count: scan.total }))
+        message.success(t('skills.review.install.scanned', { message: installMessage(res.message, 'installed'), count: scan.total }))
       }
     }
     const installedPathSet = new Set(res.installedPaths.map(path => path.replace(/\\/g, '/').toLowerCase()))
@@ -478,9 +540,9 @@ async function handleConfirm(onlyFailed = false) {
     exploreStore.activeMainTab = 'installed'
   } else if (res.status === 'partial') {
     await skillsStore.scan(currentCwd)
-    message.warning(res.message)
+    message.warning(installMessage(res.message, 'incomplete'))
   } else {
-    message.error(res.message || t('skills.review.install.failedHint'))
+    message.error(installMessage(res.message))
   }
 }
 </script>
@@ -825,22 +887,17 @@ async function handleConfirm(onlyFailed = false) {
 }
 
 .card-radio {
-  align-items: center;
-  border: 1.5px solid var(--lumina-text-tertiary);
-  border-radius: 50%;
-  display: flex;
+  accent-color: var(--lumina-primary);
   flex-shrink: 0;
-  height: 14px;
-  justify-content: center;
-  margin-top: 3px;
-  width: 14px;
+  height: 16px;
+  margin: 2px 0 0;
+  width: 16px;
 }
 
-.radio-dot {
-  background: var(--lumina-primary);
-  border-radius: 50%;
-  height: 6px;
-  width: 6px;
+.target-mode-card:focus-within,
+label:has(.hidden-input:focus-visible) {
+  outline: 2px solid var(--lumina-primary);
+  outline-offset: 2px;
 }
 
 .card-info {
@@ -1018,7 +1075,10 @@ async function handleConfirm(onlyFailed = false) {
 }
 
 .hidden-input {
-  display: none;
+  clip-path: inset(50%);
+  height: 1px;
+  position: absolute;
+  width: 1px;
 }
 
 .remember-row {

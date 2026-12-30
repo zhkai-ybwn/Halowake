@@ -1,3 +1,4 @@
+import { projectPathKey as repositoryKey } from '@/utils/project-path'
 import { computed, nextTick, ref } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
 import { useLocale } from '@/composables/useLocale'
@@ -13,11 +14,13 @@ import { normalizePath, getRepoDisplayName } from './utils'
 const MAX_RECENT_REPOS = 8
 
 function sameRepository(left: string, right: string) {
-  const normalize = (path: string) => {
-    const normalized = normalizePath(path).replace(/\/$/, '')
-    return /^(?:[a-z]:\/|\/\/)/i.test(normalized) ? normalized.toLowerCase() : normalized
-  }
-  return normalize(left) === normalize(right)
+  return repositoryKey(left) === repositoryKey(right)
+}
+
+interface SnapshotRequest {
+  id: number
+  queued: boolean
+  result: Promise<GitSnapshot | undefined>
 }
 
 export interface RecentGitRepo {
@@ -26,7 +29,7 @@ export interface RecentGitRepo {
   openedAt: number
 }
 
-export function useGitSnapshot() {
+export function useGitSnapshot(isActive = () => true) {
   const { t } = useLocale()
   const workspaceStore = useWorkspaceStore()
 
@@ -41,6 +44,7 @@ export function useGitSnapshot() {
   const recentRepos = ref<RecentGitRepo[]>([])
   const editingAliasPath = ref<string | null>(null)
   const aliasInputRefs = new Map<string, HTMLInputElement>()
+  const requests = new Map<string, SnapshotRequest>()
   let snapshotRequestId = 0
   let pendingSnapshotPath = ''
   let branchRequestId = 0
@@ -113,7 +117,7 @@ export function useGitSnapshot() {
     const normalizedPath = path.trim()
     if (!normalizedPath) return
 
-    const existingRepo = recentRepos.value.find(repo => normalizePath(repo.path).toLowerCase() === normalizePath(normalizedPath).toLowerCase())
+    const existingRepo = recentRepos.value.find(repo => repositoryKey(repo.path) === repositoryKey(normalizedPath))
     const nextRepo: RecentGitRepo = {
       path: normalizedPath,
       name: existingRepo?.name || getRepoDisplayName(normalizedPath),
@@ -121,7 +125,7 @@ export function useGitSnapshot() {
     }
     recentRepos.value = [
       nextRepo,
-      ...recentRepos.value.filter(repo => normalizePath(repo.path).toLowerCase() !== normalizePath(normalizedPath).toLowerCase()),
+      ...recentRepos.value.filter(repo => repositoryKey(repo.path) !== repositoryKey(normalizedPath)),
     ].slice(0, MAX_RECENT_REPOS)
     persistRecentRepos()
   }
@@ -140,14 +144,43 @@ export function useGitSnapshot() {
     return pending
   }
 
-  async function requestSnapshot(path: string, silent = false) {
+  async function requestSnapshot(path: string, silent = false, afterWrite = false) {
     if (!path) return
-
-    const requestId = ++snapshotRequestId
-    pendingSnapshotPath = path
     if (!silent) loading.value = true
-    error.value = ''
+    const key = repositoryKey(path)
+    const previous = requests.get(key)
+    // Join an in-flight read. A write needs a read started after that write.
+    if (previous?.id === snapshotRequestId && (!afterWrite || previous.queued)) {
+      return previous.result
+    }
 
+    const id = ++snapshotRequestId
+    pendingSnapshotPath = path
+    error.value = ''
+    const request: SnapshotRequest = {
+      id,
+      queued: !!previous,
+      result: previous
+        ? previous.result.then(() => {
+          if (id !== snapshotRequestId) return
+          request.queued = false
+          return readSnapshot(path, id)
+        })
+        : readSnapshot(path, id),
+    }
+    requests.set(key, request)
+    try {
+      return await request.result
+    } finally {
+      if (requests.get(key) === request) requests.delete(key)
+      if (id === snapshotRequestId) {
+        pendingSnapshotPath = ''
+        loading.value = false
+      }
+    }
+  }
+
+  async function readSnapshot(path: string, requestId: number) {
     try {
       const result = await loadGitSnapshot(path)
       if (requestId !== snapshotRequestId) return
@@ -185,7 +218,9 @@ export function useGitSnapshot() {
       })
 
       if (loadStats) {
-        void loadGitFileStats(root).then(stats => {
+        const paths = result.status.filter(file => file.unstaged && file.type !== 'untracked')
+          .flatMap(file => file.originalPath ? [file.path, file.originalPath] : [file.path])
+        void loadGitFileStats(root, paths).then(stats => {
           if (requestId === snapshotRequestId && snapshot.value) snapshot.value.fileStats = stats
         }).catch(statsError => console.error(statsError))
       }
@@ -197,11 +232,6 @@ export function useGitSnapshot() {
           ? describeError(err)
           : t('gitAssistant.repo.openFailed', { path, reason: describeError(err) })
       }
-    } finally {
-      if (requestId === snapshotRequestId) {
-        pendingSnapshotPath = ''
-        loading.value = false
-      }
     }
   }
 
@@ -209,9 +239,10 @@ export function useGitSnapshot() {
     await refreshCurrentSnapshot(path, silent)
   }
 
-  async function refreshCurrentSnapshot(path: string, silent = false) {
+  // Mutation callbacks must not reuse a snapshot started before the mutation.
+  async function refreshCurrentSnapshot(path: string, silent = false, afterWrite = true) {
     if (!sameRepository(path, repoPath.value) || (pendingSnapshotPath && !sameRepository(path, pendingSnapshotPath))) return
-    return requestSnapshot(path, silent)
+    return requestSnapshot(path, silent, afterWrite)
   }
 
   async function selectRepository(path: string) {
@@ -237,8 +268,8 @@ export function useGitSnapshot() {
   }
 
   async function handleRefresh() {
-    if (!repoPath.value) return
-    await loadSnapshotByPath(repoPath.value)
+    if (!isActive() || !repoPath.value) return
+    await refreshCurrentSnapshot(repoPath.value, false, false)
   }
 
   async function handleSwitchRecentRepo(path: string) {
@@ -247,8 +278,8 @@ export function useGitSnapshot() {
   }
 
   function renameRecentRepo(path: string, name: string) {
-    const normalizedPath = normalizePath(path).toLowerCase()
-    const repo = recentRepos.value.find(repo => normalizePath(repo.path).toLowerCase() === normalizedPath)
+    const normalizedPath = repositoryKey(path)
+    const repo = recentRepos.value.find(repo => repositoryKey(repo.path) === normalizedPath)
     if (repo) {
       repo.name = name
     }
@@ -286,8 +317,8 @@ export function useGitSnapshot() {
   }
 
   function removeRecentRepo(path: string) {
-    const normalizedPath = normalizePath(path).toLowerCase()
-    recentRepos.value = recentRepos.value.filter(repo => normalizePath(repo.path).toLowerCase() !== normalizedPath)
+    const normalizedPath = repositoryKey(path)
+    recentRepos.value = recentRepos.value.filter(repo => repositoryKey(repo.path) !== normalizedPath)
     persistRecentRepos()
   }
 

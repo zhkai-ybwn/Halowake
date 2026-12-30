@@ -114,6 +114,7 @@
 </template>
 
 <script setup lang="ts">
+import { projectPathKey as normalizePath } from '@/utils/project-path'
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
 import { computed, nextTick, onActivated, onMounted, reactive, ref } from 'vue'
 import { open } from '@tauri-apps/plugin-dialog'
@@ -162,7 +163,14 @@ interface ProjectScriptView {
   hiddenCount: number
 }
 
-const { t } = useLocale()
+const { t, locale } = useLocale()
+
+function projectIssue(detail: string) {
+  if (detail.includes('PROJECT_CONFIG_CHANGED')) return t('devdock.processes.rerunChanged')
+  if (locale.value !== 'en-US' || !/\p{Script=Han}/u.test(detail)) return detail
+  const code = detail.match(/^[A-Z][A-Z_]+(?=:)/)?.[0]
+  return [code, t('devdock.processes.operationFailed')].filter(Boolean).join(' · ')
+}
 const message = useMessage()
 const dialog = useDialog()
 const projects = ref<DevDockProject[]>([])
@@ -259,7 +267,9 @@ async function handleAddProject() {
   })
 
   if (typeof selected !== 'string') return
-  const normalized = normalizePath(selected)
+  const manifest = await loadProjectManifest(selected).catch(() => null)
+  const selectedPath = manifest?.projectPath || selected
+  const normalized = normalizePath(selectedPath)
   const existing = projects.value.find(project => normalizePath(project.path) === normalized)
   if (existing) {
     await scanProject(existing, { touch: true })
@@ -267,8 +277,8 @@ async function handleAddProject() {
   }
 
   const project = reactive<DevDockProject>({
-    path: selected,
-    name: getProjectDisplayName(selected),
+    path: selectedPath,
+    name: getProjectDisplayName(selectedPath),
     loading: true,
     error: '',
     manifest: null,
@@ -288,7 +298,12 @@ async function handleAddProject() {
       openedAt: project.openedAt,
     })
     persisted = true
-    await scanProject(project, { touch: true })
+    if (manifest) {
+      project.manifest = manifest
+      project.error = manifest.configError || ''
+      project.scanned = true
+      project.loading = false
+    } else await scanProject(project, { touch: true })
     if (project.manifest?.name) {
       project.name = project.manifest.name
       void saveDevDockProject({
@@ -307,7 +322,7 @@ async function handleAddProject() {
     }
     const rawMsg = err instanceof Error ? err.message : String(err)
     const cleanMsg = rawMsg.replace(/^加载项目配置任务异常:\s*/, '')
-    message.error(reportError('devdock.add-project', cleanMsg), { duration: 6000 })
+    message.error(projectIssue(reportError('devdock.add-project', cleanMsg)), { duration: 6000 })
   }
 }
 
@@ -339,7 +354,7 @@ async function scanProject(project: DevDockProject, options: { touch?: boolean }
   } catch (err) {
     project.manifest = null
     const rawMsg = err instanceof Error ? err.message : String(err)
-    project.error = rawMsg.replace(/^加载项目配置任务异常:\s*/, '')
+    project.error = projectIssue(rawMsg.replace(/^加载项目配置任务异常:\s*/, ''))
   } finally {
     project.loading = false
     project.scanned = true
@@ -397,7 +412,7 @@ async function finishEditAlias(project: DevDockProject) {
     const originalName = aliasOriginalNames.get(key)
     if (originalName !== undefined) project.name = originalName
     aliasOriginalNames.delete(key)
-    message.error(reportError('devdock.rename-project', err))
+    message.error(projectIssue(reportError('devdock.rename-project', err)))
   }
 }
 
@@ -425,7 +440,7 @@ async function removeProject(path: string) {
     await invokeRemoveDevDockProject(path)
   } catch (err) {
     projects.value = previous
-    message.error(reportError('devdock.remove-project', err))
+    message.error(projectIssue(reportError('devdock.remove-project', err)))
   }
 }
 
@@ -650,17 +665,20 @@ function openRecentDrawer() {
 }
 
 async function startProjectCommand(command: {
+  expectedRevision?: string
   projectPath: string
   commandId: string
 }) {
   const key = getScriptKey(command.projectPath, command.commandId)
+  if (startingScripts.has(key)) return
   startingScripts.add(key)
   try {
     const process = await invokeStartProjectCommand(command)
     updateProcess(process)
     processInspectorOpen.value = true
   } catch (err) {
-    message.error(reportError('devdock.start', err), { duration: 8000 })
+    const detail = reportError('devdock.start', err)
+    message.error(projectIssue(detail), { duration: 8000 })
   } finally {
     startingScripts.delete(key)
     await refreshProcesses()
@@ -683,11 +701,12 @@ useVisiblePolling(refreshProcesses, 5000)
 useVisiblePolling(() => refreshProcessLogs(logProcessId.value), 1000, () => logModalOpen.value && Boolean(logProcessId.value), false)
 
 async function stopProcess(processId: string) {
+  if (processBusy.has(processId)) return
   processBusy.add(processId)
   try {
     await stopProjectProcess(processId)
   } catch (err) {
-    message.error(reportError('devdock.stop', err), { duration: 8000 })
+    message.error(projectIssue(reportError('devdock.stop', err)), { duration: 8000 })
   } finally {
     processBusy.delete(processId)
     await refreshProcesses()
@@ -696,11 +715,12 @@ async function stopProcess(processId: string) {
 }
 
 async function restartProcess(processId: string) {
+  if (processBusy.has(processId)) return
   processBusy.add(processId)
   try {
     updateProcess(await restartProjectProcess(processId))
   } catch (err) {
-    message.error(reportError('devdock.restart', err), { duration: 8000 })
+    message.error(projectIssue(reportError('devdock.restart', err)), { duration: 8000 })
   } finally {
     processBusy.delete(processId)
     await refreshProcesses()
@@ -729,7 +749,7 @@ async function openProcessLogs(processId: string) {
     logModalOpen.value = true
     logProcessId.value = processId
   } catch (err) {
-    message.error(reportError('devdock.open-logs', err))
+    message.error(projectIssue(reportError('devdock.open-logs', err)))
   }
 }
 
@@ -795,12 +815,40 @@ function isHistoryItemRunning(item: DevDockRunHistoryRecord) {
   return isScriptRunning(item.projectPath, item.commandId)
 }
 
+let reviewSequence = 0
+
 async function startHistoryCommand(item: DevDockRunHistoryRecord) {
-  await startProjectCommand({
-    projectPath: item.projectPath,
-    commandId: item.commandId,
-  })
-  recentDrawerOpen.value = false
+  const sequence = ++reviewSequence
+  const { projectPath, commandId } = item
+  try {
+    const manifest = await loadProjectManifest(projectPath, commandId)
+    if (sequence !== reviewSequence) return
+    const current = manifest.commands.find(command => command.id === commandId)
+    if (!current?.configRevision) throw new Error('COMMAND_NOT_FOUND')
+    const expectedRevision = current.configRevision
+    const run = async () => {
+      if (sequence !== reviewSequence) return
+      ++reviewSequence
+      await startProjectCommand({ projectPath, commandId, expectedRevision })
+      recentDrawerOpen.value = false
+    }
+    if (item.configRevision === expectedRevision) return run()
+    const unknown = t('devdock.processes.rerunUnknown')
+    const previous = [item.executor, item.commandPreview || unknown, item.workingDirectory || unknown].join(' · ')
+    const next = [current.executor, current.commandPreview, current.workingDirectory].join(' · ')
+    dialog.warning({
+      title: t('devdock.processes.rerunReview'),
+      content: t('devdock.processes.rerunDiff', { previous, next }),
+      positiveText: t('devdock.actions.run'),
+      negativeText: t('common.cancel'),
+      onPositiveClick: run,
+      onNegativeClick: () => { if (sequence === reviewSequence) ++reviewSequence },
+    })
+  } catch (error) {
+    if (sequence !== reviewSequence) return
+    reportError('devdock.review', error)
+    message.error(t('devdock.processes.rerunUnavailable'))
+  }
 }
 
 function handleClearRunHistory() {
@@ -816,7 +864,7 @@ function handleClearRunHistory() {
         await refreshRunHistory()
         message.success(t('devdock.processes.clearHistorySuccess') || '运行历史已清空')
       } catch (err) {
-        message.error(reportError('devdock.clear-history', err))
+        message.error(projectIssue(reportError('devdock.clear-history', err)))
       }
     },
   })
@@ -866,9 +914,6 @@ function getProjectDisplayName(path: string) {
   return parts[parts.length - 1] || path
 }
 
-function normalizePath(path: string) {
-  return path.replace(/\\/g, '/').toLowerCase()
-}
 
 async function runWithConcurrency<T>(items: T[], limit: number, worker: (item: T) => Promise<void>) {
   const pending = [...items]

@@ -231,8 +231,8 @@ async function saveCurrentPrompt() {
     }
     message.success(t('codexReport.promptSaved'))
     emit('update:show', false)
-  } catch (err) {
-    message.error(String(err))
+  } catch {
+    message.error(t('codexReport.templateFailed'))
   }
 }
 
@@ -264,8 +264,8 @@ async function handleCreateTemplate() {
     emit('update:activePrompt', newTemplate.content)
     showCreateTemplateModal.value = false
     message.success(t('common.savedSuccessfully'))
-  } catch (err) {
-    message.error(String(err))
+  } catch {
+    message.error(t('codexReport.templateFailed'))
   }
 }
 
@@ -288,8 +288,8 @@ function handleDeleteTemplate(template: CodexReportPromptTemplate) {
           }
         }
         message.success(t('codexReport.deleteTemplateSuccess'))
-      } catch (err) {
-        message.error(String(err))
+      } catch {
+        message.error(t('codexReport.templateFailed'))
       }
     },
   })
@@ -311,8 +311,8 @@ function handleRestoreBuiltin() {
           emit('update:activePrompt', curr.content)
         }
         message.success(t('codexReport.restoreBuiltinSuccess'))
-      } catch (err) {
-        message.error(String(err))
+      } catch {
+        message.error(t('codexReport.templateFailed'))
       }
     },
   })

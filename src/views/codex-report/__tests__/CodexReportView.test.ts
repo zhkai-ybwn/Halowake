@@ -5,14 +5,15 @@ import CodexReportView from '../CodexReportView.vue'
 import CodexReportFilterStrip from '../components/CodexReportFilterStrip.vue'
 import CodexSessionList from '../components/CodexSessionList.vue'
 import { loadCodexProjects, loadCodexReportSessions } from '@/services/codex-report-service'
-import { renderWorkRecord } from '@/utils/codex-report'
+import { renderWorkRecord, sessionSelectionKey } from '@/utils/codex-report'
 import type { CodexReportSession } from '@/types/codex-report'
 import type { FullReportCopyRequest } from '../work-record.worker'
 
 vi.mock('@/composables/useLocale', () => ({ useLocale: () => ({ t: (key: string) => key }) }))
+const { reportIssue, reportWarning } = vi.hoisted(() => ({ reportIssue: vi.fn(), reportWarning: vi.fn() }))
 vi.mock('naive-ui', async importOriginal => ({
   ...await importOriginal<typeof import('naive-ui')>(),
-  useMessage: () => ({ warning: vi.fn(), error: vi.fn(), success: vi.fn() }),
+  useMessage: () => ({ warning: reportWarning, error: reportIssue, success: vi.fn() }),
 }))
 vi.mock('@/services/codex-report-service', () => ({
   loadCodexProjects: vi.fn(), loadCodexReportSessions: vi.fn(), loadCodexReportTemplates: vi.fn(),
@@ -33,7 +34,8 @@ const record = (wrapper: ReturnType<typeof mountView>) => wrapper.findComponent(
 beforeEach(() => {
   localStorage.clear()
   vi.mocked(renderWorkRecord).mockClear()
-  vi.mocked(loadCodexProjects).mockResolvedValue([])
+  reportWarning.mockClear()
+  vi.mocked(loadCodexProjects).mockReset().mockResolvedValue([])
   vi.mocked(loadCodexReportSessions).mockReset()
   vi.mocked(loadCodexReportSessions).mockResolvedValue([makeSession('first'), makeSession('second'), makeSession('partial', [])])
 })
@@ -45,12 +47,204 @@ afterEach(() => {
 })
 
 describe('work report filter state', () => {
+  it('only requests the full project inventory when opening the filter, including after a date change', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    let finish!: (rows: Awaited<ReturnType<typeof loadCodexProjects>>) => void
+    vi.mocked(loadCodexProjects).mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+    const wrapper = mountView()
+    try {
+      await flushPromises()
+      const strip = wrapper.findComponent(CodexReportFilterStrip)
+      expect(strip.props('allProjectCount')).toBeNull()
+      const start = new Date(2026, 6, 2).getTime()
+      strip.vm.$emit('update:dateRange', [start, start])
+      await wrapper.vm.$nextTick()
+      await vi.advanceTimersByTimeAsync(151)
+      expect(loadCodexReportSessions).toHaveBeenCalledTimes(2)
+      expect(loadCodexProjects).not.toHaveBeenCalled()
+      strip.vm.$emit('open-project-modal')
+      await wrapper.vm.$nextTick()
+      const modal = wrapper.findComponent({ name: 'CodexProjectFilterModal' })
+      expect(modal.props('loading')).toBe(true)
+      expect(loadCodexProjects).toHaveBeenCalledTimes(1)
+      finish([{ name: 'other', cwd: 'D:/other', sessionCount: 1 }])
+      await flushPromises()
+      expect(modal.props('loading')).toBe(false)
+      expect(strip.props('allProjectCount')).toBe(4)
+      modal.vm.$emit('update:show', false)
+      await wrapper.vm.$nextTick()
+      strip.vm.$emit('open-project-modal')
+      await flushPromises()
+      expect(loadCodexProjects).toHaveBeenCalledTimes(1)
+      modal.vm.$emit('update:show', false)
+      wrapper.findComponent({ name: 'CodexSessionList' }).vm.$emit('load')
+      await flushPromises()
+      expect(loadCodexProjects).toHaveBeenCalledTimes(1)
+      expect(strip.props('allProjectCount')).toBeNull()
+      strip.vm.$emit('open-project-modal')
+      await flushPromises()
+      expect(loadCodexProjects).toHaveBeenCalledTimes(2)
+      expect(strip.props('allProjectCount')).toBe(3)
+    } finally { wrapper.unmount() }
+  })
+
+  it('uses the UI translation for a failed load and clears the copy source', async () => {
+    vi.mocked(loadCodexReportSessions).mockRejectedValueOnce(new Error('读取失败'))
+    const wrapper = mountView()
+    try {
+      await flushPromises()
+      expect(reportIssue).toHaveBeenCalledWith('codexReport.loadFailed')
+      expect(record(wrapper)).toBe('')
+    } finally { wrapper.unmount() }
+  })
+
+  it('switches report language without rewriting templates or other language drafts', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    const editor = wrapper.findComponent({ name: 'CodexReportEditor' })
+    wrapper.findComponent({ name: 'CodexPromptDrawer' }).vm.$emit('update:activePrompt', '保留 custom')
+    editor.vm.$emit('update:workRecord', '原稿')
+    editor.vm.$emit('update:outputLanguage', 'en-US')
+    await flushPromises()
+    expect(record(wrapper)).toContain('## Summary')
+    expect(editor.props('webAiPrompt')).toBe('保留 custom')
+    editor.vm.$emit('update:outputLanguage', 'zh-CN')
+    await flushPromises()
+    expect(record(wrapper)).toBe('原稿')
+    wrapper.unmount()
+  })
+
+  it('keeps daily drafts scoped to the loaded local range and provider, even while loading', async () => {
+    const wrapper = mountView()
+    await flushPromises()
+    const editor = wrapper.findComponent({ name: 'CodexReportEditor' })
+    const filter = wrapper.findComponent(CodexReportFilterStrip)
+    async function change(day: number, provider: string) {
+      const start = new Date(2026, 11, day).getTime()
+      filter.vm.$emit('update:dateRange', [start, start])
+      filter.vm.$emit('update:selectedProvider', provider)
+      await wrapper.vm.$nextTick()
+      expect(editor.props('busy')).toBe(true)
+      await new Promise(resolve => setTimeout(resolve, 175))
+      await flushPromises()
+      expect(editor.props('scopeLabel')).toContain('2026-12-' + day)
+    }
+    try {
+      await change(20, 'codex')
+      editor.vm.$emit('update:workRecord', 'draft A')
+      await change(21, 'codex')
+      expect(record(wrapper)).not.toContain('draft A')
+      editor.vm.$emit('update:workRecord', 'draft B')
+      await change(20, 'claude')
+      expect(record(wrapper)).not.toContain('draft')
+      await change(20, 'codex')
+      expect(record(wrapper)).toBe('draft A')
+      await change(21, 'codex')
+      expect(record(wrapper)).toBe('draft B')
+    } finally { wrapper.unmount() }
+  })
+
+  it('attributes a cross-year session once by its local start and discloses the rule', async () => {
+    const dec = new Date(2026, 11, 31, 23, 55)
+    const jan = new Date(2027, 0, 1, 0, 10)
+    const full = { ...makeSession('overlap'), startedAt: dec.toISOString(), endedAt: jan.toISOString() }
+    vi.mocked(loadCodexReportSessions).mockResolvedValue([full])
+    const wrapper = mountView()
+    await flushPromises()
+    const from = new Date(2026, 11, 1).getTime()
+    wrapper.findComponent(CodexReportFilterStrip).vm.$emit('update:dateRange', [from, new Date(2027, 0, 31).getTime()])
+    await new Promise(resolve => setTimeout(resolve, 180))
+    await flushPromises()
+    const editor = wrapper.findComponent({ name: 'CodexReportEditor' })
+    expect(editor.props('months')).toMatchObject([{ label: '2026-12', count: 1 }])
+    expect(record(wrapper)).toContain('开始月')
+    expect(record(wrapper)).toContain('2027-01-01')
+    expect(record(wrapper).match(/项目：overlap/g)).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('keeps same-name projects separate in drafts, preview, persisted filters and full copy', async () => {
+    const a = { ...makeSession('app', ['alpha-only']), cwd: 'D:/A/app' }
+    const b = { ...makeSession('app', ['beta-only']), cwd: 'D:/B/app' }
+    const missing = { ...makeSession('app', ['unknown-only']), cwd: null }
+    vi.mocked(loadCodexReportSessions).mockResolvedValue([a, b, missing])
+    vi.mocked(loadCodexProjects).mockResolvedValue([{ name: 'app', cwd: 'd:\\A\\app\\', sessionCount: 1 }])
+    const wrapper = mountView()
+    await flushPromises()
+    const modal = wrapper.findComponent({ name: 'CodexProjectFilterModal' })
+    expect(modal.props('projects')).toHaveLength(3)
+    expect(record(wrapper)).toContain('涉及项目：3')
+    expect(record(wrapper)).toContain('D:/A/app')
+    const editor = wrapper.findComponent({ name: 'CodexReportEditor' })
+    editor.vm.$emit('update:workRecord', 'draft with beta-only')
+    modal.vm.$emit('update:selectedProjects', ['path:d:/a/app'])
+    await flushPromises()
+    expect(record(wrapper)).toContain('alpha-only')
+    expect(record(wrapper)).not.toContain('beta-only')
+    expect(record(wrapper)).not.toContain('unknown-only')
+    expect(wrapper.findComponent({ name: 'CodexSessionList' }).props('includedSessions')).toEqual([a])
+    const worker = {
+      onmessage: null as ((event: {data: string}) => void) | null,
+      postMessage: vi.fn((request: FullReportCopyRequest) => {
+        worker.onmessage?.({ data: renderWorkRecord(request.sessions, ...request.range) })
+      }),
+      terminate: vi.fn(),
+    }
+    vi.stubGlobal('Worker', vi.fn(function () { return worker }))
+    vi.stubGlobal('ClipboardItem', undefined)
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
+    editor.vm.$emit('copy-full-report')
+    await flushPromises()
+    expect(worker.postMessage.mock.calls[0]?.[0].sessions).toEqual([a])
+    expect(write.mock.calls[0]?.[0]).not.toContain('beta-only')
+    wrapper.unmount()
+    const restored = mountView()
+    await flushPromises()
+    expect(record(restored)).toContain('alpha-only')
+    expect(record(restored)).not.toContain('beta-only')
+    restored.unmount()
+  })
+
+  it('asks for a new selection instead of expanding a saved ambiguous project name', async () => {
+    localStorage.setItem('lumina.codex-report.selected-projects.v1', JSON.stringify({ version: 2, projects: ['app'] }))
+    vi.mocked(loadCodexReportSessions).mockResolvedValue(['A', 'B'].map(part => ({ ...makeSession('app'), cwd: '/'+part+'/app' })))
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'CodexProjectFilterModal' }).props('show')).toBe(true)
+    expect(wrapper.findComponent({ name: 'CodexSessionList' }).props('includedSessions')).toEqual([])
+    wrapper.unmount()
+  })
+
+  it.each(['{', '{"version":3,"projects":"invalid"}', '{"version":4,"projects":["app"]}'])(
+    'asks for a selection when the saved project filter cannot be interpreted (%s)', async raw => {
+      localStorage.setItem('lumina.codex-report.selected-projects.v1', raw)
+      const wrapper = mountView()
+      await flushPromises()
+      expect(wrapper.findComponent({ name: 'CodexProjectFilterModal' }).props('show')).toBe(true)
+      expect(wrapper.findComponent({ name: 'CodexSessionList' }).props('includedSessions')).toEqual([])
+      wrapper.unmount()
+    })
+
+  it('does not migrate a name to a path from an incomplete project inventory', async () => {
+    localStorage.setItem('lumina.codex-report.selected-projects.v1', JSON.stringify({ version: 2, projects: ['app'] }))
+    vi.mocked(loadCodexProjects).mockImplementationOnce(async warn => {
+      warn?.(['source unavailable'])
+      return []
+    })
+    vi.mocked(loadCodexReportSessions).mockResolvedValue([makeSession('app')])
+    const wrapper = mountView()
+    await flushPromises()
+    expect(wrapper.findComponent({ name: 'CodexProjectFilterModal' }).props('show')).toBe(true)
+    expect(wrapper.findComponent({ name: 'CodexSessionList' }).props('includedSessions')).toEqual([])
+    wrapper.unmount()
+  })
+
   it('refreshes generated text after project/keyword filters and manual exclusion', async () => {
     const wrapper = mountView()
     await flushPromises()
     expect(record(wrapper)).toContain('纳入会话总数：2')
     expect(renderWorkRecord).toHaveBeenCalledTimes(1)
-    wrapper.findComponent({ name: 'CodexProjectFilterModal' }).vm.$emit('update:selectedProjects', ['second'])
+    wrapper.findComponent({ name: 'CodexProjectFilterModal' }).vm.$emit('update:selectedProjects', ['path:d:/second'])
     await flushPromises()
     expect(record(wrapper)).toContain('纳入会话总数：1')
     expect(record(wrapper)).not.toContain('项目：first')
@@ -77,6 +271,19 @@ describe('work report filter state', () => {
     strip.vm.$emit('update:autoExcludeInvalid', true)
     await flushPromises()
     expect(record(wrapper)).toBe('manually edited')
+    expect(reportWarning).toHaveBeenCalledWith('codexReport.filtersChangedAfterEdit')
+    reportWarning.mockClear()
+    const editor = wrapper.findComponent({ name: 'CodexReportEditor' })
+    editor.vm.$emit('update:outputLanguage', 'en-US')
+    await flushPromises()
+    strip.vm.$emit('update:autoExcludeInvalid', false)
+    await flushPromises()
+    expect(reportWarning).not.toHaveBeenCalled()
+    editor.vm.$emit('update:workRecord', 'English draft')
+    strip.vm.$emit('update:autoExcludeInvalid', true)
+    await flushPromises()
+    expect(reportWarning).toHaveBeenCalledWith('codexReport.filtersChangedAfterEdit')
+    expect(record(wrapper)).toBe('English draft')
     expect(wrapper.findComponent({ name: 'CodexSessionList' }).props('includedSessions')).toHaveLength(2)
     wrapper.unmount()
   })
@@ -167,7 +374,7 @@ describe('work report filter state', () => {
     expect(record(wrapper)).not.toContain('项目：august')
     expect(renderWorkRecord).toHaveBeenCalledTimes(2)
 
-    wrapper.findComponent({ name: 'CodexSessionList' }).vm.$emit('update:includedIds', ['codex:july', 'codex:august'])
+    wrapper.findComponent({ name: 'CodexSessionList' }).vm.$emit('update:includedIds', [first, later].map(sessionSelectionKey))
     await flushPromises()
     expect(renderWorkRecord).toHaveBeenCalledTimes(2)
 
@@ -193,7 +400,7 @@ describe('work report filter state', () => {
     editor.vm.$emit('copy-full-report')
     await flushPromises()
     expect(worker.postMessage.mock.calls[0]?.[0]).toEqual({
-      range: [from, to], sessions: [later, first], prompt: 'codexReport.workOutcomesPrompt',
+      range: [from, to], sessions: [later, first], outputLanguage: 'zh-CN', prompt: 'codexReport.workOutcomesPrompt',
     })
     expect(write).toHaveBeenCalledOnce()
     const copied = await clipboardItem.mock.calls[0][0]['text/plain']
@@ -231,7 +438,7 @@ describe('work report date shortcuts and session list', () => {
     const wrapper = shallowMount(CodexSessionList, {
       props: {
         loading: false, sessions, filteredSessions: sessions, includedSessions: [sessions[0]],
-        excludedSessions: sessions.slice(1), listSessions: sessions, includedIds: ['codex:project-0'],
+        excludedSessions: sessions.slice(1), listSessions: sessions, includedIds: [sessionSelectionKey(sessions[0]!)],
         sessionView: 'all', selectedProjects: null, allProjectCount: 1000,
       },
       global: { stubs: { Icon: true }, renderStubDefaultSlot: true },

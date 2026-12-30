@@ -64,7 +64,7 @@ fn read_package_commands(root: &Path) -> Result<Option<Vec<ProjectCommand>>, Str
     let package_manager = detect_package_manager(root);
     Ok(Some(scripts.iter().filter_map(|(name, value)| {
         if !is_safe_package_script_name(name) { return None; }
-        value.as_str().map(|_script| ProjectCommand { id: format!("package:{name}"), name: name.clone(), executor: "package-script".to_string(), source: "package-json".to_string(), source_label: "package.json".to_string(), command_preview: format!("{package_manager} run {name}"), working_directory: root.to_string_lossy().to_string(), run_policy: ProjectRunPolicy::Singleton, config_revision: revision.clone(), environment_keys: Vec::new() })
+        value.as_str().map(|_script| ProjectCommand { id: format!("package:{name}"), name: name.clone(), executor: "package-script".to_string(), source: "package-json".to_string(), source_label: "package.json".to_string(), command_preview: crate::diagnostics::diagnostic(&format!("{package_manager} run {name}")), working_directory: root.to_string_lossy().to_string(), run_policy: ProjectRunPolicy::Singleton, config_revision: revision.clone(), environment_keys: Vec::new() })
     }).collect()))
 }
 
@@ -116,7 +116,7 @@ fn append_preview_args(mut preview: String, args: &[String]) -> String {
         if arg.chars().any(char::is_whitespace) { preview.push_str(&format!("\"{}\"", arg.replace('"', "\\\""))); }
         else { preview.push_str(arg); }
     }
-    preview
+    crate::diagnostics::diagnostic(&preview)
 }
 
 pub fn project_revision(root: &Path) -> String {
@@ -144,6 +144,17 @@ mod tests {
         assert!(is_safe_package_script_name("dev:api"));
         assert!(!is_safe_package_script_name("safe & calc"));
         assert!(!is_safe_package_script_name("dev|whoami"));
+    }
+
+    #[test]
+    fn diagnostic_preview_masks_secrets_and_paths_without_changing_arguments() {
+        let args = ["--port", "8000", "--api-key", "FIXTURE secret", "--password=FIXTURE",
+            "C:\\Users\\FIXTURE\\demo", "https://u:FIXTURE@example.test"].map(String::from);
+        let preview = append_preview_args("python -m demo".into(), &args);
+        assert!(preview.contains("--port 8000"));
+        assert!(!preview.contains("FIXTURE"));
+        assert_eq!(args[3], "FIXTURE secret");
+        assert!(append_preview_args("python".into(), &["界".repeat(5000)]).chars().count() <= 2048);
     }
 
     #[test]

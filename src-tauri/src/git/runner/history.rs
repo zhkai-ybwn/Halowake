@@ -13,6 +13,7 @@ pub fn load_git_log(payload: &GitLogPayload) -> Result<Vec<GitLogEntry>, String>
     }
 
     let mut args = vec![
+        "--literal-pathspecs".to_string(),
         "log".to_string(),
         "--max-count=1000".to_string(),
         "--date=iso-strict".to_string(),
@@ -89,7 +90,7 @@ pub fn load_git_commit_file_diff(payload: &GitCommitFileDiffPayload) -> Result<G
     let diff = run_git_raw(
         &payload.repo_path,
         &[
-            "show",
+            "--literal-pathspecs", "show", "--no-ext-diff", "--no-textconv",
             "--format=",
             if payload.full_context.unwrap_or(false) { "--unified=2147483647" } else { "--unified=3" },
             "--no-color",

@@ -12,7 +12,7 @@
       <div class="about-row">
         <dt>
           <span>{{ t('settings.about.version') }}</span>
-          <small class="version-value">v{{ applicationVersion }}</small>
+          <small class="version-value">{{ applicationVersion ? 'v' + applicationVersion : t('settings.about.versionUnavailable') }}</small>
         </dt>
         <dd class="version-actions">
           <button
@@ -70,7 +70,17 @@
         <dt>{{ t('settings.about.license') }}</dt>
         <dd class="license-value">MIT License</dd>
       </div>
+      <div class="about-row">
+        <dt>{{ t('settings.about.thirdParty') }}</dt>
+        <dd>
+          <button type="button" data-notices :aria-expanded="showNotices" :disabled="loadingNotices" @click="toggleNotices">
+            {{ t(showNotices ? 'settings.about.collapseNotices' : 'settings.about.readNotices') }}
+          </button>
+        </dd>
+      </div>
     </dl>
+    <p v-if="noticeFailed" role="alert" class="notice-error">{{ t('settings.about.noticesFailed') }}</p>
+    <pre v-if="showNotices" class="notices" tabindex="0">{{ notices }}</pre>
   </section>
 </template>
 
@@ -88,25 +98,51 @@ const REPOSITORY_URL = 'https://github.com/zhkai-ybwn/Halowake'
 const { t } = useI18n({ useScope: 'global' })
 const message = useMessage()
 const updaterStore = useUpdaterStore()
-const applicationVersion = ref('—')
+const applicationVersion = ref('')
+
+const notices = ref('')
+const showNotices = ref(false)
+const loadingNotices = ref(false)
+const noticeFailed = ref(false)
+
+async function toggleNotices() {
+  if (loadingNotices.value) return
+  if (notices.value) {
+    showNotices.value = !showNotices.value
+    return
+  }
+  loadingNotices.value = true
+  noticeFailed.value = false
+  try {
+    const response = await fetch('/third-party-manifest.json', { redirect: 'error', credentials: 'omit' })
+    if (!response.ok) throw new Error('Missing notices')
+    const { noticesText: text } = await response.json()
+    if (typeof text !== 'string' || !text.startsWith('Halowake third-party notices\n')) {
+      throw new Error('Invalid notice manifest')
+    }
+    notices.value = text
+    showNotices.value = true
+  } catch {
+    noticeFailed.value = true
+  } finally {
+    loadingNotices.value = false
+  }
+}
 
 onMounted(async () => {
   try {
     applicationVersion.value = await getApplicationVersion()
   } catch {
-    applicationVersion.value = t('settings.about.versionUnavailable')
+    applicationVersion.value = ''
   }
 })
 
 async function handleCheckForUpdates() {
-  try {
-    const hasUpdate = await updaterStore.checkForUpdates({ silent: false, openModalIfAvailable: true })
-    if (!hasUpdate) {
-      message.success(t('updater.alreadyLatest'))
-    }
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : String(error)
-    message.error(t('updater.checkFailed', { error: detail }))
+  const status = await updaterStore.checkForUpdates({ openModalIfAvailable: true })
+  if (status === 'latest') message.success(t('updater.alreadyLatest'))
+  else if (status === 'versionUnavailable') message.error(t('settings.about.versionUnavailable'))
+  else if (status === 'noManifest' || status === 'unsupported' || status === 'failed') {
+    message.error(t(`updater.checkResult.${status}`))
   }
 }
 
@@ -126,6 +162,18 @@ async function openLink(url: string) {
   border: 1px solid var(--lumina-separator);
   border-radius: var(--lumina-radius-md);
   overflow: hidden;
+}
+
+.notices,
+.notice-error {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+  max-height: 45vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 12px 20px;
+  white-space: pre-wrap;
 }
 
 .about-identity {

@@ -12,6 +12,8 @@ use serde_json::{json, Value};
 
 use super::AppDatabase;
 
+mod candidates;
+
 const FTS_FINGERPRINT_META_KEY: &str = "skill_registry_fts_fingerprint_v2";
 
 /// Process-level cache of database paths whose FTS5 content consistency has been verified.
@@ -982,108 +984,7 @@ pub fn query_skill_registry_candidates_with_conn(
     fts_match_expr: Option<&str>,
     filter: &SkillRegistryFilter<'_>,
 ) -> Result<Vec<SkillRegistryCandidateRow>, String> {
-    let limit = if filter.limit == 0 { 200 } else { filter.limit };
-    let match_expr = fts_match_expr.map(str::trim).filter(|s| !s.is_empty());
-
-    let mut out = Vec::new();
-    if let Some(expr) = match_expr {
-        let mut statement = connection
-            .prepare_cached(
-                "SELECT
-                    e.id, e.name, e.title_zh, e.description, e.stage, e.category,
-                    e.tags_text, e.guide_text, e.repo_key, e.repo_stars, e.spec_score,
-                    e.payload_json,
-                    bm25(skill_registry_fts, 10.0, 8.0, 6.0, 4.0, 1.0) AS raw_bm25
-                 FROM skill_registry_fts
-                 JOIN skill_registry_entries e ON e.rowid = skill_registry_fts.rowid
-                 WHERE skill_registry_fts MATCH ?1
-                   AND (?2 IS NULL OR e.stage = ?2)
-                   AND (?3 IS NULL OR e.category = ?3)
-                 ORDER BY raw_bm25 ASC, e.rowid ASC",
-            )
-            .map_err(|error| format!("准备 FTS 技能候选查询失败: {error}"))?;
-
-        let rows = statement
-            .query_map(params![expr, filter.stage, filter.category], |row| {
-                Ok(SkillRegistryCandidateRow {
-                    id: row.get(0)?,
-                    name: row.get(1)?,
-                    title_zh: row.get(2)?,
-                    description: row.get(3)?,
-                    stage: row.get(4)?,
-                    category: row.get(5)?,
-                    tags_text: row.get(6)?,
-                    guide_text: row.get(7)?,
-                    repo_key: row.get(8)?,
-                    repo_stars: row.get(9)?,
-                    spec_score: row.get(10)?,
-                    payload_json: row.get(11)?,
-                    bm25_raw: row.get(12)?,
-                })
-            })
-            .map_err(|error| format!("执行 FTS 技能候选查询失败: {error}"))?;
-
-        for row in rows {
-            let candidate = row.map_err(|error| format!("读取 FTS 技能候选失败: {error}"))?;
-            if let Some(allowed) = filter.allowed_ids {
-                if !allowed.contains(&candidate.id) {
-                    continue;
-                }
-            }
-            out.push(candidate);
-            if out.len() >= limit {
-                break;
-            }
-        }
-    } else {
-        let mut statement = connection
-            .prepare_cached(
-                "SELECT
-                    e.id, e.name, e.title_zh, e.description, e.stage, e.category,
-                    e.tags_text, e.guide_text, e.repo_key, e.repo_stars, e.spec_score,
-                    e.payload_json
-                 FROM skill_registry_entries e
-                 WHERE (?1 IS NULL OR e.stage = ?1)
-                   AND (?2 IS NULL OR e.category = ?2)
-                 ORDER BY e.rowid ASC",
-            )
-            .map_err(|error| format!("准备技能过滤查询失败: {error}"))?;
-
-        let rows = statement
-            .query_map(params![filter.stage, filter.category], |row| {
-                Ok(SkillRegistryCandidateRow {
-                    id: row.get(0)?,
-                    name: row.get(1)?,
-                    title_zh: row.get(2)?,
-                    description: row.get(3)?,
-                    stage: row.get(4)?,
-                    category: row.get(5)?,
-                    tags_text: row.get(6)?,
-                    guide_text: row.get(7)?,
-                    repo_key: row.get(8)?,
-                    repo_stars: row.get(9)?,
-                    spec_score: row.get(10)?,
-                    payload_json: row.get(11)?,
-                    bm25_raw: 0.0,
-                })
-            })
-            .map_err(|error| format!("执行技能过滤查询失败: {error}"))?;
-
-        for row in rows {
-            let candidate = row.map_err(|error| format!("读取技能过滤结果失败: {error}"))?;
-            if let Some(allowed) = filter.allowed_ids {
-                if !allowed.contains(&candidate.id) {
-                    continue;
-                }
-            }
-            out.push(candidate);
-            if out.len() >= limit {
-                break;
-            }
-        }
-    }
-
-    Ok(out)
+    candidates::ranked_candidates(connection, fts_match_expr, filter, false, None)
 }
 
 // ============================================================================
@@ -1638,37 +1539,11 @@ fn search_skill_registry_fts_v32(
         .execute_batch("BEGIN DEFERRED;")
         .map_err(|e| format!("开启技能只读快照事务失败: {e}"))?;
     let catalog_revision = get_skill_registry_revision_from_conn(&connection)?;
-    let offset = request.offset.unwrap_or(0);
-    let limit = request.limit.unwrap_or(500).max(1);
     let trimmed_query = request.query.trim();
-    let stage_filter = request
-        .stage
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && *s != "all");
-    let category_filter = request
-        .category
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && *s != "all");
-    let allowed_set: Option<HashSet<String>> = request
-        .allowed_ids
-        .as_ref()
-        .map(|v| v.iter().cloned().collect());
 
     // 1. Browse mode (empty search query)
     if trimmed_query.is_empty() {
-        let rows = query_skill_registry_candidates_with_conn(
-            &connection,
-            None,
-            &SkillRegistryFilter {
-                stage: stage_filter,
-                category: category_filter,
-                allowed_ids: allowed_set.as_ref(),
-                limit: MAX_SEARCH_CANDIDATES,
-            },
-        )?;
-        let is_truncated = rows.len() >= MAX_SEARCH_CANDIDATES;
+        let (rows, is_truncated) = candidates::collect(&connection, request, candidates::Source::Browse)?;
         let mut hits = Vec::with_capacity(rows.len());
         for row in rows {
             let skill_val = serde_json::from_str::<Value>(&row.payload_json).unwrap_or_else(|_| json!({}));
@@ -1694,37 +1569,7 @@ fn search_skill_registry_fts_v32(
                 skill: skill_val,
             });
         }
-        match request.sort.as_deref() {
-            Some("name") => {
-                hits.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
-            }
-            Some("popular") => {
-                hits.sort_by(|a, b| {
-                    let stars_a = a.skill.get("githubStars").or_else(|| a.skill.get("stars")).and_then(Value::as_i64).unwrap_or(0);
-                    let stars_b = b.skill.get("githubStars").or_else(|| b.skill.get("stars")).and_then(Value::as_i64).unwrap_or(0);
-                    stars_b.cmp(&stars_a)
-                        .then_with(|| a.name.cmp(&b.name))
-                        .then_with(|| a.id.cmp(&b.id))
-                });
-            }
-            _ => {
-                hits.sort_by(|a, b| {
-                    b.score
-                        .partial_cmp(&a.score)
-                        .unwrap_or(std::cmp::Ordering::Equal)
-                        .then_with(|| a.name.cmp(&b.name))
-                        .then_with(|| a.id.cmp(&b.id))
-                });
-            }
-        }
-        let total_matched = hits.len();
-        let (paged_hits, has_more) = if offset < hits.len() {
-            let end = (offset + limit).min(hits.len());
-            let has_more = end < hits.len();
-            (hits[offset..end].to_vec(), has_more)
-        } else {
-            (Vec::new(), false)
-        };
+        let (paged_hits, total_matched, has_more) = candidates::catalog_page(request, hits);
         return Ok(SkillSearchResponse {
             hits: paged_hits,
             total_matched,
@@ -1774,15 +1619,8 @@ fn search_skill_registry_fts_v32(
     }
     let fts_match_expr = slot_exprs.join(" OR ");
 
-    let candidates = query_skill_registry_candidates_with_conn(
-        &connection,
-        Some(&fts_match_expr),
-        &SkillRegistryFilter {
-            stage: stage_filter,
-            category: category_filter,
-            allowed_ids: allowed_set.as_ref(),
-            limit: MAX_SEARCH_CANDIDATES,
-        },
+    let (candidates, is_truncated) = candidates::collect(
+        &connection, request, candidates::Source::FullText(&fts_match_expr),
     )?;
 
     if candidates.is_empty() {
@@ -2174,25 +2012,12 @@ fn search_skill_registry_fts_v32(
         }
     }
 
-    let total_matched = scored_hits.len();
-    let is_truncated = candidates.len() >= MAX_SEARCH_CANDIDATES;
-    let offset = request.offset.unwrap_or(0);
-    let (final_hits, has_more) = if offset < scored_hits.len() {
-        let end = (offset + limit).min(scored_hits.len());
-        let has_more = end < scored_hits.len();
-        let hits = scored_hits[offset..end]
-            .iter()
-            .map(|item| {
-                let mut hit = item.hit.clone();
-                hit.skill =
-                    serde_json::from_str::<Value>(item.payload_json).unwrap_or_else(|_| json!({}));
-                hit
-            })
-            .collect();
-        (hits, has_more)
-    } else {
-        (Vec::new(), false)
-    };
+    let (ranked, total_matched, has_more) = candidates::page(request, scored_hits);
+    let final_hits = ranked.into_iter().map(|item| {
+        let mut hit = item.hit;
+        hit.skill = serde_json::from_str::<Value>(item.payload_json).unwrap_or_else(|_| json!({}));
+        hit
+    }).collect();
 
     Ok(SkillSearchResponse {
         hits: final_hits,
@@ -2214,40 +2039,16 @@ fn fallback_substring_search_skill_registry(
     request: &SkillSearchRequest,
     t0: Instant,
 ) -> Result<SkillSearchResponse, String> {
-    let limit = request.limit.unwrap_or(500).max(1);
     let q_lower = request.query.trim().to_lowercase();
-    let stage_filter = request
-        .stage
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && *s != "all");
-    let category_filter = request
-        .category
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && *s != "all");
-    let allowed_set: Option<HashSet<String>> = request
-        .allowed_ids
-        .as_ref()
-        .map(|v| v.iter().cloned().collect());
-
     let connection = database.connect_read()?;
     connection
         .execute_batch("BEGIN DEFERRED;")
         .map_err(|e| format!("开启技能回退只读快照事务失败: {e}"))?;
     let catalog_revision = get_skill_registry_revision_from_conn(&connection)?;
 
-    let rows = query_skill_registry_candidates_with_conn(
-        &connection,
-        None,
-        &SkillRegistryFilter {
-            stage: stage_filter,
-            category: category_filter,
-            allowed_ids: allowed_set.as_ref(),
-            limit: MAX_SEARCH_CANDIDATES,
-        },
+    let (rows, is_truncated) = candidates::collect(
+        &connection, request, candidates::Source::Substring(&q_lower),
     )?;
-    let is_truncated = rows.len() >= MAX_SEARCH_CANDIDATES;
 
     let mut hits = Vec::new();
     for row in rows {
@@ -2299,38 +2100,7 @@ fn fallback_substring_search_skill_registry(
         }
     }
 
-    match request.sort.as_deref() {
-        Some("name") => {
-            hits.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
-        }
-        Some("popular") => {
-            hits.sort_by(|a, b| {
-                let stars_a = a.skill.get("githubStars").or_else(|| a.skill.get("stars")).and_then(Value::as_i64).unwrap_or(0);
-                let stars_b = b.skill.get("githubStars").or_else(|| b.skill.get("stars")).and_then(Value::as_i64).unwrap_or(0);
-                stars_b.cmp(&stars_a)
-                    .then_with(|| a.name.cmp(&b.name))
-                    .then_with(|| a.id.cmp(&b.id))
-            });
-        }
-        _ => {
-            hits.sort_by(|a, b| {
-                b.score
-                    .partial_cmp(&a.score)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-                    .then_with(|| a.name.cmp(&b.name))
-                    .then_with(|| a.id.cmp(&b.id))
-            });
-        }
-    }
-    let total_matched = hits.len();
-    let offset = request.offset.unwrap_or(0);
-    let (paged_hits, has_more) = if offset < hits.len() {
-        let end = (offset + limit).min(hits.len());
-        let has_more = end < hits.len();
-        (hits[offset..end].to_vec(), has_more)
-    } else {
-        (Vec::new(), false)
-    };
+    let (paged_hits, total_matched, has_more) = candidates::catalog_page(request, hits);
 
     let match_tier = if paged_hits.is_empty() {
         "none".to_string()
@@ -2367,6 +2137,95 @@ mod tests {
                 .unwrap()
                 .as_nanos()
         ))
+    }
+
+    #[test]
+    fn browse_fts_and_fallback_keep_the_same_filtered_page_contract() {
+        let tmp = tempfile::tempdir().unwrap();
+        let db = AppDatabase::from_path(tmp.path().join("pages.db"));
+        run_migrations(&mut db.connect().unwrap()).unwrap();
+        let entries = [("a", 5, "dev"), ("b", 7, "dev"), ("c", 30, "qa"), ("d", 20, "dev")];
+        let skills: Vec<_> = entries.into_iter().map(|(id, stars, stage)| json!({
+            "id": id, "name": format!("orchard-{id}"), "titleZh": "果园", "description": "orchard",
+            "stage": stage, "category": "tool", "tags": ["orchard"], "metrics": {"githubStars": stars},
+        })).collect();
+        save_skill_registry(&db, &json!({"version":"1.0.0","updatedAt":1000,"skills":skills})).unwrap();
+
+        // A legacy client omits revision and project stack, and reads only its known response fields.
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct LegacyPage {
+            hits: Vec<Value>,
+            total_matched: usize,
+            has_more: bool,
+        }
+        for (query, fallback) in [("", false), ("orchard", false), ("orchard", true)] {
+            let request: SkillSearchRequest = serde_json::from_value(json!({
+                "query":query, "stage":" dev ", "category":"tool", "allowedIds":["a","b","c"],
+                "limit":1, "sort":"popular"
+            })).unwrap();
+            for (offset, expected) in [(0, Some("b")), (1, Some("a")), (usize::MAX, None)] {
+                let page = SkillSearchRequest { offset: Some(offset), ..request.clone() };
+                let response = if fallback {
+                    fallback_substring_search_skill_registry(&db, &page, Instant::now()).unwrap()
+                } else {
+                    search_skill_registry(&db, &page).unwrap()
+                };
+                assert_eq!(response.used_fallback_engine, fallback);
+                assert!(!response.is_truncated);
+                let legacy: LegacyPage = serde_json::from_value(serde_json::to_value(response).unwrap()).unwrap();
+                assert_eq!(legacy.total_matched, 2);
+                assert_eq!(legacy.has_more, offset == 0);
+                assert_eq!(legacy.hits.len(), usize::from(expected.is_some()));
+                assert_eq!(legacy.hits.first().and_then(|hit| hit["id"].as_str()), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn popularity_boundaries_global_top_and_stable_pages() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = AppDatabase::from_path(dir.path().join("catalog.db"));
+        let mut conn = db.connect().unwrap();
+        run_migrations(&mut conn).unwrap();
+        ensure_skill_registry_fts_healthy_once(&db).unwrap();
+        let mut last = 0;
+        let query = |text: &str, offset, allowed_ids| SkillSearchRequest {
+            query: text.into(), sort: Some("popular".into()), offset: Some(offset),
+            limit: Some(3), allowed_ids, ..Default::default()
+        };
+        for n in [9_999, 10_000, 10_001, 100_000] {
+            conn.execute("WITH RECURSIVE seq(i) AS (SELECT ?1 UNION ALL SELECT i+1 FROM seq WHERE i+1 < ?2)
+                INSERT INTO skill_registry_entries (id,name,title_zh,description,stage,category,tags_text,guide_text,repo_key,repo_stars,spec_score,payload_json)
+                SELECT printf('s%06d',i),'orchard','','','dev','','','','',i,80,
+                  json_object('metrics',json_object('githubStars',i)) FROM seq", params![last as i64, n as i64]).unwrap();
+            conn.execute("INSERT INTO skill_registry_fts(rowid,id,name_tokens,title_tokens,task_tokens,guide_tokens,desc_tokens)
+               SELECT rowid,id,'orchard','','','','' FROM skill_registry_entries WHERE rowid > ?1", [last as i64]).unwrap();
+            last = n;
+            let page = search_skill_registry(&db, &query("orchard", 0, None)).unwrap();
+            eprintln!("popular {n} {} {:.1}ms", page.hits[0].id, page.elapsed_ms);
+            assert!(!page.used_fallback_engine);
+            assert_eq!(page.total_matched, n.min(MAX_SEARCH_CANDIDATES));
+            assert_eq!(page.is_truncated, n > MAX_SEARCH_CANDIDATES);
+            assert_eq!(page.hits[0].id, format!("s{:06}", n-1));
+            assert!(page.has_more);
+            let end = search_skill_registry(&db, &query("orchard", page.total_matched-1, None)).unwrap();
+            assert_eq!(end.hits.len(), 1);
+            assert_eq!(end.hits[0].id, format!("s{:06}",n-page.total_matched));
+            assert!(!end.has_more);
+        }
+        let ids = || Some(vec!["s000000".to_string(), "s099999".to_string()]);
+        let small = search_skill_registry(&db, &query("", 0, ids())).unwrap();
+        assert_eq!(small.hits[0].id,"s099999");
+        assert_eq!(small.total_matched, 2);
+        assert!(!small.has_more && !small.is_truncated);
+        conn.execute("UPDATE skill_registry_entries SET repo_stars=99999, payload_json=json_set(payload_json,'$.metrics.githubStars',99999) WHERE id='s000000'", []).unwrap();
+        for (i,id) in ["s000000","s099999"].into_iter().enumerate() {
+            let result = search_skill_registry(&db,&query("orchard",i,ids())).unwrap();
+            assert_eq!(result.hits[0].id,id);
+        }
+        let fallback = fallback_substring_search_skill_registry(&db,&query("absent",0,None), Instant::now()).unwrap();
+        assert!(!fallback.is_truncated && fallback.hits.is_empty());
     }
 
     #[test]

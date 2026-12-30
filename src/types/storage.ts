@@ -17,12 +17,28 @@ export interface StorageOverview extends NativeStorageOverview {
   totalBytes: number
 }
 
+export type CleanupScope = 'expired' | 'accounts' | 'reviews' | 'skills' | 'legacyModels'
+
+export interface CleanupPreview {
+  scope: CleanupScope
+  token: string
+  cutoff: number
+  counts: Record<string, number>
+}
+
+export interface PreparedCleanup extends CleanupPreview {
+  assertUnchanged(): void
+  applyLocal(failures: string[]): number
+}
+
 export interface StorageCleanupResult {
   performed: boolean
   reclaimedBytes: number
   deletedFiles: number
   deletedRecords: number
+  failures: string[]
   completedAt: number | null
+  cutoff: number | null
 }
 
 export interface CompleteStorageCleanupResult extends StorageCleanupResult {

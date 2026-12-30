@@ -1,9 +1,9 @@
 <template>
   <NModal
     :show="updaterStore.modalVisible"
-    :mask-closable="!updaterStore.isDownloading"
-    :close-on-esc="!updaterStore.isDownloading"
-    :closable="!updaterStore.isDownloading"
+    :mask-closable="!updaterStore.isBusy"
+    :close-on-esc="!updaterStore.isBusy"
+    :closable="!updaterStore.isBusy"
     preset="card"
     class="update-modal"
     style="width: 540px; max-width: calc(100vw - 32px)"
@@ -36,9 +36,9 @@
       </div>
 
       <!-- Downloading Progress -->
-      <div v-if="updaterStore.isDownloading || updaterStore.isReadyToRelaunch" class="download-progress-section">
+      <div v-if="updaterStore.isDownloading || updaterStore.awaitingConfirmation || updaterStore.isReadyToRelaunch" class="download-progress-section">
         <div class="progress-info">
-          <span>{{ updaterStore.isReadyToRelaunch ? t('updater.downloadComplete') : t('updater.downloading') }}</span>
+          <span>{{ updaterStore.isDownloading ? t('updater.downloading') : t('updater.downloadComplete') }}</span>
           <span v-if="updaterStore.totalBytes > 0" class="bytes-counter">
             {{ formatBytes(updaterStore.downloadedBytes) }} / {{ formatBytes(updaterStore.totalBytes) }}
           </span>
@@ -46,15 +46,29 @@
         <NProgress
           type="line"
           :percentage="updaterStore.downloadProgress"
-          :status="updaterStore.isReadyToRelaunch ? 'success' : 'default'"
+          :status="updaterStore.isDownloading ? 'default' : 'success'"
           :show-indicator="true"
           :height="8"
           border-radius="4px"
         />
       </div>
 
+      <section v-if="updaterStore.awaitingConfirmation" class="install-review">
+        <strong>{{ t('updater.installReview') }}</strong>
+        <p>{{ t('updater.reviewServices', { count: updaterStore.services.length }) }}</p>
+        <ul v-if="updaterStore.services.length">
+          <li v-for="service in updaterStore.services" :key="service.id">
+            {{ service.project }} · {{ service.command }} (PID {{ service.pid }})
+          </li>
+        </ul>
+        <label>
+          <input v-model="saved" type="checkbox" :disabled="updaterStore.isBusy" />
+          {{ t('updater.savedWork') }}
+        </label>
+      </section>
+      <p v-if="updaterStore.isReadyToRelaunch">{{ t('updater.restartHint') }}</p>
       <!-- Error message if any -->
-      <div v-if="updaterStore.errorMessage" class="update-error-banner">
+      <div v-if="updaterStore.errorMessage" class="update-error-banner" role="alert">
         <Icon icon="solar:danger-triangle-linear" />
         <span>{{ updaterStore.errorMessage }}</span>
       </div>
@@ -63,15 +77,15 @@
     <template #footer>
       <div class="modal-actions">
         <WorkbenchButton
-          v-if="!updaterStore.isDownloading && !updaterStore.isReadyToRelaunch"
+          v-if="!updaterStore.isBusy && !updaterStore.isReadyToRelaunch"
           variant="secondary"
           @click="updaterStore.closeModal()"
         >
-          {{ t('updater.remindLater') }}
+          {{ t(updaterStore.awaitingConfirmation ? 'updater.cancelInstall' : 'updater.remindLater') }}
         </WorkbenchButton>
 
         <WorkbenchButton
-          v-if="!updaterStore.isDownloading && !updaterStore.isReadyToRelaunch"
+          v-if="!updaterStore.isBusy && !updaterStore.isReadyToRelaunch && !updaterStore.awaitingConfirmation"
           variant="primary"
           @click="handleStartDownload"
         >
@@ -89,7 +103,17 @@
         </WorkbenchButton>
 
         <WorkbenchButton
+          v-if="updaterStore.awaitingConfirmation"
+          variant="primary"
+          :disabled="!saved || updaterStore.isBusy"
+          @click="handleInstall"
+        >
+          {{ t(updaterStore.isInstalling ? 'updater.installing' : 'updater.confirmInstall') }}
+        </WorkbenchButton>
+
+        <WorkbenchButton
           v-if="updaterStore.isReadyToRelaunch"
+          :disabled="updaterStore.isBusy"
           variant="primary"
           @click="handleRelaunch"
         >
@@ -102,7 +126,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { NModal, NProgress, useMessage } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import { useI18n } from 'vue-i18n'
@@ -113,6 +137,8 @@ import WorkbenchButton from '@/components/workbench/WorkbenchButton.vue'
 const { t } = useI18n({ useScope: 'global' })
 const message = useMessage()
 const updaterStore = useUpdaterStore()
+const saved = ref(false)
+watch(() => updaterStore.awaitingConfirmation, () => { saved.value = false })
 
 const renderedReleaseNotes = computed(() => {
   if (!updaterStore.releaseNotes) return ''
@@ -142,17 +168,25 @@ function formatBytes(bytes: number): string {
 }
 
 function handleCloseModal(show: boolean) {
-  if (!show && !updaterStore.isDownloading) {
+  if (!show && !updaterStore.isBusy) {
     updaterStore.closeModal()
   }
 }
 
 async function handleStartDownload() {
   try {
-    await updaterStore.startDownloadAndInstall()
+    await updaterStore.downloadUpdate()
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err)
     message.error(t('updater.downloadFailed', { error: msg }))
+  }
+}
+
+async function handleInstall() {
+  try {
+    await updaterStore.installUpdate(saved.value)
+  } catch (error) {
+    message.error(t('updater.installFailed', { error: error instanceof Error ? error.message : String(error) }))
   }
 }
 
@@ -170,6 +204,23 @@ async function handleRelaunch() {
 .update-modal {
   :deep(.n-card__content) {
     padding-top: 10px;
+  }
+}
+
+.install-review {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+
+  ul {
+    max-height: 18vh;
+    overflow: auto;
+    padding-inline-start: 20px;
+  }
+
+  label {
+    align-items: baseline;
+    display: flex;
+    gap: 8px;
   }
 }
 

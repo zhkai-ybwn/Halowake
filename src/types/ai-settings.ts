@@ -7,7 +7,7 @@ export interface AiModelConfig {
   name: string
   provider: AiProviderType
   baseUrl: string
-  apiKey?: string
+  hasApiKey?: boolean
   model: string
   enabled: boolean
 }

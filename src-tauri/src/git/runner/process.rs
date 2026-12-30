@@ -519,10 +519,18 @@ pub(super) fn run_git_pathspec<'a>(
     action: &[&str],
     paths: impl IntoIterator<Item = &'a str>,
 ) -> Result<GitCommandResult, String> {
+    run_git_pathspec_in(git_command(repo_path), action, paths)
+}
+
+pub(super) fn run_git_pathspec_in<'a>(
+    command: Command,
+    action: &[&str],
+    paths: impl IntoIterator<Item = &'a str>,
+) -> Result<GitCommandResult, String> {
     let mut args = vec!["--literal-pathspecs"];
     args.extend_from_slice(action);
     args.extend(["--pathspec-from-file=-", "--pathspec-file-nul"]);
-    let output = run_git_with_paths(git_command(repo_path), &args, paths, DEFAULT_GIT_COMMAND_TIMEOUT)?;
+    let output = run_git_with_paths(command, &args, paths, DEFAULT_GIT_COMMAND_TIMEOUT)?;
     capture_git_result(format!("git {}", args.join(" ")), output)
 }
 
@@ -568,6 +576,19 @@ pub(super) fn run_git_capture_streaming_with_timeout<F>(
     repo_path: &str,
     args: &[&str],
     timeout: Duration,
+    on_progress: F,
+) -> Result<GitCommandResult, String>
+where
+    F: FnMut(GitCommandProgressEvent),
+{
+    run_git_streaming_in(repo_path, args, timeout, None, on_progress)
+}
+
+pub(super) fn run_git_streaming_in<F>(
+    repo_path: &str,
+    args: &[&str],
+    timeout: Duration,
+    index: Option<&std::path::Path>,
     mut on_progress: F,
 ) -> Result<GitCommandResult, String>
 where
@@ -575,6 +596,10 @@ where
 {
     let command_label = format!("git {}", args.join(" "));
     let mut cmd = git_command(repo_path);
+    if let Some(index) = index {
+        cmd.env("GIT_INDEX_FILE", index);
+    }
+    let timeout_label = if index.is_some() { "Git 提交" } else { "网络 Git 操作" };
     if matches!(args.first(), Some(&("fetch" | "push" | "pull" | "clone"))) {
         apply_git_proxy_env(&mut cmd, repo_path);
     }
@@ -623,7 +648,7 @@ where
         if start.elapsed() >= timeout {
             kill_process_tree(&mut child, &job);
             let _ = child.wait();
-            return Err(format!("网络 Git 操作超时 ({}s): {}", timeout.as_secs().max(1), command_label));
+            return Err(format!("{timeout_label}超时 ({}s): {}", timeout.as_secs().max(1), command_label));
         }
         match rx.recv_timeout(Duration::from_millis(50)) {
             Ok((stream, chunk)) => {
@@ -663,7 +688,7 @@ where
                 if start.elapsed() >= timeout {
                     kill_process_tree(&mut child, &job);
                     let _ = child.wait();
-                    return Err(format!("网络 Git 操作超时 ({}s): {}", timeout.as_secs().max(1), command_label));
+                    return Err(format!("{timeout_label}超时 ({}s): {}", timeout.as_secs().max(1), command_label));
                 }
                 thread::sleep(Duration::from_millis(20));
             }

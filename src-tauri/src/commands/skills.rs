@@ -19,7 +19,7 @@ use crate::git::runner::{
     kill_process_tree, run_command_with_timeout, run_git, ProcessJobGuard,
     DEFAULT_GIT_COMMAND_TIMEOUT, GIT_CLONE_TIMEOUT,
 };
-use crate::commands::markdown::read_file_bytes_with_dlp_fallback;
+use crate::commands::markdown::read_checked_file;
 use crate::storage::AppDatabase;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -89,6 +89,10 @@ pub struct SkillUpdateResult {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backup_path: Option<String>,
 }
+
+mod transaction;
+pub(crate) use transaction::recover_interrupted_skill_ops_in_dir;
+use transaction::SkillTransaction;
 
 const MANAGED_SOURCE_FILE: &str = ".lumina-skill-source.json";
 const OP_LOCK_PREFIX: &str = ".lumina-op-lock.json.";
@@ -318,11 +322,10 @@ pub(crate) fn normalize_canonical_skill_name(raw: &str) -> Result<String, String
 
 fn resolve_canonical_skill_name_from_dir(skill_dir: &Path, fallback_id: &str) -> Result<String, String> {
     let skill_md_path = skill_dir.join("SKILL.md");
-    if let Some(content) = read_skill_markdown(&skill_md_path) {
-        let (parsed_name, _, _) = parse_skill_md(&content);
-        if let Some(frontmatter_name) = parsed_name.filter(|s| !s.trim().is_empty()) {
-            return normalize_canonical_skill_name(&frontmatter_name);
-        }
+    let content = read_skill_markdown(&skill_md_path)?;
+    let (parsed_name, _, _) = parse_skill_md(&content);
+    if let Some(frontmatter_name) = parsed_name.filter(|s| !s.trim().is_empty()) {
+        return normalize_canonical_skill_name(&frontmatter_name);
     }
     normalize_canonical_skill_name(fallback_id)
 }
@@ -584,112 +587,23 @@ fn find_existing_installed_skill_in_parent(
     Ok(None)
 }
 
-/// Scans `parent` for interrupted transactional skill operations (`.lumina-stage-<name>`,
-/// `.lumina-backup-<name>`, `.lumina-op-lock.json.<name>`) and safely rolls back or cleans up
-/// any operation whose owning process is no longer alive.
-pub(crate) fn recover_interrupted_skill_ops_in_dir(parent: &Path) -> Result<usize, String> {
-    if !parent.exists() || !parent.is_dir() {
-        return Ok(0);
-    }
-
-    let entries: Vec<PathBuf> = fs::read_dir(parent)
-        .map_err(|e| format!("读取技能目录失败: {e}"))?
-        .filter_map(|e| e.ok().map(|item| item.path()))
-        .collect();
-
-    let mut candidate_names = std::collections::BTreeSet::new();
-    for path in &entries {
-        let Some(fname) = path.file_name().and_then(|s| s.to_str()) else {
-            continue;
-        };
-        if let Some(name) = fname.strip_prefix(BACKUP_DIR_PREFIX) {
-            if !name.is_empty() {
-                candidate_names.insert(name.to_string());
-            }
-        } else if let Some(name) = fname.strip_prefix(STAGE_DIR_PREFIX) {
-            if !name.is_empty() {
-                candidate_names.insert(name.to_string());
-            }
-        } else if let Some(name) = fname.strip_prefix(OP_LOCK_PREFIX) {
-            if !name.is_empty() {
-                candidate_names.insert(name.to_string());
-            }
-        }
-    }
-
-    let mut actions = 0usize;
-    for name in candidate_names {
-        let lock_path = parent.join(format!("{OP_LOCK_PREFIX}{name}"));
-        let stage_path = parent.join(format!("{STAGE_DIR_PREFIX}{name}"));
-        let backup_path = parent.join(format!("{BACKUP_DIR_PREFIX}{name}"));
-        let target_path = parent.join(&name);
-
-        if lock_path.exists() {
-            if let Ok(text) = fs::read_to_string(&lock_path) {
-                if let Ok(lock_info) = serde_json::from_str::<SkillOpLock>(&text) {
-                    if is_lock_owner_alive(&lock_info) {
-                        // Active process still owns this operation; never interfere!
-                        continue;
-                    }
-                }
-            }
-        }
-
-        if backup_path.exists() && !target_path.exists() {
-            // Interrupted after `target -> backup` and before `stage -> target`: restore backup!
-            fs::rename(&backup_path, &target_path)
-                .map_err(|e| format!("恢复技能备份 {} 失败: {e}", name))?;
-            if stage_path.exists() {
-                remove_dir_all_with_retry(&stage_path);
-            }
-            actions += 1;
-        } else if backup_path.exists() && target_path.exists() {
-            // Interrupted after `stage -> target`: verify target integrity
-            let target_valid = target_path.join("SKILL.md").is_file()
-                && read_managed_source(&target_path)
-                    .map(|src| {
-                        hash_skill_files(&target_path)
-                            .map(|digest| digest == src.content_sha256)
-                            .unwrap_or(false)
-                    })
-                    .unwrap_or(true);
-            if target_valid {
-                remove_dir_all_with_retry(&backup_path);
-                if stage_path.exists() {
-                    remove_dir_all_with_retry(&stage_path);
-                }
-                actions += 1;
-            } else {
-                remove_dir_all_with_retry(&target_path);
-                fs::rename(&backup_path, &target_path)
-                    .map_err(|e| format!("回滚损坏的技能目录 {} 失败: {e}", name))?;
-                if stage_path.exists() {
-                    remove_dir_all_with_retry(&stage_path);
-                }
-                actions += 1;
-            }
-        } else if stage_path.exists() {
-            // Interrupted during staging before backup was created: remove stage, keep target untouched
-            remove_dir_all_with_retry(&stage_path);
-            actions += 1;
-        }
-
-        if lock_path.exists() {
-            let _ = fs::remove_file(&lock_path);
-            actions += 1;
-        }
-    }
-
-    Ok(actions)
-}
-
 fn read_managed_source(path: &Path) -> Option<ManagedSkillSource> {
     let text = fs::read_to_string(path.join(MANAGED_SOURCE_FILE)).ok()?;
     serde_json::from_str(&text).ok()
 }
 
-fn read_skill_markdown(path: &Path) -> Option<String> {
-    String::from_utf8(read_file_bytes_with_dlp_fallback(path).ok()?).ok()
+fn read_skill_bytes(path: &Path) -> Result<Vec<u8>, String> {
+    let extension = path.extension().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
+    let text = matches!(extension.as_str(), "md" | "markdown" | "mdown" | "mkd" | "txt");
+    let bytes = read_checked_file(path, text)?;
+    if text && std::str::from_utf8(&bytes).is_err() {
+        return Err("技能文档不是有效的 UTF-8 文本，已停止处理。".into());
+    }
+    Ok(bytes)
+}
+
+fn read_skill_markdown(path: &Path) -> Result<String, String> {
+    String::from_utf8(read_skill_bytes(path)?).map_err(|_| "无法解码技能文档。".into())
 }
 
 fn hash_skill_files(root: &Path) -> Result<String, String> {
@@ -716,7 +630,7 @@ fn hash_skill_files(root: &Path) -> Result<String, String> {
         let relative = file.strip_prefix(root).map_err(|error| format!("技能路径无效: {error}"))?;
         context.update(relative.to_string_lossy().replace('\\', "/").as_bytes());
         context.update(&[0]);
-        context.update(&read_file_bytes_with_dlp_fallback(&file)?);
+        context.update(&read_skill_bytes(&file)?);
         context.update(&[0]);
     }
     Ok(context.finish().as_ref().iter().map(|byte| format!("{byte:02x}")).collect())
@@ -1231,7 +1145,7 @@ fn scan_single_skill_dir(
     }
 
     let skill_md_path = entry_path.join("SKILL.md");
-    let has_skill_md = skill_md_path.exists();
+    let has_skill_md = skill_md_path.try_exists().ok()?;
     let git_dir = entry_path.join(".git");
     let managed_source = read_managed_source(entry_path);
     let has_managed_source = managed_source.is_some();
@@ -1247,23 +1161,13 @@ fn scan_single_skill_dir(
     let mut version = None;
 
     if has_skill_md {
-        if let Some(content) = read_skill_markdown(&skill_md_path) {
-            let (parsed_name, parsed_desc, parsed_ver) = parse_skill_md(&content);
-            if let Some(n) = parsed_name {
-                if !n.trim().is_empty() {
-                    name = n;
-                }
-            }
-            if let Some(d) = parsed_desc {
-                description = d;
-            }
-            version = parsed_ver;
-        }
+        let content = read_skill_markdown(&skill_md_path).ok()?;
+        let (parsed_name, parsed_desc, parsed_ver) = parse_skill_md(&content);
+        if let Some(n) = parsed_name.filter(|n| !n.trim().is_empty()) { name = n; }
+        if let Some(d) = parsed_desc { description = d; }
+        version = parsed_ver;
     }
 
-    // Some installed SKILL.md files are unreadable to this process. The source
-    // metadata remains available, so retain the skill's actual directory name
-    // instead of showing the generated catalog ID.
     if name == folder_name {
         if let Some(source) = managed_source.as_ref() {
             if let Some(canon) = source.canonical_name.as_deref().filter(|s| !s.trim().is_empty()) {
@@ -1347,9 +1251,7 @@ fn scan_single_skill_dir(
         sub_path = Some(normalized_sub.clone());
         git_remote_url = Some(source.git_url.clone());
         current_commit = Some(source.commit.chars().take(7).collect());
-        let managed_dirty = hash_skill_files(entry_path)
-            .map(|digest| digest != source.content_sha256)
-            .unwrap_or(true);
+        let managed_dirty = hash_skill_files(entry_path).ok()? != source.content_sha256;
         is_dirty = managed_dirty;
         dirty = Some(managed_dirty);
         SkillSourceIdentity {
@@ -1648,7 +1550,7 @@ where
                         skill.has_update = true;
                         skill.update_status = Some("update_available".to_string());
                         skill.commits_behind = 1;
-                        skill.latest_commit = Some(remote_commit.chars().take(7).collect());
+                        skill.latest_commit = Some(remote_commit);
                         skill.update_summary = Some(if source.sub_path.trim().is_empty() {
                             "技能仓库有新提交".to_string()
                         } else {
@@ -1816,6 +1718,7 @@ pub async fn check_agent_skills_updates(
 
 fn update_agent_skill_sync(
     skill_path: &str,
+    expected_commit: Option<&str>,
     force: bool,
     _database: Option<&AppDatabase>,
 ) -> Result<SkillUpdateResult, String> {
@@ -1840,29 +1743,33 @@ fn update_agent_skill_sync(
         let parent = p.parent().ok_or_else(|| "技能目录无效".to_string())?;
         let _lock = acquire_skill_op_lock(parent, &folder_name, "update")?;
 
-        let dirty = hash_skill_files(p)
-            .map(|digest| digest != source.content_sha256)
-            .unwrap_or(true);
+        let before = hash_skill_files(p)?;
+        let dirty = before != source.content_sha256;
         if dirty && !force {
             return Err("技能文件已在本地修改；请确认后使用强制更新".to_string());
         }
 
-        let stage_dir = parent.join(format!("{STAGE_DIR_PREFIX}{folder_name}"));
-        let backup_dir = parent.join(format!("{BACKUP_DIR_PREFIX}{folder_name}"));
-        if stage_dir.exists() {
-            remove_dir_all_with_retry(&stage_dir);
-        }
+        let expected_commit = expected_commit.ok_or("请重新检查技能更新并确认版本")?;
+        validate_revision(expected_commit)?;
+        let files = SkillTransaction::new(parent, &folder_name);
+        files.clear_stage();
+        let stage_dir = files.stage();
         let silent_progress: Channel<InstallSkillProgress> = Channel::new(|_| Ok(()));
         deploy_skill_files(
             &source.git_url,
             if source.sub_path.is_empty() { None } else { Some(source.sub_path.as_str()) },
-            &stage_dir,
+            expected_commit,
+            stage_dir,
             &silent_progress,
             None,
             None,
         )?;
+        if hash_skill_files(p)? != before {
+            remove_dir_all_with_retry(stage_dir);
+            return Err("技能文件在更新过程中被修改，请重新检查".to_string());
+        }
         // Preserve identity metadata across updates
-        if let Some(mut new_source) = read_managed_source(&stage_dir) {
+        if let Some(mut new_source) = read_managed_source(stage_dir) {
             if new_source.catalog_id.is_none() {
                 new_source.catalog_id = source.catalog_id.clone();
             }
@@ -1873,41 +1780,15 @@ fn update_agent_skill_sync(
                 new_source.canonical_name = source
                     .canonical_name
                     .clone()
-                    .or_else(|| resolve_canonical_skill_name_from_dir(&stage_dir, &folder_name).ok());
+                    .or_else(|| resolve_canonical_skill_name_from_dir(stage_dir, &folder_name).ok());
             }
             if let Ok(bytes) = serde_json::to_vec_pretty(&new_source) {
                 let _ = fs::write(stage_dir.join(MANAGED_SOURCE_FILE), bytes);
             }
         }
-        let new_commit = read_managed_source(&stage_dir)
+        let new_commit = read_managed_source(stage_dir)
             .map(|value| value.commit.chars().take(7).collect());
-        if backup_dir.exists() {
-            remove_dir_all_with_retry(&backup_dir);
-        }
-        if let Err(error) = fs::rename(p, &backup_dir) {
-            remove_dir_all_with_retry(&stage_dir);
-            return Err(format!("备份当前技能失败: {error}"));
-        }
-        if let Err(error) = fs::rename(&stage_dir, p) {
-            let _ = fs::rename(&backup_dir, p);
-            remove_dir_all_with_retry(&stage_dir);
-            return Err(format!("替换技能失败: {error}"));
-        }
-
-        let mut preserved_backup_path = None;
-        if dirty && force {
-            let user_backup_dir = parent.join(format!(
-                "{USER_BACKUP_DIR_PREFIX}{folder_name}-{}",
-                current_timestamp_millis()
-            ));
-            if fs::rename(&backup_dir, &user_backup_dir).is_ok() {
-                preserved_backup_path = Some(user_backup_dir.to_string_lossy().to_string());
-            } else {
-                preserved_backup_path = Some(backup_dir.to_string_lossy().to_string());
-            }
-        } else {
-            remove_dir_all_with_retry(&backup_dir);
-        }
+        let preserved_backup_path = files.publish_update(p, dirty && force)?;
 
         let message = if let Some(ref b_path) = preserved_backup_path {
             format!("技能已强制更新至最新版本（原本地修改已备份至 {}）", b_path)
@@ -2014,10 +1895,11 @@ fn update_agent_skill_sync(
 pub async fn update_agent_skill(
     app: tauri::AppHandle,
     skill_path: String,
+    expected_commit: Option<String>,
     force: bool,
 ) -> Result<SkillUpdateResult, String> {
     let database = app.try_state::<AppDatabase>().map(|db| db.inner().clone());
-    tokio::task::spawn_blocking(move || update_agent_skill_sync(&skill_path, force, database.as_ref()))
+    tokio::task::spawn_blocking(move || update_agent_skill_sync(&skill_path, expected_commit.as_deref(), force, database.as_ref()))
         .await
         .map_err(|e| format!("执行技能更新失败: {}", e))?
 }
@@ -2048,6 +1930,7 @@ pub async fn open_skill_folder(path: String) -> Result<(), String> {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallSkillArgs {
+    pub expected_commit: String,
     pub skill_id: String,
     pub git_url: String,
     pub target_mode: Option<String>, // "project" | "specific_agent" | "global"
@@ -2136,7 +2019,7 @@ fn save_install_history(database: &AppDatabase, args: &InstallSkillArgs, result:
     };
     let display_name = completed_paths.first()
         .or_else(|| result.as_ref().ok().and_then(|r| r.installed_paths.first().or_else(|| r.skipped_paths.first())))
-        .and_then(|path| read_skill_markdown(&Path::new(path).join("SKILL.md")))
+        .and_then(|path| read_skill_markdown(&Path::new(path).join("SKILL.md")).ok())
         .and_then(|content| parse_skill_md(&content).0)
         .filter(|name| !name.trim().is_empty())
         .unwrap_or_else(|| args.sub_skill_id.clone().unwrap_or_else(|| args.skill_id.clone()));
@@ -2156,27 +2039,68 @@ fn save_install_history(database: &AppDatabase, args: &InstallSkillArgs, result:
     Ok(())
 }
 
+#[cfg(test)]
 fn load_install_history(database: &AppDatabase) -> Result<Vec<SkillInstallHistoryEntry>, String> {
+    Ok(install_history_page(database, 0, "", "all")?.entries)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InstallHistoryPage {
+    entries: Vec<SkillInstallHistoryEntry>,
+    has_more: bool,
+    skipped: usize,
+}
+
+fn install_history_page(database: &AppDatabase, offset: u32, query: &str, status: &str) -> Result<InstallHistoryPage, String> {
+    const PAGE: usize = 50;
+    const MAX_PAGE_BYTES: usize = 1024 * 1024;
+    let query = query.trim().to_lowercase();
     let connection = database.connect()?;
     let mut statement = connection.prepare(
         "SELECT id, skill_id, display_name, sub_skill_id, git_url, sub_path, target_mode, target_agents_json,
                 project_cwd, status, message, installed_paths_json, created_at,
                 operation_id, item_key, target_outcomes_json, retry_of_operation_id
-         FROM skill_install_history ORDER BY created_at DESC, id DESC"
+         FROM skill_install_history
+         WHERE (?1='all' OR status=?1) AND (?2='' OR
+             instr(lower(skill_id || char(10) || display_name || char(10) || coalesce(sub_skill_id,'') ||
+             char(10) || git_url || char(10) || coalesce(sub_path,'') || char(10) || coalesce(project_cwd,'') ||
+             char(10) || target_agents_json || char(10) || replace(installed_paths_json,'\\\\','\\')), ?2)>0)
+         ORDER BY created_at DESC, id DESC LIMIT ?3 OFFSET ?4"
     ).map_err(|error| format!("准备读取技能安装记录失败: {error}"))?;
-    let rows = statement.query_map([], |row| Ok((
+    let mut rows = statement.query(params![status, query, PAGE as i64 + 1, offset])
+        .map_err(|error| format!("查询技能安装记录失败: {error}"))?;
+    let mut history = Vec::new();
+    let mut skipped = 0;
+    let mut total_bytes = 64; // page envelope
+    let mut has_more = false;
+    while let Some(row) = rows.next().map_err(|e| e.to_string())? {
+        if history.len() + skipped == PAGE {
+            has_more = true;
+            break;
+        }
+        // Reject oversized fields before copying strings, parsing JSON or probing paths.
+        let mut bytes = 0;
+        for column in 1..17 {
+            if let rusqlite::types::ValueRef::Text(text) = row.get_ref(column).map_err(|e| e.to_string())? {
+                bytes += text.len();
+            }
+        }
+        if bytes > MAX_PAGE_BYTES {
+            skipped += 1;
+            continue;
+        }
+        let fields = (|| -> rusqlite::Result<_> { Ok((
         row.get::<_, i64>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?,
         row.get::<_, Option<String>>(3)?, row.get::<_, String>(4)?, row.get::<_, Option<String>>(5)?,
         row.get::<_, String>(6)?, row.get::<_, String>(7)?, row.get::<_, Option<String>>(8)?,
         row.get::<_, String>(9)?, row.get::<_, String>(10)?, row.get::<_, String>(11)?, row.get::<_, i64>(12)?,
         row.get::<_, Option<String>>(13)?, row.get::<_, Option<String>>(14)?,
         row.get::<_, Option<String>>(15)?, row.get::<_, Option<String>>(16)?,
-    ))).map_err(|error| format!("查询技能安装记录失败: {error}"))?;
-    let mut history = Vec::new();
-    for row in rows {
+        )) })();
         let (id, skill_id, display_name, sub_skill_id, git_url, sub_path, target_mode, agents_json,
             project_cwd, status, message, paths_json, created_at,
-            operation_id, item_key, target_outcomes_json, retry_of_operation_id) = row.map_err(|error| format!("读取技能安装记录失败: {error}"))?;
+            operation_id, item_key, target_outcomes_json, retry_of_operation_id) = fields.map_err(|error| format!("读取技能安装记录失败: {error}"))?;
         let target_agents: Vec<String> = serde_json::from_str(&agents_json).map_err(|error| format!("解析安装目标失败: {error}"))?;
         let installed_paths: Vec<String> = serde_json::from_str(&paths_json).map_err(|error| format!("解析安装路径失败: {error}"))?;
         let existing_paths = installed_paths.iter().filter(|path| Path::new(path).is_dir()).cloned().collect();
@@ -2184,14 +2108,25 @@ fn load_install_history(database: &AppDatabase) -> Result<Vec<SkillInstallHistor
             .as_deref()
             .and_then(|raw| serde_json::from_str(raw).ok())
             .unwrap_or_default();
-        history.push(SkillInstallHistoryEntry {
+        let entry = SkillInstallHistoryEntry {
             id, skill_id, display_name, sub_skill_id, git_url, sub_path, target_mode, target_agents,
             project_cwd, status, message, installed_paths, existing_paths,
             created_at: created_at.max(0) as u64,
             operation_id, item_key, target_outcomes, retry_of_operation_id,
-        });
+        };
+        let len = serde_json::to_vec(&entry).map_err(|e| e.to_string())?.len() + 1;
+        if len + 64 > MAX_PAGE_BYTES {
+            skipped += 1;
+            continue;
+        }
+        if total_bytes + len > MAX_PAGE_BYTES {
+            has_more = true;
+            break;
+        }
+        total_bytes += len;
+        history.push(entry);
     }
-    Ok(history)
+    Ok(InstallHistoryPage { entries: history, has_more, skipped })
 }
 
 #[derive(Clone, Serialize)]
@@ -2256,6 +2191,28 @@ fn validate_skill_git_url(git_url: &str) -> Result<(), String> {
     Ok(())
 }
 
+fn validate_revision(value: &str) -> Result<(), String> {
+    if value.len() != 40 || !value.bytes().all(|c| c.is_ascii_hexdigit()) {
+        return Err("技能来源修订号无效，请重新检查来源".to_string());
+    }
+    Ok(())
+}
+
+fn check_reviewed_commit(expected: &str, actual: &str) -> Result<(), String> {
+    validate_revision(expected)?;
+    if expected != actual {
+        return Err("技能来源已变化，请重新预览并确认后再安装或更新".to_string());
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn resolve_skill_revision(git_url: String) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || remote_head_commit(&git_url))
+        .await
+        .map_err(|_| "无法检查技能来源，请重试".to_owned())?
+}
+
 fn remote_head_commit(git_url: &str) -> Result<String, String> {
     validate_skill_git_url(git_url)?;
     let mut cmd = Command::new("git");
@@ -2278,9 +2235,7 @@ fn remote_head_commit(git_url: &str) -> Result<String, String> {
     }
     let text = String::from_utf8_lossy(&output.stdout);
     let sha = text.split_whitespace().next().unwrap_or("");
-    if sha.len() < 7 || !sha.chars().all(|ch| ch.is_ascii_hexdigit()) {
-        return Err("远端未返回有效提交号".to_string());
-    }
+    validate_revision(sha)?;
     Ok(sha.to_string())
 }
 
@@ -2548,7 +2503,10 @@ fn copy_dir_all(src: &Path, dst: &Path) -> std::io::Result<()> {
         if ty.is_dir() {
             copy_dir_all(&from, &to)?;
         } else {
-            fs::copy(&from, &to)?;
+            let bytes = read_skill_bytes(&from)
+                .map_err(|error| std::io::Error::new(std::io::ErrorKind::PermissionDenied, error))?;
+            fs::write(&to, bytes)?;
+            fs::set_permissions(&to, fs::metadata(&from)?.permissions())?;
         }
     }
     Ok(())
@@ -2563,56 +2521,18 @@ fn remove_dir_all_with_retry(path: &Path) {
     }
 }
 
-fn find_skill_dir_in_repo(repo_dir: &Path, expected_name: Option<&str>) -> Option<String> {
-    let output = run_git(&repo_dir.to_string_lossy(), &["ls-tree", "-r", "--name-only", "HEAD"]).ok()?;
-    let skill_md_paths: Vec<&str> = output
-        .lines()
-        .map(str::trim)
-        .filter(|line| line.ends_with("SKILL.md"))
-        .collect();
-
-    if skill_md_paths.is_empty() {
-        return None;
-    }
-
-    if let Some(name) = expected_name.filter(|n| !n.trim().is_empty()) {
-        let name_lower = name.to_ascii_lowercase();
-        let preferred_prefixes = [".agents/skills/", "skills/", ".agent/skills/", ".claude/skills/", ".gemini/skills/"];
-        for prefix in preferred_prefixes {
-            let candidate = format!("{}{}/skill.md", prefix, name_lower);
-            if let Some(matched) = skill_md_paths.iter().find(|p| p.to_ascii_lowercase() == candidate) {
-                return Path::new(matched).parent().and_then(|p| p.to_str()).map(|s| s.replace('\\', "/"));
-            }
-        }
-
-        if let Some(matched) = skill_md_paths.iter().find(|p| {
-            let lower = p.to_ascii_lowercase();
-            lower.ends_with(&format!("/{}/skill.md", name_lower)) || lower == format!("{}/skill.md", name_lower)
-        }) {
-            return Path::new(matched).parent().and_then(|p| p.to_str()).map(|s| s.replace('\\', "/"));
-        }
-    }
-
-    if skill_md_paths.len() == 1 {
-        let single = skill_md_paths[0];
-        if single.eq_ignore_ascii_case("SKILL.md") {
-            return Some("".to_string());
-        }
-        return Path::new(single).parent().and_then(|p| p.to_str()).map(|s| s.replace('\\', "/"));
-    }
-
-    for prefix in [".agents/skills/", "skills/"] {
-        if let Some(matched) = skill_md_paths.iter().find(|p| p.starts_with(prefix)) {
-            return Path::new(matched).parent().and_then(|p| p.to_str()).map(|s| s.replace('\\', "/"));
-        }
-    }
-
-    None
+fn reviewed_skill_head(repo: &Path, expected: &str) -> Result<String, String> {
+    let head = run_git(&repo.to_string_lossy(), &["rev-parse", "HEAD"])
+        .map_err(|_| "读取技能来源提交失败".to_string())?;
+    let commit = head.trim();
+    check_reviewed_commit(expected, commit)?;
+    Ok(commit.to_owned())
 }
 
 fn deploy_skill_files(
     git_url: &str,
     sub_path: Option<&str>,
+    expected_commit: &str,
     target_dir: &Path,
     progress: &Channel<InstallSkillProgress>,
     operation_id: Option<&str>,
@@ -2626,56 +2546,26 @@ fn deploy_skill_files(
         let temp_dir = install_temp_path(&std::env::temp_dir(), "lumina-subskill");
         let copy_result = (|| -> Result<(), String> {
             execute_git_clone_silent(git_url, &temp_dir, Some(&clean_sub), progress, operation_id, item_key)?;
+            let commit = reviewed_skill_head(&temp_dir, expected_commit)?;
             let canonical_repo = fs::canonicalize(&temp_dir)
                 .map_err(|e| format!("无法检查仓库目录: {}", e))?;
 
-            let mut resolved_sub = clean_sub.clone();
-            let mut canonical_src = temp_dir.join(&clean_sub).canonicalize().ok();
-            let mut has_skill_md = canonical_src.as_ref()
-                .map(|p| p.join("SKILL.md").is_file())
-                .unwrap_or(false);
-
-            if !has_skill_md {
-                // 如果指定的子目录没有找到 SKILL.md，通过 git 仓库树动态嗅探真正的技能目录位置
-                let skill_id_hint = clean_sub.rsplit('/').next();
-                if let Some(discovered) = find_skill_dir_in_repo(&temp_dir, skill_id_hint) {
-                    let mut sparse = Command::new("git");
-                    #[cfg(windows)]
-                    {
-                        use std::os::windows::process::CommandExt;
-                        sparse.creation_flags(CREATE_NO_WINDOW);
-                    }
-                    let _ = sparse.arg("-C").arg(&temp_dir).args(["sparse-checkout", "set", "--", &discovered]).output();
-                    if let Ok(canon) = temp_dir.join(&discovered).canonicalize() {
-                        if canon.join("SKILL.md").is_file() {
-                            canonical_src = Some(canon);
-                            resolved_sub = normalize_skill_sub_path(&discovered).unwrap_or(discovered);
-                            has_skill_md = true;
-                        }
-                    }
-                }
-            }
-
-            let canonical_src = canonical_src.ok_or_else(|| format!("子目录 {} 中没有 SKILL.md", clean_sub))?;
-            if !canonical_src.starts_with(&canonical_repo) || !canonical_src.is_dir() {
-                return Err("子技能路径不在仓库目录内".to_string());
-            }
-            if !has_skill_md || !canonical_src.join("SKILL.md").is_file() {
-                return Err(format!("子目录 {} 中没有 SKILL.md", resolved_sub));
+            // Never discover a different skill when the approved subdirectory is absent.
+            let canonical_src = temp_dir.join(&clean_sub).canonicalize()
+                .map_err(|_| "指定的技能目录不存在，请重新检查来源".to_string())?;
+            if canonical_src != canonical_repo.join(&clean_sub) || !canonical_src.join("SKILL.md").is_file() {
+                return Err("指定的技能目录与预览不一致，请重新确认".to_string());
             }
             send_install_progress(progress, operation_id, item_key, "copying", "正在复制技能文件…", Some(98));
             copy_dir_all(&canonical_src, &staging_dir)
                 .map_err(|e| format!("复制子技能文件失败: {}", e))?;
-            let commit = run_git(&temp_dir.to_string_lossy(), &["rev-parse", "HEAD"])
-                .map_err(|e| format!("读取技能来源提交失败: {}", e))?
-                .trim().to_string();
             let canonical_name = resolve_canonical_skill_name_from_dir(&staging_dir, "skill").ok();
             let source = ManagedSkillSource {
                 catalog_id: None,
                 sub_skill_id: None,
                 canonical_name,
                 git_url: git_url.to_string(),
-                sub_path: resolved_sub,
+                sub_path: clean_sub,
                 commit,
                 content_sha256: hash_skill_files(&staging_dir)?,
             };
@@ -2688,14 +2578,12 @@ fn deploy_skill_files(
         copy_result
     } else {
         execute_git_clone_silent(git_url, &staging_dir, None, progress, operation_id, item_key).and_then(|_| {
+            let commit = reviewed_skill_head(&staging_dir, expected_commit)?;
             if !staging_dir.join("SKILL.md").is_file() {
                 return Err("仓库根目录没有 SKILL.md，请选择具体技能目录".to_string());
             }
             // Validate no symlinks exist inside the cloned skill directory and compute hash (excluding .git)
             let content_sha256 = hash_skill_files(&staging_dir)?;
-            let commit = run_git(&staging_dir.to_string_lossy(), &["rev-parse", "HEAD"])
-                .map(|s| s.trim().to_string())
-                .unwrap_or_default();
             let canonical_name = resolve_canonical_skill_name_from_dir(&staging_dir, "skill").ok();
             let source = ManagedSkillSource {
                 catalog_id: None,
@@ -2880,9 +2768,7 @@ pub(crate) fn commit_prepared_skill_to_parent(
         }
 
         if let Some(existing_src) = read_managed_source(&final_target_dir) {
-            let dirty = hash_skill_files(&final_target_dir)
-                .map(|digest| digest != existing_src.content_sha256)
-                .unwrap_or(true);
+            let dirty = hash_skill_files(&final_target_dir)? != existing_src.content_sha256;
             if dirty && !force_replace_dirty {
                 remove_dir_all_with_retry(prepared_dir);
                 return Err("技能文件已在本地修改；请确认后使用强制更新".to_string());
@@ -2898,37 +2784,8 @@ pub(crate) fn commit_prepared_skill_to_parent(
         }
     }
 
-    let stage_dir = parent.join(format!("{STAGE_DIR_PREFIX}{target_folder_name}"));
-    let backup_dir = parent.join(format!("{BACKUP_DIR_PREFIX}{target_folder_name}"));
-    if stage_dir.exists() {
-        remove_dir_all_with_retry(&stage_dir);
-    }
-    if prepared_dir != stage_dir {
-        if let Err(err) = fs::rename(prepared_dir, &stage_dir) {
-            remove_dir_all_with_retry(prepared_dir);
-            return Err(format!("准备技能暂存目录失败: {err}"));
-        }
-    }
-
-    if final_target_dir.exists() {
-        if backup_dir.exists() {
-            remove_dir_all_with_retry(&backup_dir);
-        }
-        if let Err(err) = fs::rename(&final_target_dir, &backup_dir) {
-            remove_dir_all_with_retry(&stage_dir);
-            return Err(format!("备份现有技能目录失败: {err}"));
-        }
-        if let Err(err) = fs::rename(&stage_dir, &final_target_dir) {
-            let _ = fs::rename(&backup_dir, &final_target_dir);
-            remove_dir_all_with_retry(&stage_dir);
-            return Err(format!("替换技能目标目录失败: {err}"));
-        }
-        remove_dir_all_with_retry(&backup_dir);
-    } else if let Err(err) = fs::rename(&stage_dir, &final_target_dir) {
-        remove_dir_all_with_retry(&stage_dir);
-        return Err(format!("完成技能安装失败: {err}"));
-    }
-
+    SkillTransaction::new(parent, &target_folder_name)
+        .publish_install(prepared_dir, &final_target_dir)?;
     Ok((final_target_dir, true))
 }
 
@@ -2936,12 +2793,11 @@ fn install_skill_into_parent(
     parent_dir: &Path,
     catalog_id: &str,
     effective_id: &str,
-    git_url: &str,
-    sub_path: Option<&str>,
+    args: &InstallSkillArgs,
     progress: &Channel<InstallSkillProgress>,
-    operation_id: Option<&str>,
-    item_key: Option<&str>,
 ) -> Result<(PathBuf, bool), String> {
+    let git_url = args.git_url.as_str();
+    let sub_path = args.sub_path.as_deref();
     fs::create_dir_all(parent_dir).map_err(|e| format!("创建安装父目录失败: {e}"))?;
     let _ = recover_interrupted_skill_ops_in_dir(parent_dir);
 
@@ -2958,7 +2814,10 @@ fn install_skill_into_parent(
     }
 
     let prepared_dir = install_temp_path(parent_dir, "lumina-skill-prep");
-    deploy_skill_files(git_url, sub_path, &prepared_dir, progress, operation_id, item_key)?;
+    deploy_skill_files(
+        git_url, sub_path, &args.expected_commit, &prepared_dir, progress,
+        args.operation_id.as_deref(), args.item_key.as_deref(),
+    )?;
     commit_prepared_skill_to_parent(
         &prepared_dir,
         parent_dir,
@@ -2976,6 +2835,7 @@ fn install_agent_skill_sync(args: InstallSkillArgs, progress: &Channel<InstallSk
         return Err("Git 仓库地址不能为空".to_string());
     }
     validate_skill_git_url(&args.git_url)?;
+    validate_revision(&args.expected_commit)?;
 
     let clean_id = args.skill_id.trim();
     if clean_id.is_empty() {
@@ -3001,6 +2861,12 @@ fn install_agent_skill_sync(args: InstallSkillArgs, progress: &Channel<InstallSk
         .or(args.scope.as_deref())
         .unwrap_or("project");
 
+    if !matches!(mode, "project" | "global" | "specific_agent")
+        || (mode == "specific_agent" && (args.target_agents.is_empty() || args.target_agents.iter().any(|id|
+            !matches!(id.as_str(), "antigravity" | "claude" | "codex" | "cursor" | "trae"))))
+    {
+        return Err("请重新选择有效的技能安装目标".to_string());
+    }
     let op_id = args.operation_id.as_deref();
     let it_key = args.item_key.as_deref();
     let item_key_base = args
@@ -3022,11 +2888,8 @@ fn install_agent_skill_sync(args: InstallSkillArgs, progress: &Channel<InstallSk
             &parent_dir,
             clean_id,
             effective_id,
-            &args.git_url,
-            args.sub_path.as_deref(),
+            &args,
             progress,
-            op_id,
-            it_key,
         )?;
         let path_str = target_dir.to_string_lossy().to_string();
         if !newly_installed {
@@ -3066,11 +2929,8 @@ fn install_agent_skill_sync(args: InstallSkillArgs, progress: &Channel<InstallSk
             &parent_dir,
             clean_id,
             effective_id,
-            &args.git_url,
-            args.sub_path.as_deref(),
+            &args,
             progress,
-            op_id,
-            it_key,
         )?;
         let path_str = target_dir.to_string_lossy().to_string();
         if !newly_installed {
@@ -3102,11 +2962,7 @@ fn install_agent_skill_sync(args: InstallSkillArgs, progress: &Channel<InstallSk
     } else {
         // Specific Agent
         let home = get_home_dir()?;
-        let agents = if args.target_agents.is_empty() {
-            vec!["antigravity".to_string()]
-        } else {
-            args.target_agents.clone()
-        };
+        let agents = args.target_agents.clone();
 
         let mut failed_errors = Vec::new();
 
@@ -3127,11 +2983,8 @@ fn install_agent_skill_sync(args: InstallSkillArgs, progress: &Channel<InstallSk
                 &parent_dir,
                 clean_id,
                 effective_id,
-                &args.git_url,
-                args.sub_path.as_deref(),
+                &args,
                 progress,
-                op_id,
-                it_key,
             ) {
                 Ok((target_dir, true)) => {
                     let path_str = target_dir.to_string_lossy().to_string();
@@ -3231,9 +3084,13 @@ pub async fn install_agent_skill(database: State<'_, AppDatabase>, args: Install
 }
 
 #[tauri::command]
-pub async fn list_skill_install_history(database: State<'_, AppDatabase>) -> Result<Vec<SkillInstallHistoryEntry>, String> {
+pub async fn list_skill_install_history(
+    database: State<'_, AppDatabase>, offset: Option<u32>, query: Option<String>, status: Option<String>,
+) -> Result<InstallHistoryPage, String> {
     let database = database.inner().clone();
-    tokio::task::spawn_blocking(move || load_install_history(&database))
+    tokio::task::spawn_blocking(move || install_history_page(
+        &database, offset.unwrap_or(0), query.as_deref().unwrap_or(""), status.as_deref().unwrap_or("all"),
+    ))
         .await
         .map_err(|error| format!("读取技能安装记录任务失败: {error}"))?
 }
@@ -3309,7 +3166,7 @@ mod tests {
     }
 
     #[test]
-    fn scan_uses_managed_source_name_when_skill_file_is_unreadable() {
+    fn scan_stops_when_skill_file_is_unreadable() {
         let root = env::temp_dir().join(format!("lumina-skill-name-{}-{}", std::process::id(), current_timestamp_millis()));
         let skill_dir = root.join("corpus-vercel-labs-native-skill-data-native-ui-4089298a");
         fs::create_dir_all(&skill_dir).unwrap();
@@ -3325,10 +3182,45 @@ mod tests {
         };
         fs::write(skill_dir.join(MANAGED_SOURCE_FILE), serde_json::to_vec(&source).unwrap()).unwrap();
 
-        let skill = scan_single_skill_dir(&skill_dir, "codex", "Codex").unwrap();
-        assert_eq!(skill.name, "native-ui");
-        assert_eq!(skill.agent_type, "codex");
+        assert!(scan_single_skill_dir(&skill_dir, "codex", "Codex").is_none());
+        assert!(resolve_canonical_skill_name_from_dir(&skill_dir, "fallback").is_err());
+        assert!(hash_skill_files(&skill_dir).is_err());
+        let copy = root.join("copy");
+        assert!(copy_dir_all(&skill_dir, &copy).is_err());
+        assert!(!copy.join("SKILL.md").exists());
+        fs::write(skill_dir.join("SKILL.md"), "TSGF synthetic").unwrap();
+        assert!(scan_single_skill_dir(&skill_dir, "codex", "Codex").is_none());
+        assert!(hash_skill_files(&skill_dir).is_err());
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn bounded_install_history_orders_ties_and_filters_before_paging() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = AppDatabase::from_path(dir.path().join("history.db"));
+        let mut conn = db.connect().unwrap();
+        run_migrations(&mut conn).unwrap();
+        conn.execute("WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<1001)
+            INSERT INTO skill_install_history (skill_id,display_name,git_url,target_mode,target_agents_json,status,message,installed_paths_json,created_at)
+            SELECT 'skill-'||i,'Example','url','global','[]',CASE WHEN i=1 THEN 'failed' ELSE 'success' END,'ok','[]',100 FROM seq", []).unwrap();
+        let first = install_history_page(&db, 0, "", "all").unwrap();
+        assert_eq!(first.entries.len(), 50);
+        assert!(first.has_more);
+        assert_eq!(first.entries[0].skill_id,"skill-1001");
+        let last = install_history_page(&db, 1000, "", "all").unwrap();
+        assert_eq!(last.entries.len(), 1);
+        assert!(!last.has_more);
+        let one = install_history_page(&db, 0, "SKILL-1", "failed").unwrap();
+        assert_eq!(one.entries.len(), 1);
+        assert_eq!(one.entries[0].skill_id,"skill-1");
+        assert!(install_history_page(&db, 0, "%", "all").unwrap().entries.is_empty());
+        conn.execute("UPDATE skill_install_history SET message=?1 WHERE skill_id='skill-1001'", ["x".repeat(2 * 1024 * 1024)]).unwrap();
+        let first = install_history_page(&db, 0, "", "all").unwrap();
+        assert_eq!(first.entries.len(), 49);
+        assert_eq!(first.entries[0].skill_id, "skill-1000");
+        assert!(first.has_more);
+        assert_eq!(serde_json::to_value(first).unwrap()["skipped"], 1);
+        assert_eq!(install_history_page(&db, 50, "", "all").unwrap().entries[0].skill_id, "skill-951");
     }
 
     #[test]
@@ -3343,6 +3235,7 @@ mod tests {
         fs::create_dir_all(&skill_path).unwrap();
         fs::write(skill_path.join("SKILL.md"), "---\nname: native-ui\n---\n").unwrap();
         let args = InstallSkillArgs {
+            expected_commit: "a".repeat(40),
             skill_id: "catalog-native-ui".to_string(), git_url: "https://github.com/owner/repo".to_string(),
             target_mode: Some("specific_agent".to_string()), scope: None,
             target_agents: vec!["codex".to_string()], project_cwd: None, add_to_gitignore: false,
@@ -3374,6 +3267,89 @@ mod tests {
         fs::remove_dir_all(&skill_path).unwrap();
         assert!(load_install_history(&database).unwrap()[0].existing_paths.is_empty());
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn installation_requires_a_reviewed_revision_before_any_writes() {
+        let root = tempfile::tempdir().unwrap();
+        let raw = serde_json::json!({
+            "skillId": "fixture", "gitUrl": "https://github.com/demo/fixture",
+            "targetAgents": ["codex"], "targetMode": "project", "projectCwd": root.path(),
+            "addToGitignore": false,
+        });
+        assert!(serde_json::from_value::<InstallSkillArgs>(raw).is_err());
+        assert!(!root.path().join(".agents").exists());
+    }
+
+    #[test]
+    fn staged_clone_rechecks_reviewed_revision_and_exact_subdirectory() {
+        let root = tempfile::tempdir().unwrap();
+        let repo = root.path().join("origin");
+        let sub = repo.join("skills/one");
+        fs::create_dir_all(&sub).unwrap();
+        let url = repo.to_str().unwrap();
+        let git = |args: &[&str]| run_git(url, args).unwrap().trim().to_owned();
+        git(&["init", "--quiet"]);
+        let commit = |contents: &str| {
+            fs::write(repo.join("SKILL.md"), "root").unwrap();
+            fs::write(sub.join("SKILL.md"), contents).unwrap();
+            git(&["add", "SKILL.md", "skills/one/SKILL.md"]);
+            assert!(git(&["show", ":skills/one/SKILL.md"]) == contents, "unexpected fixture contents");
+            git(&["-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "fixture"]);
+            git(&["rev-parse", "HEAD"])
+        };
+        let reviewed = commit("reviewed");
+        let current = commit("current");
+        let dest = root.path().join("installed");
+        let progress = Channel::new(|_| Ok(()));
+        let deploy = |path: Option<&str>, revision: &str| {
+            deploy_skill_files(url, path, revision, &dest, &progress, None, None)
+        };
+        for path in [None, Some("skills/one")] {
+            let error = deploy(path, &reviewed).unwrap_err();
+            assert_eq!(error, check_reviewed_commit(&reviewed, &current).unwrap_err());
+            assert!(!dest.exists());
+        }
+        assert!(deploy(Some("skills/missing"), &current).is_err());
+        assert!(!dest.exists());
+        // Some managed Windows hosts mark files created by Git as protected.
+        // Check a separate checkout and require the same refusal without installation.
+        let probe = root.path().join("probe");
+        git(&["clone", "--quiet", url, probe.to_str().unwrap()]);
+        assert_eq!(reviewed_skill_head(&probe, &current).unwrap(), current);
+        let result = deploy(Some("skills/one"), &current);
+        if let Err(reason) = read_skill_bytes(&probe.join("skills/one/SKILL.md")) {
+            assert!(reason.contains("文件受保护"), "{reason}");
+            assert!(result.unwrap_err().contains(&reason));
+            assert!(!dest.exists());
+            return;
+        }
+        result.unwrap();
+        assert_eq!(fs::read_to_string(dest.join("SKILL.md")).unwrap(), "current");
+        assert_eq!(read_managed_source(&dest).unwrap().commit, current);
+    }
+
+    #[test]
+    fn staged_revision_must_match_the_full_approved_commit() {
+        let old = "a".repeat(40);
+        let new = "b".repeat(40);
+        assert!(check_reviewed_commit(&old, &old).is_ok());
+        assert!(check_reviewed_commit(&old, &new).is_err());
+        assert!(check_reviewed_commit("abcdef0", "abcdef0").is_err());
+        assert!(check_reviewed_commit(&old, "").is_err());
+        let mut request = serde_json::json!({
+            "skillId": "fixture", "gitUrl": "https://github.com/demo/fixture",
+            "targetAgents": ["unknown"], "targetMode": "specific_agent",
+            "addToGitignore": false, "expectedCommit": old,
+        });
+        for mode in ["specific_agent", "unexpected"] {
+            request["targetMode"] = mode.into();
+            let args = serde_json::from_value(request.clone()).unwrap();
+            let mut paths = Vec::new();
+            assert!(install_agent_skill_sync(args, &Channel::new(|_| Ok(())), &mut paths).is_err());
+            assert!(paths.is_empty());
+        }
     }
 
     #[test]
@@ -3769,6 +3745,80 @@ description: >-
         assert!(!prep_b.exists(), "Rejected prepared dir must be cleaned up");
 
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn skill_transaction_publishes_an_already_staged_install() {
+        let tmp = tempfile::tempdir().unwrap();
+        let files = SkillTransaction::new(tmp.path(), "demo");
+        let prepared = files.stage().to_path_buf();
+        let target = tmp.path().join("demo");
+        fs::create_dir(&prepared).unwrap();
+        fs::write(prepared.join("SKILL.md"), "prepared").unwrap();
+
+        files.publish_install(&prepared, &target).unwrap();
+        assert_eq!(fs::read_to_string(target.join("SKILL.md")).unwrap(), "prepared");
+        assert!(!prepared.exists());
+    }
+
+    #[test]
+    fn skill_transaction_rolls_back_missing_stage_and_preserves_forced_update_backup() {
+        let tmp = tempfile::tempdir().unwrap();
+        let target = tmp.path().join("demo");
+        fs::create_dir(&target).unwrap();
+        fs::write(target.join("SKILL.md"), "local").unwrap();
+        let files = SkillTransaction::new(tmp.path(), "demo");
+
+        let err = files.publish_update(&target, false).unwrap_err();
+        assert!(err.contains("替换技能失败"));
+        assert_eq!(fs::read_to_string(target.join("SKILL.md")).unwrap(), "local");
+        assert!(!tmp.path().join(".lumina-backup-demo").exists());
+
+        let files = SkillTransaction::new(tmp.path(), "demo");
+        fs::create_dir(files.stage()).unwrap();
+        fs::write(files.stage().join("SKILL.md"), "approved").unwrap();
+        let backup = files.publish_update(&target, true).unwrap().unwrap();
+        assert_eq!(fs::read_to_string(target.join("SKILL.md")).unwrap(), "approved");
+        assert_eq!(recover_interrupted_skill_ops_in_dir(tmp.path()).unwrap(), 0);
+        assert_eq!(fs::read_to_string(Path::new(&backup).join("SKILL.md")).unwrap(), "local");
+    }
+
+    #[test]
+    fn recovery_respects_legacy_live_locks_and_new_locks_remain_readable() {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct LegacyLock {
+            pid: u32,
+            canonical_name: String,
+            op: String,
+            started_at_ms: u64,
+        }
+
+        let tmp = tempfile::tempdir().unwrap();
+        let lock = tmp.path().join(".lumina-op-lock.json.demo");
+        let stage = tmp.path().join(".lumina-stage-demo");
+        fs::create_dir(&stage).unwrap();
+        fs::write(stage.join("SKILL.md"), "staged").unwrap();
+        let now = current_timestamp_millis();
+        let legacy = serde_json::json!({
+            "pid": std::process::id(), "canonicalName": "demo", "op": "install", "startedAtMs": now,
+        });
+        fs::write(&lock, legacy.to_string()).unwrap();
+        assert_eq!(recover_interrupted_skill_ops_in_dir(tmp.path()).unwrap(), 0);
+        assert_eq!(fs::read_to_string(stage.join("SKILL.md")).unwrap(), "staged");
+        assert!(acquire_skill_op_lock(tmp.path(), "demo", "update").is_err());
+
+        fs::remove_file(&lock).unwrap();
+        assert_eq!(recover_interrupted_skill_ops_in_dir(tmp.path()).unwrap(), 1);
+        assert!(!stage.exists());
+        let guard = acquire_skill_op_lock(tmp.path(), "demo", "update").unwrap();
+        let current: LegacyLock = serde_json::from_slice(&fs::read(&lock).unwrap()).unwrap();
+        assert_eq!(current.pid, std::process::id());
+        assert_eq!(current.canonical_name, "demo");
+        assert_eq!(current.op, "update");
+        assert!(current.started_at_ms >= now);
+        drop(guard);
+        assert!(!lock.exists());
     }
 
     #[test]
@@ -4278,11 +4328,11 @@ description: >-
         assert_eq!(scanned.source.kind, "unknown");
 
         // Both ordinary and forced auto-update must reject unmanaged local directory
-        let res_normal = update_agent_skill_sync(skill_dir.to_str().unwrap(), false, None);
+        let res_normal = update_agent_skill_sync(skill_dir.to_str().unwrap(), None, false, None);
         assert!(res_normal.is_err());
         assert!(res_normal.unwrap_err().contains("本地未受管技能"));
 
-        let res_forced = update_agent_skill_sync(skill_dir.to_str().unwrap(), true, None);
+        let res_forced = update_agent_skill_sync(skill_dir.to_str().unwrap(), None, true, None);
         assert!(res_forced.is_err());
         assert!(res_forced.unwrap_err().contains("本地未受管技能"));
 

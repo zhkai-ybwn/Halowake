@@ -1,4 +1,5 @@
-import type { CatalogSkill } from '@/types/skills'
+import { invoke } from '@tauri-apps/api/core'
+import type { CatalogSkill, InstallSkillArgs, SkillInstallReview } from '@/types/skills'
 
 export interface SkillSourceGuide {
   kind: 'SKILL.md' | 'README'
@@ -16,17 +17,38 @@ function githubRepository(gitUrl: string): string | null {
   return match ? `${match[1]}/${match[2]}` : null
 }
 
-async function readFile(repository: string, path: string, kind: SkillSourceGuide['kind']): Promise<SkillSourceGuide | null> {
+async function resolveRevision(gitUrl: string): Promise<string> {
+  const revision = await invoke<string>('resolve_skill_revision', { gitUrl })
+  if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error('Invalid skill revision')
+  return revision
+}
+
+export async function reviewInstallSource(args: InstallSkillArgs): Promise<SkillInstallReview> {
+  const repository = githubRepository(args.gitUrl)
+  const path = args.subPath || ''
+  if (!repository || (path && (path.includes('\\') || path.trim() !== path ||
+    path.split('/').some(part => !part || part === '.' || part === '..')))) {
+    throw new Error('Invalid skill source')
+  }
+  const revision = await resolveRevision(args.gitUrl)
+  const guide = await readFile(repository, revision, path ? path + '/SKILL.md' : 'SKILL.md', 'SKILL.md')
+  if (!guide) throw new Error('Cannot preview SKILL.md for this revision')
+  return { ...args, targetAgents: [...args.targetAgents], revision, text: guide.text, url: guide.url }
+}
+
+async function readFile(repository: string, revision: string, path: string, kind: SkillSourceGuide['kind']): Promise<SkillSourceGuide | null> {
   const encodedPath = path.split('/').map(encodeURIComponent).join('/')
   let response: Response
   try {
-    response = await fetch(`https://raw.githubusercontent.com/${repository}/HEAD/${encodedPath}`, {
+    response = await fetch(`https://raw.githubusercontent.com/${repository}/${revision}/${encodedPath}`, {
+      credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
       signal: AbortSignal.timeout(5000),
     })
     if (!response.ok && response.status !== 404) throw new Error(`GitHub Raw HTTP ${response.status}`)
   } catch {
-    // Omitting a revision makes jsDelivr resolve the repository's default branch.
-    response = await fetch(`https://cdn.jsdelivr.net/gh/${repository}/${encodedPath}`, {
+    // A fallback must refer to the same commit as the primary request.
+    response = await fetch(`https://cdn.jsdelivr.net/gh/${repository}@${revision}/${encodedPath}`, {
+      credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error',
       signal: AbortSignal.timeout(8000),
     })
   }
@@ -40,13 +62,13 @@ async function readFile(repository: string, path: string, kind: SkillSourceGuide
     kind,
     path,
     text,
-    url: `https://github.com/${repository}/blob/HEAD/${encodedPath}`,
+    url: `https://github.com/${repository}/blob/${revision}/${encodedPath}`,
   }
 }
 
-async function firstAvailable(repository: string, paths: string[], kind: SkillSourceGuide['kind']): Promise<SkillSourceGuide | null> {
+async function firstAvailable(repository: string, revision: string, paths: string[], kind: SkillSourceGuide['kind']): Promise<SkillSourceGuide | null> {
   for (const path of paths) {
-    const guide = await readFile(repository, path, kind)
+    const guide = await readFile(repository, revision, path, kind)
     if (guide) return guide
   }
   return null
@@ -58,7 +80,8 @@ export async function loadSkillSourceGuides(skill: CatalogSkill): Promise<SkillS
   const subPath = skill.subPath?.split('/').filter(Boolean) || []
   if (subPath.some(part => part === '.' || part === '..')) return []
 
-  const key = `${repository}/${subPath.join('/')}`
+  const revision = await resolveRevision(skill.gitUrl)
+  const key = `${repository}/${revision}/${subPath.join('/')}`
   const cached = guideCache.get(key)
   if (cached) return cached
   const existing = pending.get(key)
@@ -67,8 +90,8 @@ export async function loadSkillSourceGuides(skill: CatalogSkill): Promise<SkillS
   const task = (async () => {
     const prefix = subPath.length ? `${subPath.join('/')}/` : ''
     const [skillGuide, readme] = await Promise.allSettled([
-      firstAvailable(repository, [`${prefix}SKILL.md`], 'SKILL.md'),
-      firstAvailable(repository, [
+      firstAvailable(repository, revision, [`${prefix}SKILL.md`], 'SKILL.md'),
+      firstAvailable(repository, revision, [
         ...(prefix ? [`${prefix}README.md`, `${prefix}readme.md`] : []),
         'README.md',
         'readme.md',

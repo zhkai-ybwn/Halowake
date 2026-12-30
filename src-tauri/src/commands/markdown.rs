@@ -5,13 +5,8 @@ use std::sync::Mutex;
 use std::time::UNIX_EPOCH;
 
 use serde::{Deserialize, Serialize};
-use tauri::State;
-
-#[cfg(windows)]
-use std::os::windows::process::CommandExt;
-
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x08000000;
+use tauri::{State, Manager, WebviewWindow};
+use super::read_windows::{ReadWindows, Target};
 
 #[derive(Default)]
 pub struct AppLaunchState {
@@ -24,6 +19,7 @@ pub struct MarkdownFileInfo {
     pub path: String,
     pub name: String,
     pub content: String,
+    pub truncated: bool,
     pub size: u64,
     pub modified_at: Option<u64>,
 }
@@ -37,12 +33,12 @@ pub struct MarkdownFileMetadata {
     pub modified_at: Option<u64>,
 }
 
-fn clean_path_string(path: &Path) -> String {
+pub(crate) fn clean_path_string(path: &Path) -> String {
     let raw = path.to_string_lossy().to_string();
     raw.strip_prefix(r"\\?\").unwrap_or(&raw).to_string()
 }
 
-fn is_likely_encrypted_bytes(bytes: &[u8]) -> bool {
+fn has_protection_marker(bytes: &[u8]) -> bool {
     if bytes.is_empty() {
         return false;
     }
@@ -60,7 +56,12 @@ fn is_likely_encrypted_bytes(bytes: &[u8]) -> bool {
             return true;
         }
     }
-    // 2. Binary ciphertext check: Markdown text files shouldn't have null bytes or heavy control characters
+    false
+}
+
+fn is_likely_encrypted_bytes(bytes: &[u8]) -> bool {
+    if has_protection_marker(bytes) { return true; }
+    // Binary ciphertext check: Markdown text files shouldn't have null bytes or heavy control characters
     let sample_len = bytes.len().min(512);
     if sample_len > 0 {
         if bytes[..sample_len].contains(&0) {
@@ -77,86 +78,60 @@ fn is_likely_encrypted_bytes(bytes: &[u8]) -> bool {
     false
 }
 
-#[cfg(windows)]
-fn read_file_via_system_fallback(path: &str) -> Option<String> {
-    // 1. Try PowerShell Get-Content -Raw -Encoding UTF8 (powershell.exe is in corporate DLP whitelist)
-    let mut ps_cmd = Command::new("powershell");
-    ps_cmd.creation_flags(CREATE_NO_WINDOW);
-    ps_cmd.env("HALOWAKE_MARKDOWN_READ_PATH", path);
-    ps_cmd.args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        "$OutputEncoding = [System.Text.Encoding]::UTF8; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Content -Raw -Encoding UTF8 -LiteralPath $env:HALOWAKE_MARKDOWN_READ_PATH",
-    ]);
-
-    if let Ok(out) = ps_cmd.output() {
-        if out.status.success() && !out.stdout.is_empty() {
-            let s = String::from_utf8_lossy(&out.stdout).to_string();
-            let trimmed = s.trim_start_matches('\u{feff}');
-            if !is_likely_encrypted_bytes(trimmed.as_bytes()) {
-                return Some(trimmed.to_string());
-            }
-        }
+fn checked_bytes(result: std::io::Result<Vec<u8>>, text: bool) -> Result<Vec<u8>, String> {
+    let bytes = result.map_err(|error| match error.kind() {
+        std::io::ErrorKind::PermissionDenied => "文件访问被拒绝，已停止读取。".to_string(),
+        _ => format!("读取文件失败: {error}"),
+    })?;
+    let blocked = if text {
+        is_likely_encrypted_bytes(&bytes)
+    } else {
+        has_protection_marker(&bytes)
+    };
+    if blocked {
+        return Err("文件受保护或内容无法确认为文本，已停止读取。".to_string());
     }
-
-    None
+    Ok(bytes)
 }
 
-#[cfg(windows)]
-fn read_file_bytes_via_system_fallback(path: &Path) -> Option<Vec<u8>> {
-    let mut command = Command::new("powershell");
-    command.creation_flags(CREATE_NO_WINDOW);
-    command.env("HALOWAKE_BINARY_READ_PATH", clean_path_string(path));
-    command.args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        "$bytes = [System.IO.File]::ReadAllBytes($env:HALOWAKE_BINARY_READ_PATH); $output = [Console]::OpenStandardOutput(); $output.Write($bytes, 0, $bytes.Length)",
-    ]);
-    command.output().ok().filter(|result| result.status.success()).map(|result| result.stdout)
+pub(crate) fn read_checked_file(path: &Path, text: bool) -> Result<Vec<u8>, String> {
+    checked_bytes(fs::read(path), text)
 }
 
-pub(crate) fn read_file_bytes_with_dlp_fallback(path: &Path) -> Result<Vec<u8>, String> {
-    let direct = fs::read(path);
-    #[cfg(windows)]
-    {
-        if let Ok(bytes) = &direct {
-            if !is_likely_encrypted_bytes(bytes) {
-                return Ok(bytes.clone());
-            }
-        }
-        if let Some(bytes) = read_file_bytes_via_system_fallback(path) {
-            return Ok(bytes);
-        }
-        if direct.is_ok() {
-            return Err(format!("文件疑似受加密保护，无法读取原始内容: {}", path.display()));
-        }
+fn decode_bytes(bytes: &[u8]) -> Result<String, String> {
+    if let Ok(text) = std::str::from_utf8(bytes) {
+        return Ok(text.to_owned());
     }
-    direct.map_err(|error| format!("读取文件失败 {}: {error}", path.display()))
-}
-
-#[cfg(not(windows))]
-fn read_file_via_system_fallback(_path: &str) -> Option<String> {
-    None
-}
-
-fn decode_bytes(bytes: &[u8]) -> String {
-    match String::from_utf8(bytes.to_vec()) {
-        Ok(s) => s,
-        Err(_) => {
-            let (cow, _, had_errors) = encoding_rs::GB18030.decode(bytes);
-            if had_errors {
-                String::from_utf8_lossy(bytes).to_string()
-            } else {
-                cow.to_string()
-            }
-        }
-    }
+    let (text, _, errors) = encoding_rs::GB18030.decode(bytes);
+    if errors { return Err("文件内容无法可靠解码，已停止预览。".into()); }
+    Ok(text.into_owned())
 }
 
 #[tauri::command]
-pub async fn read_markdown_file(file_path: String) -> Result<MarkdownFileInfo, String> {
+pub async fn read_markdown_file(window: WebviewWindow, file_path: String) -> Result<MarkdownFileInfo, String> {
+    window.state::<ReadWindows>().check(window.label(), &Target::Markdown { file_path: file_path.clone() })?;
+    static READ_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(2);
+    let permit = READ_SLOTS.acquire().await.map_err(|_| "预览已关闭")?;
+    let info = tokio::task::spawn_blocking(move || {
+        let _permit = permit;
+        read_preview(file_path)
+    }).await.map_err(|_| "读取预览失败")??;
+    if window.label() == "markdown-preview" {
+        window.state::<ReadWindows>().check(window.label(), &Target::Markdown { file_path: info.path.clone() })?;
+        let _ = window.set_title(&format!("Halowake - {}", info.name));
+    }
+    Ok(info)
+}
+
+#[cfg(test)]
+async fn read_markdown_file_checked(file_path: String) -> Result<MarkdownFileInfo, String> {
+    read_preview(file_path)
+}
+
+const MAX_PREVIEW_BYTES: usize = 1024 * 1024;
+
+fn read_preview(file_path: String) -> Result<MarkdownFileInfo, String> {
+    use std::io::Read;
     let trimmed = file_path.trim();
     if trimmed.is_empty() {
         return Err("文件路径为空".to_string());
@@ -167,44 +142,34 @@ pub async fn read_markdown_file(file_path: String) -> Result<MarkdownFileInfo, S
         return Err(format!("文件不存在或不是有效文件: {}", trimmed));
     }
 
-    let canonical = target
-        .canonicalize()
-        .unwrap_or_else(|_| target.to_path_buf());
+    let canonical = target.canonicalize().map_err(|e| format!("无法确认文件路径: {e}"))?;
     let clean_path = clean_path_string(&canonical);
     let name = canonical
         .file_name()
         .map(|s| s.to_string_lossy().to_string())
         .unwrap_or_else(|| trimmed.to_string());
 
-    let (content, final_size) = match fs::read(&canonical) {
-        Ok(bytes) => {
-            if is_likely_encrypted_bytes(&bytes) {
-                if let Some(decrypted) = read_file_via_system_fallback(&clean_path) {
-                    let len = decrypted.len() as u64;
-                    (decrypted, len)
-                } else {
-                    return Err(format!(
-                        "文件内容疑似被加密，且无法通过 PowerShell 读取解密内容: {}",
-                        clean_path
-                    ));
-                }
-            } else {
-                let decoded = decode_bytes(&bytes);
-                let len = bytes.len() as u64;
-                (decoded, len)
+    let mut bytes = checked_bytes(fs::File::open(&canonical).and_then(|file| {
+        let mut bytes = Vec::new();
+        file.take((MAX_PREVIEW_BYTES + 1) as u64).read_to_end(&mut bytes)?;
+        Ok(bytes)
+    }), true)?;
+    let truncated = bytes.len() > MAX_PREVIEW_BYTES;
+    bytes.truncate(MAX_PREVIEW_BYTES);
+    if truncated {
+        if let Err(error) = std::str::from_utf8(&bytes) {
+            if error.error_len().is_none() { bytes.truncate(error.valid_up_to()); }
+        }
+    }
+    let content = decode_bytes(&bytes).or_else(|error| {
+        if truncated {
+            for skip in 1..=3 {
+                if let Ok(text) = decode_bytes(&bytes[..bytes.len() - skip]) { return Ok(text); }
             }
         }
-        Err(e) => {
-            // When direct read fails (e.g. Access Denied / OS Error 5 from DLP driver)
-            if let Some(decrypted) = read_file_via_system_fallback(&clean_path) {
-                let len = decrypted.len() as u64;
-                (decrypted, len)
-            } else {
-                return Err(format!("读取文件内容失败 ({}): {}", clean_path, e));
-            }
-        }
-    };
-
+        Err(error)
+    })?;
+    let final_size = bytes.len() as u64;
     let meta = fs::metadata(&canonical).ok();
     let size = meta.as_ref().map(|m| m.len()).unwrap_or(final_size);
     let modified_at = meta
@@ -216,13 +181,19 @@ pub async fn read_markdown_file(file_path: String) -> Result<MarkdownFileInfo, S
         path: clean_path,
         name,
         content,
+        truncated,
         size,
         modified_at,
     })
 }
 
 #[tauri::command]
-pub async fn get_markdown_file_metadata(file_path: String) -> Result<MarkdownFileMetadata, String> {
+pub async fn get_markdown_file_metadata(window: WebviewWindow, file_path: String) -> Result<MarkdownFileMetadata, String> {
+    window.state::<ReadWindows>().check(window.label(), &Target::Markdown { file_path: file_path.clone() })?;
+    get_markdown_file_metadata_checked(file_path).await
+}
+
+async fn get_markdown_file_metadata_checked(file_path: String) -> Result<MarkdownFileMetadata, String> {
     let trimmed = file_path.trim();
     if trimmed.is_empty() {
         return Err("文件路径为空".to_string());
@@ -233,9 +204,7 @@ pub async fn get_markdown_file_metadata(file_path: String) -> Result<MarkdownFil
         return Err(format!("文件不存在: {}", trimmed));
     }
 
-    let canonical = target
-        .canonicalize()
-        .unwrap_or_else(|_| target.to_path_buf());
+    let canonical = target.canonicalize().map_err(|e| format!("无法确认文件路径: {e}"))?;
     let clean_path = clean_path_string(&canonical);
     let name = canonical
         .file_name()
@@ -281,6 +250,10 @@ pub async fn open_markdown_in_editor(file_path: String) -> Result<(), String> {
         return Err(format!("文件不存在: {}", trimmed));
     }
 
+    // Do not hand a file rejected by the preview policy to an external process.
+    if read_preview(trimmed.to_string())?.truncated {
+        return Err("MARKDOWN_PREVIEW_LIMIT".into());
+    }
     let mut command = if cfg!(target_os = "windows") {
         Command::new("explorer")
     } else if cfg!(target_os = "macos") {
@@ -303,13 +276,30 @@ mod tests {
     use std::io::Write;
 
     #[tokio::test]
+    async fn bounded_markdown_handles_multibyte_boundary_and_retains_file_size() {
+        let tmp = tempfile::tempdir().unwrap();
+        let file = tmp.path().join("large.md");
+        for length in [4096, 1024 * 1024, 8 * 1024 * 1024] {
+            fs::write(&file, "a".repeat(length)).unwrap();
+            let info = read_markdown_file_checked(file.display().to_string()).await.unwrap();
+            assert_eq!(info.size, length as u64);
+            assert_eq!(info.content.len(), length.min(1024 * 1024));
+        }
+        fs::write(&file, format!("{}中文", "x".repeat(1024 * 1024 - 1))).unwrap();
+        let info = read_markdown_file_checked(file.display().to_string()).await.unwrap();
+        assert_eq!(info.content, "x".repeat(1024 * 1024 - 1));
+        fs::write(&file, format!("TSGF{}", "x".repeat(1024 * 1024))).unwrap();
+        assert!(read_markdown_file_checked(file.display().to_string()).await.is_err());
+    }
+
+    #[tokio::test]
     async fn test_read_markdown_file() {
         let temp_dir = std::env::temp_dir();
         let file_path = temp_dir.join("test_halowake_preview.md");
         let mut f = fs::File::create(&file_path).unwrap();
         writeln!(f, "# Halowake Markdown Test\n\nHello world").unwrap();
 
-        let res = read_markdown_file(file_path.to_string_lossy().to_string())
+        let res = read_markdown_file_checked(file_path.to_string_lossy().to_string())
             .await
             .unwrap();
         assert_eq!(res.name, "test_halowake_preview.md");
@@ -317,7 +307,7 @@ mod tests {
         assert!(res.size > 0);
         assert!(res.modified_at.is_some());
 
-        let meta = get_markdown_file_metadata(file_path.to_string_lossy().to_string())
+        let meta = get_markdown_file_metadata_checked(file_path.to_string_lossy().to_string())
             .await
             .unwrap();
         assert_eq!(meta.name, "test_halowake_preview.md");
@@ -326,8 +316,28 @@ mod tests {
         let _ = fs::remove_file(file_path);
     }
 
+    #[tokio::test]
+    async fn invalid_markdown_is_never_rendered_as_lossy_text() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("document.md");
+        fs::write(&path, [0xff]).unwrap();
+        assert!(read_markdown_file_checked(path.display().to_string()).await.is_err());
+        assert!(read_markdown_file_checked(tmp.path().join("missing.md").display().to_string()).await.is_err());
+    }
+
     #[test]
-    fn detects_encrypted_content_before_using_system_fallback() {
+    fn checked_reads_stop_at_denial_and_protection_markers() {
+        let denied = std::io::Error::from(std::io::ErrorKind::PermissionDenied);
+        assert!(checked_bytes(Err(denied), true).unwrap_err().contains("拒绝"));
+        for text in [true, false] {
+            assert!(checked_bytes(Ok(b"TSGF synthetic".to_vec()), text).is_err());
+        }
+        assert_eq!(decode_bytes(&[0xd6, 0xd0]).unwrap(), "中");
+        assert_eq!(checked_bytes(Ok(vec![1, 0]), false).unwrap(), vec![1, 0]);
+    }
+
+    #[test]
+    fn detects_protected_or_binary_markdown() {
         assert!(!is_likely_encrypted_bytes(b"# Plain Markdown\n\nHello"));
         assert!(is_likely_encrypted_bytes(b"TSGF encrypted payload"));
         assert!(is_likely_encrypted_bytes(b"plain\0binary payload"));

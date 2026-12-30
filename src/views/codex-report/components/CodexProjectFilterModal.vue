@@ -15,7 +15,8 @@
       :close-label="t('common.close')"
       @close="emit('update:show', false)"
     >
-      <div class="project-modal-body">
+      <div v-if="loading" class="project-modal-body" role="status">{{ t('codexReport.loading') }}</div>
+      <div v-else class="project-modal-body">
         <!-- Search & Action Row -->
         <div class="modal-search-row">
           <NInput
@@ -52,12 +53,12 @@
           <NCheckboxGroup v-else :value="checkedProjects" class="project-items-group" @update:value="onSelectionChange">
             <label
               v-for="project in searchedProjectList"
-              :key="project.name"
+              :key="reportProjectKey(project)"
               class="project-select-card"
-              :class="{ 'is-checked': checkedProjects.includes(project.name) }"
+              :class="{ 'is-checked': checkedProjects.includes(reportProjectKey(project)) }"
             >
               <div class="project-card-left">
-                <NCheckbox :value="project.name" />
+                <NCheckbox :value="reportProjectKey(project)" />
                 <div class="project-info">
                   <div class="project-name-row">
                     <span class="project-name">{{ project.name }}</span>
@@ -73,7 +74,7 @@
                       {{ t('codexReport.sessionsCountBadge', { count: project.sessionCount }) }}
                     </span>
                   </div>
-                  <span class="project-path" :title="project.cwd">{{ project.cwd }}</span>
+                  <span class="project-path" :title="project.cwd">{{ project.cwd || t('codexReport.missingPath') }}</span>
                 </div>
               </div>
               <span v-if="project.lastActiveAt" class="project-time">
@@ -86,11 +87,11 @@
 
       <template #footer>
         <div class="modal-footer-content">
-          <span class="modal-selected-summary">
+          <span v-if="!loading" class="modal-selected-summary">
             {{
               t('codexReport.projectSelectedSummary', {
                 selected: checkedProjects.length,
-                total: allProjectNames.length,
+                total: allProjectKeys.length,
               })
             }}
           </span>
@@ -113,10 +114,11 @@ import WorkbenchEmptyState from '@/components/workbench/WorkbenchEmptyState.vue'
 import WorkbenchButton from '@/components/workbench/WorkbenchButton.vue'
 import { useLocale } from '@/composables/useLocale'
 import type { CodexProjectInfo } from '@/types/codex-report'
-import { formatSessionTime, getProviderLabel } from '@/utils/codex-report'
+import { formatSessionTime, getProviderLabel, reportProjectKey } from '@/utils/codex-report'
 
 const props = defineProps<{
   show: boolean
+  loading?: boolean
   projects: CodexProjectInfo[]
   selectedProjects: string[] | null
 }>()
@@ -129,9 +131,9 @@ const emit = defineEmits<{
 const { t } = useLocale()
 const projectSearch = ref('')
 
-const allProjectNames = computed(() => props.projects.map(p => p.name))
+const allProjectKeys = computed(() => props.projects.map(reportProjectKey))
 // null includes all projects, including projects discovered later.
-const checkedProjects = computed(() => props.selectedProjects ?? allProjectNames.value)
+const checkedProjects = computed(() => props.selectedProjects ?? allProjectKeys.value)
 
 const searchedProjectList = computed(() => {
   const query = projectSearch.value.trim().toLowerCase()
@@ -155,7 +157,7 @@ function clearSelectedProjects() {
 
 function invertProjectSelection() {
   const current = new Set(checkedProjects.value)
-  emit('update:selectedProjects', allProjectNames.value.filter(name => !current.has(name)))
+  emit('update:selectedProjects', allProjectKeys.value.filter(name => !current.has(name)))
 }
 </script>
 

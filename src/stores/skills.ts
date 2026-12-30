@@ -250,7 +250,7 @@ export const useSkillsStore = defineStore('skills', () => {
     const gen = scopeGeneration
     updatingPaths.value.push(skill.path)
     try {
-      const res = await updateAgentSkill(skill.path, force)
+      const res = await updateAgentSkill(skill.path, force, ...(skill.latestCommit ? [skill.latestCommit] : []))
       if (res.success && gen === scopeGeneration) {
         // 更新本地状态
         const idx = skills.value.findIndex(s => s.path === skill.path)

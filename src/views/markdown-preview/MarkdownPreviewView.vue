@@ -28,7 +28,7 @@
       <!-- Actions -->
       <div class="md-topbar-actions">
         <!-- Open File -->
-        <WorkbenchButton size="default" :title="t('markdownPreview.openFileHint')" @click="selectAndOpenFile">
+        <WorkbenchButton class="md-open-action" size="default" :title="t('markdownPreview.openFileHint')" @click="selectAndOpenFile">
           <Icon icon="solar:folder-open-linear" />
           <span>{{ t('markdownPreview.openFile') }}</span>
         </WorkbenchButton>
@@ -132,6 +132,7 @@
       <!-- Loading State -->
       <div v-if="loading" class="md-loading-state">
         <WorkbenchEmptyState icon="solar:refresh-circle-linear" :title="t('markdownPreview.loading')" />
+        <button type="button" @click="closeCurrentFile">{{ t('common.cancel') }}</button>
       </div>
 
       <!-- Rendered Document Viewer -->
@@ -139,6 +140,7 @@
         v-else-if="currentFileContent"
         ref="docViewer"
         :content="currentFileContent"
+        :truncated="truncated"
         :file-path="currentFilePath"
         @file-dropped="openFile"
         @stats-updated="updateStats"
@@ -182,28 +184,24 @@
             </button>
           </div>
           <div class="recent-grid">
-            <button
-              v-for="item in historyStore.recentFiles"
-              :key="item.path"
-              type="button"
-              class="recent-card"
-              @click="openFile(item.path)"
-            >
-              <div class="recent-card-icon">
-                <Icon icon="solar:document-text-linear" />
-              </div>
-              <div class="recent-card-text">
-                <strong class="recent-file-name">{{ item.name }}</strong>
-                <span class="recent-file-path" :title="item.path">{{ item.path }}</span>
-              </div>
-              <span
+            <div v-for="(item, index) in historyStore.recentFiles" :key="item.path" class="recent-card">
+              <button type="button" class="recent-card-open" @click="openFile(item.path)">
+                <span class="recent-card-icon">
+                  <Icon icon="solar:document-text-linear" />
+                </span>
+                <span class="recent-card-text">
+                  <strong class="recent-file-name">{{ item.name }}</strong>
+                  <span class="recent-file-path" :title="item.path">{{ item.path }}</span>
+                </span>
+              </button>
+              <button
+                type="button"
                 class="recent-card-remove"
-                :title="t('common.delete')"
-                @click.stop="historyStore.removeRecentFile(item.path)"
-              >
-                ×
-              </span>
-            </button>
+                :title="t('markdownPreview.forget', { file: item.name })"
+                :aria-label="t('markdownPreview.forget', { file: item.path })"
+                @click="forgetFile(item.path, index, $event)"
+              >×</button>
+            </div>
           </div>
         </section>
       </div>
@@ -213,7 +211,7 @@
 
 <script setup lang="ts">
 import { useVisiblePolling } from '@/composables/useVisiblePolling'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { open } from '@tauri-apps/plugin-dialog'
 import { NDropdown, useMessage } from 'naive-ui'
@@ -227,6 +225,7 @@ import {
   getMarkdownMetadata,
   openMarkdownInEditor,
   openMarkdownStandaloneWindow,
+  markdownIssue,
   readMarkdownFile,
 } from '@/services/markdown/markdown-files'
 import { useMarkdownHistoryStore } from '@/stores/markdown-history'
@@ -241,6 +240,7 @@ const docViewer = ref<InstanceType<typeof MarkdownDocumentViewer> | null>(null)
 const currentFilePath = ref('')
 const currentFileName = ref('')
 const currentFileContent = ref('')
+const truncated = ref(false)
 const lastModifiedAt = ref<number | null>(null)
 const loading = ref(false)
 const isDraggingWelcome = ref(false)
@@ -278,17 +278,30 @@ async function loadFile(filePath: string) {
     if (requestId !== fileRequestId) return false
     currentFilePath.value = fileInfo.path
     currentFileName.value = fileInfo.name
+    truncated.value = !!fileInfo.truncated
     currentFileContent.value = fileInfo.content
     lastModifiedAt.value = fileInfo.modifiedAt
 
     historyStore.addRecentFile(fileInfo.path, fileInfo.name)
     return true
   } catch (err) {
-    if (requestId === fileRequestId) message.error(err instanceof Error ? err.message : String(err))
+    if (requestId === fileRequestId) {
+      clearDocument()
+      message.error(markdownIssue(err, t))
+    }
     return false
   } finally {
     if (requestId === fileRequestId) loading.value = false
   }
+}
+
+async function forgetFile(path: string, index: number, event: MouseEvent) {
+  const root = (event.currentTarget as HTMLElement).closest('.md-preview-page')
+  historyStore.removeRecentFile(path)
+  await nextTick()
+  const remaining = root?.querySelectorAll<HTMLElement>('.recent-card-remove')
+  const next = remaining?.[index] ?? remaining?.[index - 1] ?? root?.querySelector<HTMLElement>('.md-open-action')
+  next?.focus()
 }
 
 function openFile(filePath: string) {
@@ -316,7 +329,7 @@ async function selectAndOpenFile() {
       openFile(selected)
     }
   } catch (err) {
-    message.error(err instanceof Error ? err.message : String(err))
+    message.error(markdownIssue(err, t))
   }
 }
 
@@ -329,13 +342,18 @@ async function reloadCurrentFile() {
   if (await loadFile(currentFilePath.value)) message.success(t('markdownPreview.reloaded'))
 }
 
-function closeCurrentFile() {
+function clearDocument() {
   fileRequestId++
   loading.value = false
   currentFilePath.value = ''
   currentFileName.value = ''
   currentFileContent.value = ''
+  truncated.value = false
   lastModifiedAt.value = null
+}
+
+function closeCurrentFile() {
+  clearDocument()
   void router.replace({ query: {} })
 }
 
@@ -349,7 +367,7 @@ async function openInExternalEditor() {
   try {
     await openMarkdownInEditor(currentFilePath.value)
   } catch (err) {
-    message.error(err instanceof Error ? err.message : String(err))
+    message.error(markdownIssue(err, t))
   }
 }
 
@@ -390,9 +408,14 @@ useVisiblePolling(async () => {
     if (requestId !== fileRequestId || meta.modifiedAt === lastModifiedAt.value) return
     const updated = await readMarkdownFile(path)
     if (requestId !== fileRequestId) return
+    truncated.value = !!updated.truncated
     currentFileContent.value = updated.content
     lastModifiedAt.value = updated.modifiedAt
-  } catch { /* A file can temporarily disappear while an editor replaces it. */ }
+  } catch (err) {
+    if (requestId !== fileRequestId) return
+    clearDocument()
+    message.error(markdownIssue(err, t))
+  }
 }, 3000, () => Boolean(currentFilePath.value) && !loading.value)
 
 function handleGlobalKeydown(e: KeyboardEvent) {
@@ -677,6 +700,21 @@ onUnmounted(() => {
       opacity: 1;
     }
   }
+}
+
+.recent-card-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.recent-card button:focus-visible {
+  outline: 2px solid var(--lumina-primary);
+  outline-offset: 2px;
+  opacity: 1;
 }
 
 .recent-card-icon {

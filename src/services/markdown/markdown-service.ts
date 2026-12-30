@@ -1,3 +1,4 @@
+import { deferRemoteImages } from './remote-images'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { Marked, type RendererObject, type Tokens, type Renderer } from 'marked'
 import hljs from 'highlight.js/lib/common'
@@ -13,6 +14,7 @@ export interface TocItem {
 
 export interface RenderedMarkdownResult {
   html: string
+  remoteImages: string[]
   toc: TocItem[]
   wordCount: number
   readingTimeMinutes: number
@@ -76,6 +78,12 @@ function calculateStats(markdown: string): { wordCount: number; readingTimeMinut
 }
 
 export function renderMarkdown(content: string, options?: { currentFilePath?: string }): RenderedMarkdownResult {
+  if (content.length > 256 * 1024) {
+    return {
+      html: '<pre class="md-large-plain">' + escapeHtml(content) + '</pre>',
+      remoteImages: [], toc: [], ...calculateStats(content),
+    }
+  }
   const currentFilePath = options?.currentFilePath || ''
   const toc: TocItem[] = []
   let headingCounter = 0
@@ -113,6 +121,9 @@ export function renderMarkdown(content: string, options?: { currentFilePath?: st
       const cleanLang = (lang || '').trim().split(/\s+/)[0] || 'plaintext'
       const encodedCode = encodeURIComponent(text)
 
+      if (text.length > 32 * 1024) {
+        return '<pre class="md-large-plain"><code>' + escapeHtml(text) + '</code></pre>'
+      }
       if (cleanLang.toLowerCase() === 'mermaid') {
         mermaidCounter++
         const chartId = `mermaid-chart-${Date.now()}-${mermaidCounter}`
@@ -261,17 +272,20 @@ export function renderMarkdown(content: string, options?: { currentFilePath?: st
     }
   )
 
-  parsedHtml = DOMPurify.sanitize(parsedHtml, {
+  const template = document.createElement('template')
+  template.innerHTML = DOMPurify.sanitize(parsedHtml, {
     USE_PROFILES: { html: true, svg: true, svgFilters: true },
     ADD_ATTR: ['target'],
-    FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'textarea', 'select'],
-    FORBID_ATTR: ['style', 'srcdoc'],
+    FORBID_TAGS: ['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'textarea', 'select', 'picture', 'source', 'audio', 'video', 'image', 'feImage', 'use'],
+    FORBID_ATTR: ['style', 'srcdoc', 'srcset', 'poster', 'background', 'ping'],
   })
 
+  const remoteImages = deferRemoteImages(template.content)
   const stats = calculateStats(content)
 
   return {
-    html: parsedHtml,
+    html: template.innerHTML,
+    remoteImages,
     toc,
     wordCount: stats.wordCount,
     readingTimeMinutes: stats.readingTimeMinutes,

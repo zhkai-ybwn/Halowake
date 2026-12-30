@@ -1,0 +1,21 @@
+{
+  "environment": "win32 x64 v24.22.3",
+  "metrics": {
+    "entryJsBytes": 976639,
+    "entryJsGzip": 300297,
+    "entryCssBytes": 40762,
+    "entryCssGzip": 7383,
+    "devdockJsBytes": 82542,
+    "devdockJsGzip": 24744,
+    "devdockCssBytes": 56220,
+    "devdockCssGzip": 9456,
+    "diagramJsBytes": 978705,
+    "diagramJsGzip": 269914,
+    "diagramCssBytes": 26075,
+    "diagramCssGzip": 4937,
+    "mermaidCoreBytes": 637189,
+    "mermaidCoreGzip": 152332,
+    "cynefinBytes": 687913,
+    "cynefinGzip": 154140
+  }
+}

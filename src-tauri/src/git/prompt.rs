@@ -1,9 +1,4 @@
-use std::{
-    collections::BTreeMap,
-    fs,
-    path::Path,
-    time::{SystemTime, UNIX_EPOCH},
-};
+use std::collections::BTreeMap;
 
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -270,21 +265,20 @@ pub fn build_selected_commit_prompt(
     language: &str,
 ) -> Result<GitCommitPromptPreview, String> {
     let profile = load_prompt_profile(repo_path);
-    let action_map = load_file_actions(repo_path);
+    let action_map = load_file_actions(repo_path)?;
     let rules = prompt_processing_rules();
     let mut file_blocks = Vec::new();
-    let mut debug_files = Vec::new();
     let mut traces = Vec::new();
     let mut raw_chars = 0;
     let mut files = Vec::new();
 
     let tracked_paths: Vec<_> = selected_files.iter().map(String::as_str)
-        .filter(|path| action_map.get(*path).is_none_or(|action| action != "untracked"))
+        .filter(|path| !action_map.get(*path).is_some_and(|file| file.change_type == "untracked"))
         .collect();
     let selected_diffs = runner::load_selected_file_diffs(repo_path, &tracked_paths)?;
 
     for file_path in selected_files {
-        let known_action = action_map.get(file_path);
+        let known_action = action_map.get(file_path).map(|file| &file.change_type);
         let action = known_action
             .cloned()
             .unwrap_or_else(|| detect_action_from_diff_header(""));
@@ -349,25 +343,6 @@ pub fn build_selected_commit_prompt(
             None
         };
 
-        debug_files.push(PromptDebugFile {
-            path: file.path.clone(),
-            action: file.action.clone(),
-            role: file.classification.role.clone(),
-            scope: file.classification.scope.clone(),
-            kind: file.classification.kind.clone(),
-            strategy: file.classification.strategy.clone(),
-            group_key: file.group_key(),
-            raw_chars: file.raw_chars,
-            cleaned_chars: cleaned.chars().count(),
-            candidate_count: file.candidates.len(),
-            evidence_count: evidence.len(),
-            skipped: file.skipped,
-            reason: reason.clone(),
-            evidence: evidence.clone(),
-            evidence_details: file.selected.clone(),
-            omitted_candidate_count: file.candidates.len().saturating_sub(file.selected.len()),
-        });
-
         traces.push(GitCommitPromptFileTrace {
             path: file.path.clone(),
             role: file.classification.role.clone(),
@@ -381,6 +356,13 @@ pub fn build_selected_commit_prompt(
             reason: reason.clone(),
         });
 
+        if matches!(file.action.as_str(), "renamed" | "copied") {
+            if let Some(source) = action_map.get(&file.path).and_then(|entry| entry.original_path.as_deref()) {
+                file_blocks.push(format!("[{} | {} -> {}]", file.action, source, file.path));
+            }
+        } else if file.action == "deleted" {
+            file_blocks.push(format!("[deleted | {}]", file.path));
+        }
         if evidence.is_empty() || is_summary_only_file(file) {
             continue;
         }
@@ -466,42 +448,10 @@ Cleaned diff evidence:
         rules,
     };
 
-    write_prompt_debug_file(
-        repo_path,
-        branch,
-        selected_files,
-        &trace,
-        &debug_files,
-        &group_summary,
-        &budget_plan,
-        &prompt,
-    )?;
-
     Ok(GitCommitPromptPreview {
         prompt,
         trace,
     })
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct PromptDebugFile {
-    path: String,
-    action: String,
-    role: String,
-    scope: String,
-    kind: String,
-    strategy: String,
-    group_key: String,
-    raw_chars: usize,
-    cleaned_chars: usize,
-    candidate_count: usize,
-    evidence_count: usize,
-    skipped: bool,
-    reason: Option<String>,
-    evidence: Vec<String>,
-    evidence_details: Vec<EvidenceLine>,
-    omitted_candidate_count: usize,
 }
 
 #[derive(Clone)]
@@ -641,53 +591,6 @@ fn is_summary_only_file(file: &PreparedPromptFile) -> bool {
             .selected
             .iter()
             .all(|line| line.reason == "file-level summary")
-}
-
-fn write_prompt_debug_file(
-    repo_path: &str,
-    branch: &str,
-    selected_files: &[String],
-    trace: &GitCommitPromptTrace,
-    files: &[PromptDebugFile],
-    group_summary: &[PromptGroupSummary],
-    budget_plan: &[PromptBudgetPlan],
-    prompt: &str,
-) -> Result<(), String> {
-    let repo_root = runner::run_git(repo_path, &["rev-parse", "--show-toplevel"])
-        .unwrap_or_else(|_| repo_path.to_string());
-    let debug_dir = Path::new(repo_root.trim()).join(".lumina");
-    fs::create_dir_all(&debug_dir)
-        .map_err(|e| format!("创建 Prompt 调试目录失败 {}: {}", debug_dir.display(), e))?;
-
-    let debug_path = debug_dir.join("commit-prompt-debug.json");
-    let generated_at = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_secs())
-        .unwrap_or_default();
-    let content = json!({
-        "version": 1,
-        "generatedAtUnix": generated_at,
-        "repoPath": repo_path,
-        "branch": branch,
-        "selectedFiles": selected_files,
-        "summary": {
-            "selectedFiles": trace.selected_files.len(),
-            "rawChars": trace.raw_chars,
-            "cleanedChars": trace.cleaned_chars,
-            "evidenceCount": trace.evidence_count
-        },
-        "rules": trace.rules,
-        "groupSummary": group_summary,
-        "budgetPlan": budget_plan,
-        "files": files,
-        "promptLength": prompt.chars().count(),
-        "prompt": prompt
-    });
-    let content = serde_json::to_string_pretty(&content)
-        .map_err(|e| format!("序列化 Prompt 调试文件失败: {}", e))?;
-
-    fs::write(&debug_path, content)
-        .map_err(|e| format!("写入 Prompt 调试文件失败 {}: {}", debug_path.display(), e))
 }
 
 #[cfg(test)]

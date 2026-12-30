@@ -3,6 +3,9 @@ import type {
   AgentStorageOverview,
   AgentCacheCleanupResult,
   CompleteStorageCleanupResult,
+  CleanupPreview,
+  CleanupScope,
+  PreparedCleanup,
   NativeStorageOverview,
   StorageCleanupResult,
   StorageOverview,
@@ -40,16 +43,90 @@ export async function getStorageOverview(): Promise<StorageOverview> {
   }
 }
 
+const legacyModelsKey = 'lumina.ai.settings.v1'
+
+function prepareLocal(scope: CleanupScope, cutoff: number) {
+  const changes = new Map<string, { before: string; after: string | null }>()
+  let count = 0
+  if (scope === 'legacyModels') {
+    const raw = localStorage.getItem(legacyModelsKey)
+    if (raw !== null) {
+      count++
+      changes.set(legacyModelsKey, { before: raw, after: null })
+    }
+  }
+  const failures: string[] = []
+  if (scope === 'expired') {
+    for (const { key, timestampKey } of EXPIRABLE_STORAGE_ENTRIES) {
+      const raw = localStorage.getItem(key)
+      if (raw === null) continue
+      try {
+        const records: unknown = JSON.parse(raw)
+        if (!Array.isArray(records)) throw new Error()
+        const retained = records.filter(record => {
+          const timestamp = record?.[timestampKey]
+          return typeof timestamp !== 'number' || !Number.isFinite(timestamp) || timestamp >= cutoff
+        })
+        if (retained.length === records.length) continue
+        count += records.length - retained.length
+        changes.set(key, { before: raw, after: JSON.stringify(retained) })
+      } catch {
+        failures.push('webview')
+      }
+    }
+  }
+  return {
+    count,
+    assertUnchanged() {
+      for (const [key, entry] of changes) {
+        if (localStorage.getItem(key) !== entry.before) throw new Error('CLEANUP_CHANGED')
+      }
+    },
+    applyLocal(errors: string[]) {
+      errors.push(...failures)
+      let reclaimed = 0
+      const size = (value: string) => new TextEncoder().encode(value).byteLength
+      for (const [key, entry] of changes) {
+        try {
+          if (localStorage.getItem(key) !== entry.before) throw new Error()
+          if (entry.after === null) localStorage.removeItem(key)
+          else localStorage.setItem(key, entry.after)
+          if (localStorage.getItem(key) !== entry.after) throw new Error()
+          reclaimed += Math.max(0, size(entry.before) - size(entry.after ?? ''))
+        } catch { errors.push('webview') }
+      }
+      return reclaimed
+    },
+  }
+}
+
+export async function previewStorageCleanup(scope: CleanupScope): Promise<PreparedCleanup> {
+  const plan = await invoke<CleanupPreview>('preview_storage_cleanup', { scope })
+  if (plan.scope !== scope || !plan.token || !Number.isSafeInteger(plan.cutoff)) throw new Error('CLEANUP_CHANGED')
+  const { count, ...local } = prepareLocal(scope, plan.cutoff)
+  return { ...plan, counts: { ...plan.counts, webview: count }, ...local }
+}
+
 export async function runStorageCleanup(
-  retentionDays: number,
   force: boolean,
+  preview?: PreparedCleanup,
 ): Promise<CompleteStorageCleanupResult> {
-  const native = await invoke<StorageCleanupResult>('run_storage_cleanup', { force })
-  const localStorageReclaimedBytes = native.performed
-    ? cleanupExpiredLocalStorage(retentionDays)
-    : 0
+  if (force !== !!preview) throw new Error('CLEANUP_CHANGED')
+  preview?.assertUnchanged()
+  const native = await invoke<StorageCleanupResult>('run_storage_cleanup', { force, token: preview?.token })
+  const failures = [...native.failures]
+  let localStorageReclaimedBytes = 0
+  if (native.performed) {
+    try {
+      const cutoff = preview?.cutoff ?? native.cutoff
+      if (cutoff === null || !Number.isSafeInteger(cutoff) || cutoff < 0) throw new Error('CLEANUP_CHANGED')
+      const local = preview ?? prepareLocal('expired', cutoff)
+      localStorageReclaimedBytes = local.applyLocal(failures)
+    } catch { failures.push('webview') }
+  }
   return {
     ...native,
+    failures: [...new Set(failures)],
     localStorageReclaimedBytes,
     totalReclaimedBytes: native.reclaimedBytes + localStorageReclaimedBytes,
   }
@@ -65,28 +142,4 @@ function measureLocalStorage() {
     bytes += encoder.encode(localStorage.getItem(key) ?? '').byteLength
   }
   return bytes
-}
-
-function cleanupExpiredLocalStorage(retentionDays: number) {
-  const before = measureLocalStorage()
-  const cutoff = Date.now() - Math.max(1, retentionDays) * 24 * 60 * 60 * 1000
-
-  for (const entry of EXPIRABLE_STORAGE_ENTRIES) {
-    const raw = localStorage.getItem(entry.key)
-    if (!raw) continue
-    try {
-      const records = JSON.parse(raw) as unknown
-      if (!Array.isArray(records)) continue
-      const retained = records.filter(record => {
-        if (!record || typeof record !== 'object') return true
-        const timestamp = (record as Record<string, unknown>)[entry.timestampKey]
-        return typeof timestamp !== 'number' || timestamp >= cutoff
-      })
-      localStorage.setItem(entry.key, JSON.stringify(retained))
-    } catch (error) {
-      console.error(`Failed to clean ${entry.key}`, error)
-    }
-  }
-
-  return Math.max(0, before - measureLocalStorage())
 }

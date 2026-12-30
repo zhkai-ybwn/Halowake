@@ -30,6 +30,9 @@ use super::{
     StartProjectCommandPayload, StartProjectProcessPayload,
 };
 
+mod launch;
+pub mod update;
+
 pub(super) const LOG_LIMIT: usize = 500;
 const PROCESS_LIMIT: usize = 40;
 #[cfg(windows)]
@@ -145,6 +148,8 @@ impl Drop for WindowsJobHandle {
 }
 
 pub struct ProjectProcessState {
+    launches: Arc<launch::LaunchGate>,
+    trees: update::TreeMembership,
     next_id: AtomicU64,
     processes: Mutex<HashMap<String, ManagedProcess>>,
     #[cfg(windows)]
@@ -152,21 +157,38 @@ pub struct ProjectProcessState {
 }
 
 impl ProjectProcessState {
-    pub(super) fn find_managed_meta_by_pid(&self, pid: u32) -> Option<(String, String, String)> {
-        let processes = self.processes.lock().ok()?;
-        processes.values().find(|p| p.meta.pid == pid).map(|p| {
-            (
-                p.meta.id.clone(),
-                p.meta.project_name.clone(),
-                p.meta.command_name.clone().unwrap_or_else(|| p.meta.script_name.clone()),
-            )
-        })
+    fn reserve_start(&self, path: &str, command: &str) -> Result<launch::LaunchPermit<'_>, String> {
+        self.launches.reserve(launch_key(path, command))
+    }
+
+    pub(super) fn cancel_exit(&self) -> Result<(), String> {
+        self.launches.cancel_exit()
+    }
+
+    pub(super) fn find_managed_meta_by_pid(
+        &self,
+        pid: u32,
+    ) -> Result<Option<(String, String, String)>, String> {
+        let processes = self.processes.lock().map_err(|_| "无法确认受管进程。")?;
+        for process in processes.values().filter(|p| p.meta.pid == pid && process_is_active(p)) {
+            let mut child = process.child.lock().map_err(|_| "无法确认进程实例。")?;
+            if child.try_wait().map_err(|e| e.to_string())?.is_none() {
+                return Ok(Some((
+                    process.meta.id.clone(),
+                    process.meta.project_name.clone(),
+                    process.meta.command_name.clone().unwrap_or_else(|| process.meta.script_name.clone()),
+                )));
+            }
+        }
+        Ok(None)
     }
 }
 
 impl Default for ProjectProcessState {
     fn default() -> Self {
         Self {
+            launches: Arc::default(),
+            trees: update::TreeMembership::default(),
             next_id: AtomicU64::new(0),
             processes: Mutex::new(HashMap::new()),
             #[cfg(windows)]
@@ -179,12 +201,7 @@ impl Drop for ProjectProcessState {
     fn drop(&mut self) {
         if let Ok(processes) = self.processes.lock() {
             for process in processes.values() {
-                if process_status(process).state == "running" {
-                    kill_process_tree(process.meta.pid);
-                    if let Ok(mut child) = process.child.lock() {
-                        let _ = child.kill();
-                    }
-                }
+                let _ = stop_process(process);
             }
         }
     }
@@ -192,7 +209,7 @@ impl Drop for ProjectProcessState {
 
 pub(super) struct ManagedProcess {
     pub(super) child: Arc<Mutex<Child>>,
-    pub(super) logs: Arc<Mutex<VecDeque<ProjectProcessLogLine>>>,
+    pub(super) logs: Arc<Mutex<LogBuffer>>,
     pub(super) detected_ports: Arc<Mutex<Vec<u16>>>,
     pub(super) detected_urls: Arc<Mutex<Vec<String>>>,
     pub(super) status: Arc<Mutex<ProjectProcessStatus>>,
@@ -226,7 +243,7 @@ pub(super) fn list_processes(
     prune_finished_processes(&mut processes);
     let mut latest = HashMap::<String, ProjectProcessSnapshot>::new();
     for snapshot in processes.values().map(snapshot_process) {
-        let key = process_command_key(
+        let key = launch_key(
             &snapshot.project_path,
             snapshot
                 .command_id
@@ -255,24 +272,14 @@ pub(super) fn stop_process_by_id(
     Ok(snapshot_process(&process))
 }
 
-pub(super) fn stop_process_by_pid(state: &ProjectProcessState, pid: u32) -> Result<bool, String> {
-    let managed = {
-        let processes = state
-            .processes
-            .lock()
-            .map_err(|_| "读取进程状态失败。".to_string())?;
-        processes.values().find(|p| p.meta.pid == pid).map(clone_process)
-    };
-    if let Some(process) = managed {
-        stop_process(&process)?;
-        return Ok(true);
-    }
-    Ok(false)
-}
-
 pub(super) fn stop_all_processes(
     state: &ProjectProcessState,
+    for_exit: bool,
 ) -> Result<Vec<ProjectProcessSnapshot>, String> {
+    state.launches.stop_all(for_exit, || stop_registered(state))
+}
+
+fn stop_registered(state: &ProjectProcessState) -> Result<Vec<ProjectProcessSnapshot>, String> {
     let processes = state
         .processes
         .lock()
@@ -280,7 +287,7 @@ pub(super) fn stop_all_processes(
         .values()
         .map(clone_process)
         .collect::<Vec<_>>();
-    let snapshots = processes.iter().map(snapshot_process).collect::<Vec<_>>();
+    let mut snapshots = Vec::new();
     let mut failures = Vec::new();
 
     for process in &processes {
@@ -289,6 +296,15 @@ pub(super) fn stop_all_processes(
                 "{} · {}: {}",
                 process.meta.project_name, process.meta.script_name, error
             ));
+        } else {
+            snapshots.push(snapshot_process(process));
+        }
+    }
+
+    {
+        let mut entries = state.processes.lock().map_err(|_| "清理进程状态失败。")?;
+        for snapshot in &snapshots {
+            entries.remove(&snapshot.id);
         }
     }
 
@@ -299,11 +315,6 @@ pub(super) fn stop_all_processes(
         ));
     }
 
-    state
-        .processes
-        .lock()
-        .map_err(|_| "清理进程状态失败。".to_string())?
-        .clear();
     Ok(snapshots)
 }
 
@@ -314,10 +325,15 @@ pub(super) fn restart_process(
 ) -> Result<ProjectProcessSnapshot, String> {
     let process = find_process(state, process_id)?;
     let meta = process.meta.clone();
+    let command = meta.command_id.clone().unwrap_or_else(|| format!("package:{}", meta.script_name));
+    let _permit = state.reserve_start(&meta.project_path, &command)?;
+    // Stop-all may have completed between the original lookup and reservation.
+    let process = find_process(state, process_id)?;
     stop_process(&process)?;
     if let Some(command_id) = meta.command_id {
-        start_resolved_command(
+        start_reserved_command(
             StartProjectCommandPayload {
+                expected_revision: None,
                 project_path: meta.project_path,
                 command_id,
             },
@@ -325,7 +341,7 @@ pub(super) fn restart_process(
             database,
         )
     } else {
-        start_process(
+        start_reserved_script(
             StartProjectProcessPayload {
                 project_path: meta.project_path,
                 project_name: Some(meta.project_name),
@@ -364,24 +380,16 @@ fn log_revision(logs: &VecDeque<ProjectProcessLogLine>) -> String {
     hash.finish().to_string()
 }
 
-#[cfg(test)]
-mod log_revision_tests {
-    use super::*;
-    #[test]
-    fn detects_changes_when_a_full_ring_has_the_same_count_and_timestamps() {
-        let mut logs: VecDeque<_> = (0..LOG_LIMIT).map(|_| ProjectProcessLogLine {
-            stream: "stdout".into(), text: "initial".into(), timestamp: 1,
-        }).collect();
-        let initial = log_revision(&logs);
-        assert_eq!(initial, log_revision(&logs.clone()));
-        logs.pop_front();
-        logs.push_back(ProjectProcessLogLine { stream: "stdout".into(), text: "new output".into(), timestamp: 1 });
-        assert_eq!(logs.len(), LOG_LIMIT);
-        assert_ne!(initial, log_revision(&logs));
-    }
+pub(super) fn start_process(
+    payload: StartProjectProcessPayload,
+    state: &ProjectProcessState,
+    database: Option<AppDatabase>,
+) -> Result<ProjectProcessSnapshot, String> {
+    let _permit = state.reserve_start(&payload.project_path, &format!("package:{}", payload.script_name))?;
+    start_reserved_script(payload, state, database)
 }
 
-pub(super) fn start_process(
+fn start_reserved_script(
     payload: StartProjectProcessPayload,
     state: &ProjectProcessState,
     database: Option<AppDatabase>,
@@ -390,7 +398,7 @@ pub(super) fn start_process(
         return Err("脚本名称包含不支持的字符。".to_string());
     }
 
-    if let Some(existing) = find_active_script(state, &payload.project_path, &payload.script_name)? {
+    if let Some(existing) = find_active_script(state, &payload.project_path, &format!("package:{}", payload.script_name))? {
         return Ok(snapshot_process(&existing));
     }
 
@@ -410,19 +418,16 @@ pub(super) fn start_process(
     let mut command = package_manager_process_command(&package_manager, &script.name);
     configure_managed_command(&mut command, &payload.project_path);
 
+    let mut processes = state.processes.lock().map_err(|_| "保存进程状态失败。")?;
     let mut child = command
         .spawn()
         .map_err(|e| format!("启动命令失败: {}", e))?;
-    #[cfg(windows)]
-    if let Some(ref job) = state.job_handle {
-        use std::os::windows::io::AsRawHandle;
-        job.assign_process(child.as_raw_handle());
-    }
+    update::register(state, &child);
     let pid = child.id();
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
     let child = Arc::new(Mutex::new(child));
-    let logs = Arc::new(Mutex::new(VecDeque::with_capacity(LOG_LIMIT)));
+    let logs = Arc::new(Mutex::new(LogBuffer::default()));
     let detected_ports = Arc::new(Mutex::new(Vec::new()));
     let detected_urls = Arc::new(Mutex::new(Vec::new()));
     let status = Arc::new(Mutex::new(ProjectProcessStatus {
@@ -436,7 +441,7 @@ pub(super) fn start_process(
         project_path: payload.project_path,
         project_name,
         script_name: script.name.clone(),
-        command: command_label,
+        command: crate::diagnostics::diagnostic(&command_label),
         package_manager,
         pid,
         started_at: now_millis(),
@@ -489,10 +494,6 @@ pub(super) fn start_process(
         meta,
     };
     let snapshot = snapshot_process(&managed);
-    let mut processes = state
-        .processes
-        .lock()
-        .map_err(|_| "保存进程状态失败。".to_string())?;
     processes.insert(snapshot.id.clone(), managed);
     prune_finished_processes(&mut processes);
     Ok(snapshot)
@@ -503,11 +504,27 @@ pub(super) fn start_resolved_command(
     state: &ProjectProcessState,
     database: Option<AppDatabase>,
 ) -> Result<ProjectProcessSnapshot, String> {
+    let mut payload = payload;
+    if !payload.command_id.contains(':') {
+        payload.command_id = format!("config:{}", payload.command_id);
+    }
+    let _permit = state.reserve_start(&payload.project_path, &payload.command_id)?;
+    start_reserved_command(payload, state, database)
+}
+
+fn start_reserved_command(
+    payload: StartProjectCommandPayload,
+    state: &ProjectProcessState,
+    database: Option<AppDatabase>,
+) -> Result<ProjectProcessSnapshot, String> {
     if let Some(existing) = find_active_script(state, &payload.project_path, &payload.command_id)? {
         return Ok(snapshot_process(&existing));
     }
-    let resolved = resolve_executable(&payload.project_path, &payload.command_id)?;
     let manifest = read_project_manifest(&payload.project_path)?;
+    let resolved = resolve_executable(&payload.project_path, &payload.command_id)?;
+    if payload.expected_revision.as_ref().is_some_and(|expected| expected != &resolved.config_revision) {
+        return Err("PROJECT_CONFIG_CHANGED".into());
+    }
     let project_name = manifest.name.unwrap_or_else(|| display_name_from_path(&payload.project_path));
     let mut command = build_process_command(&resolved);
     configure_managed_command(&mut command, resolved.working_directory.to_string_lossy().as_ref());
@@ -522,17 +539,14 @@ fn spawn_resolved_process(
     mut command: Command,
     database: Option<AppDatabase>,
 ) -> Result<ProjectProcessSnapshot, String> {
+    let mut processes = state.processes.lock().map_err(|_| "保存进程状态失败。")?;
     let mut child = command.spawn().map_err(|error| format!("SPAWN_FAILED: {error}"))?;
-    #[cfg(windows)]
-    if let Some(ref job) = state.job_handle {
-        use std::os::windows::io::AsRawHandle;
-        job.assign_process(child.as_raw_handle());
-    }
+    update::register(state, &child);
     let pid = child.id();
     let stdout = child.stdout.take();
     let stderr = child.stderr.take();
     let child = Arc::new(Mutex::new(child));
-    let logs = Arc::new(Mutex::new(VecDeque::with_capacity(LOG_LIMIT)));
+    let logs = Arc::new(Mutex::new(LogBuffer::default()));
     let detected_ports = Arc::new(Mutex::new(Vec::new()));
     let detected_urls = Arc::new(Mutex::new(Vec::new()));
     let status = Arc::new(Mutex::new(ProjectProcessStatus { state: "running".to_string(), exit_code: None, exited_at: None }));
@@ -542,7 +556,7 @@ fn spawn_resolved_process(
         project_path,
         project_name,
         script_name: resolved.command_id.clone(),
-        command: resolved.command_preview.clone(),
+        command: crate::diagnostics::diagnostic(&resolved.command_preview),
         package_manager: resolved.executor.clone(),
         pid,
         started_at: now_millis(),
@@ -571,7 +585,6 @@ fn spawn_resolved_process(
     );
     let managed = ManagedProcess { child, logs, detected_ports, detected_urls, status, meta };
     let snapshot = snapshot_process(&managed);
-    let mut processes = state.processes.lock().map_err(|_| "保存进程状态失败。".to_string())?;
     processes.insert(snapshot.id.clone(), managed);
     prune_finished_processes(&mut processes);
     Ok(snapshot)
@@ -588,27 +601,26 @@ fn find_process(state: &ProjectProcessState, process_id: &str) -> Result<Managed
         .ok_or_else(|| "进程不存在或已被清理。".to_string())
 }
 
-fn process_command_key(project_path: &str, command_id: &str) -> String {
-    format!("{}::{command_id}", project_path.replace('\\', "/").to_lowercase())
+fn launch_key(path: &str, command: &str) -> String {
+    format!("{}::{command}", crate::project_path::identity(path))
 }
 
 fn find_active_script(
     state: &ProjectProcessState,
     project_path: &str,
-    script_name: &str,
+    command_id: &str,
 ) -> Result<Option<ManagedProcess>, String> {
-    let processes = state
-        .processes
-        .lock()
-        .map_err(|_| "读取进程状态失败。".to_string())?;
-    Ok(processes
-        .values()
-        .find(|process| {
-            process.meta.project_path.eq_ignore_ascii_case(project_path)
-                && process.meta.command_id.as_deref().unwrap_or(&process.meta.script_name) == script_name
-                && process_is_active(process)
-        })
-        .map(clone_process))
+    let key = launch_key(project_path, command_id);
+    let processes = state.processes.lock().map_err(|_| "读取进程状态失败。")?;
+    Ok(processes.values().find(|process| {
+        let matches_command = match &process.meta.command_id {
+            Some(command) => command == command_id,
+            None => command_id.strip_prefix("package:") == Some(&process.meta.script_name),
+        };
+        matches_command
+            && process_is_active(process)
+            && launch_key(&process.meta.project_path, command_id) == key
+    }).map(clone_process))
 }
 
 pub(super) fn stop_process(process: &ManagedProcess) -> Result<(), String> {
@@ -617,12 +629,20 @@ pub(super) fn stop_process(process: &ManagedProcess) -> Result<(), String> {
     }
 
     let pid = process.meta.pid;
-    kill_process_tree(pid);
-    if let Ok(mut child) = process.child.lock() {
-        let _ = child.kill();
+    // Keep the child unreaped while stopping its tree. An exited child must never
+    // cause a new process with the same numeric PID to be stopped.
+    let mut child = process.child.lock().map_err(|_| "无法核验受管进程。")?;
+    if child.id() != pid {
+        return Err("受管进程标识不匹配，已跳过。".into());
+    }
+    if child.try_wait().map_err(|e| e.to_string())?.is_none() {
+        kill_process_tree(pid);
+        if child.try_wait().map_err(|e| e.to_string())?.is_none() {
+            let _ = child.kill();
+        }
     }
     for _ in 0..20 {
-        if !pid_is_alive(pid) {
+        if child.try_wait().map_err(|e| e.to_string())?.is_some() {
             if let Ok(mut status) = process.status.lock() {
                 status.state = "stopped".to_string();
                 status.exited_at = Some(now_millis());
@@ -761,7 +781,7 @@ fn prune_finished_processes(processes: &mut HashMap<String, ManagedProcess>) {
 }
 
 fn push_system_log(
-    logs: &Arc<Mutex<VecDeque<ProjectProcessLogLine>>>,
+    logs: &Arc<Mutex<LogBuffer>>,
     detected_ports: &Arc<Mutex<Vec<u16>>>,
     detected_urls: &Arc<Mutex<Vec<String>>>,
     text: String,
@@ -775,10 +795,10 @@ fn push_system_log(
 }
 
 pub(super) fn push_log(
-    logs: &Arc<Mutex<VecDeque<ProjectProcessLogLine>>>,
+    logs: &Arc<Mutex<LogBuffer>>,
     detected_ports: &Arc<Mutex<Vec<u16>>>,
     detected_urls: &Arc<Mutex<Vec<String>>>,
-    line: ProjectProcessLogLine,
+    mut line: ProjectProcessLogLine,
 ) {
     if let Ok(mut ports) = detected_ports.lock() {
         append_detected_ports(&line.text, &mut ports);
@@ -787,11 +807,9 @@ pub(super) fn push_log(
     if let Ok(mut urls) = detected_urls.lock() {
         append_detected_urls(&line.text, &mut urls);
     }
+    line.text = crate::diagnostics::diagnostic(&line.text);
     if let Ok(mut logs) = logs.lock() {
-        if logs.len() >= LOG_LIMIT {
-            logs.pop_front();
-        }
-        logs.push_back(line);
+        logs.append(line);
     }
 }
 
@@ -803,6 +821,11 @@ pub(super) fn silent_command(program: &str) -> Command {
 
 pub(super) fn configure_managed_command(command: &mut Command, project_path: &str) {
     hide_command_window(command);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
     command
         .current_dir(project_path)
         // Do not let npx download missing packages from a managed script. Its installer
@@ -912,6 +935,7 @@ pub(super) fn now_millis() -> u128 {
         .unwrap_or_default()
 }
 
+#[cfg(any(not(windows), test))]
 pub(super) fn pid_is_alive(pid: u32) -> bool {
     #[cfg(windows)]
     {
@@ -946,10 +970,72 @@ pub(super) fn pid_is_alive(pid: u32) -> bool {
     }
 }
 
+const LINE_BYTES: usize = 8 * 1024;
+const RING_BYTES: usize = 256 * 1024;
+const TOTAL_LOG_BYTES: usize = 16 * 1024 * 1024;
+static RETAINED_LOG_BYTES: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+#[derive(Default)]
+pub(super) struct LogBuffer {
+    lines: VecDeque<ProjectProcessLogLine>,
+    bytes: usize,
+}
+
+impl std::ops::Deref for LogBuffer {
+    type Target = VecDeque<ProjectProcessLogLine>;
+    fn deref(&self) -> &Self::Target { &self.lines }
+}
+
+impl Drop for LogBuffer {
+    fn drop(&mut self) {
+        RETAINED_LOG_BYTES.fetch_sub(self.bytes, Ordering::Relaxed);
+    }
+}
+
+impl LogBuffer {
+    fn append(&mut self, mut line: ProjectProcessLogLine) {
+        line.text.shrink_to_fit();
+        let size = line.text.len() + line.stream.len();
+        if size > RING_BYTES { return; }
+        loop {
+            if self.lines.len() < LOG_LIMIT && self.bytes + size <= RING_BYTES
+                && RETAINED_LOG_BYTES.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |used| {
+                    (used + size <= TOTAL_LOG_BYTES).then_some(used + size)
+                }).is_ok()
+            {
+                self.bytes += size;
+                self.lines.push_back(line);
+                return;
+            }
+            let Some(old) = self.lines.pop_front() else { return };
+            let freed = old.text.len() + old.stream.len();
+            self.bytes -= freed;
+            RETAINED_LOG_BYTES.fetch_sub(freed, Ordering::Relaxed);
+        }
+    }
+}
+
+// Keep draining the pipe after the prefix fills so a long line cannot block the child.
+fn read_log_line(reader: &mut impl BufRead, bytes: &mut Vec<u8>) -> std::io::Result<Option<bool>> {
+    bytes.clear();
+    let mut clipped = false;
+    loop {
+        let chunk = reader.fill_buf()?;
+        if chunk.is_empty() { return Ok((!bytes.is_empty()).then_some(clipped)); }
+        let newline = chunk.iter().position(|&b| b == b'\n');
+        let len = newline.unwrap_or(chunk.len());
+        let keep = (LINE_BYTES - bytes.len()).min(len);
+        bytes.extend_from_slice(&chunk[..keep]);
+        clipped |= keep < len;
+        reader.consume(len + usize::from(newline.is_some()));
+        if newline.is_some() { return Ok(Some(clipped)); }
+    }
+}
+
 pub(super) fn spawn_log_reader<R>(
     reader: R,
     stream: &'static str,
-    logs: Arc<Mutex<VecDeque<ProjectProcessLogLine>>>,
+    logs: Arc<Mutex<LogBuffer>>,
     detected_ports: Arc<Mutex<Vec<u16>>>,
     detected_urls: Arc<Mutex<Vec<String>>>,
 ) where
@@ -958,19 +1044,10 @@ pub(super) fn spawn_log_reader<R>(
     thread::spawn(move || {
         let mut reader = BufReader::new(reader);
         let mut bytes = Vec::new();
-        loop {
-            bytes.clear();
-            let count = match reader.read_until(b'\n', &mut bytes) {
-                Ok(count) => count,
-                Err(_) => break,
-            };
-            if count == 0 {
-                break;
-            }
-            while matches!(bytes.last(), Some(b'\n' | b'\r')) {
-                bytes.pop();
-            }
-            let line = decode_process_output(&bytes);
+        while let Ok(Some(clipped)) = read_log_line(&mut reader, &mut bytes) {
+            if bytes.last() == Some(&b'\r') { bytes.pop(); }
+            let mut line = decode_process_output(&bytes);
+            if clipped { line.push('…'); }
             push_log(
                 &logs,
                 &detected_ports,
@@ -1001,7 +1078,7 @@ pub(super) fn decode_process_output(bytes: &[u8]) -> String {
 pub(super) fn spawn_waiter(
     child: Arc<Mutex<Child>>,
     status: Arc<Mutex<ProjectProcessStatus>>,
-    logs: Arc<Mutex<VecDeque<ProjectProcessLogLine>>>,
+    logs: Arc<Mutex<LogBuffer>>,
     detected_ports: Arc<Mutex<Vec<u16>>>,
     detected_urls: Arc<Mutex<Vec<String>>>,
     classify_exit: bool,
@@ -1068,6 +1145,13 @@ pub(super) fn spawn_waiter(
                         .clone()
                         .unwrap_or_else(|| meta.package_manager.clone()),
                     command_preview: Some(meta.command.clone()),
+                    config_revision: meta.config_revision.clone(),
+                    working_directory: meta.working_directory.as_ref().and_then(|directory| {
+                        let base = crate::project_path::identity(&meta.project_path);
+                        let folder = crate::project_path::identity(directory);
+                        std::path::Path::new(&folder).strip_prefix(base).ok()
+                            .map(|relative| if relative.as_os_str().is_empty() { ".".into() } else { relative.display().to_string() })
+                    }),
                     exit_code: final_status.exit_code,
                     status: final_status.state,
                     started_at: meta.started_at as i64,
@@ -1088,4 +1172,325 @@ pub(super) fn spawn_waiter(
         }
         thread::sleep(Duration::from_millis(500));
     });
+}
+
+#[cfg(test)]
+mod runtime_tests {
+    #[test]
+    fn bounded_logs_drain_large_lines_and_release_the_ring() {
+        use std::io::Read;
+        for size in [4096, 8192, 8 * 1024 * 1024] {
+            let input = std::io::repeat(b'x').take(size).chain(&b"\nnext\n"[..]);
+            let mut input = BufReader::with_capacity(1024, input);
+            let mut bytes = Vec::new();
+            let clipped = read_log_line(&mut input, &mut bytes).unwrap().unwrap();
+            assert_eq!(clipped, size > 8192);
+            assert_eq!(bytes.len(), (size as usize).min(8192));
+            assert_eq!(read_log_line(&mut input, &mut bytes).unwrap(), Some(false));
+            assert_eq!(&bytes, b"next");
+            assert!(read_log_line(&mut input, &mut bytes).unwrap().is_none());
+        }
+        let mut ring = LogBuffer::default();
+        for i in 0..600 {
+            ring.append(ProjectProcessLogLine { stream: "stdout".into(), text: "x".repeat(2048), timestamp: i });
+        }
+        assert!(ring.bytes <= 256 * 1024 && ring.len() < 500);
+        assert_eq!(ring.back().unwrap().timestamp, 599);
+        assert_eq!(ring.iter().map(|line| line.text.len() + line.stream.len()).sum::<usize>(), ring.bytes);
+    }
+
+    #[test]
+    fn diagnostic_output_never_retains_auth_headers_or_url_tokens() {
+        let preview = "cmd.exe /D /S /C npm run dev --port 5173";
+        assert_eq!(crate::diagnostics::diagnostic(preview), preview);
+        assert_eq!(
+            crate::diagnostics::diagnostic(&format!("{preview} --secret PRIVATE_TEST")),
+            format!("{preview} [redacted]")
+        );
+        let lines = Arc::new(Mutex::new(LogBuffer::default()));
+        let ports = Arc::new(Mutex::new(Vec::new()));
+        let urls = Arc::new(Mutex::new(Vec::new()));
+        for text in ["HTTP 401 Authorization: Bearer PRIVATE_TEST", "Local: http://localhost:5182/?token=PRIVATE_TEST",
+            "error C:\\Users\\PRIVATE_TEST\\file", "error /home/PRIVATE_TEST/file", "api_key=PRIVATE_TEST"] {
+            push_log(&lines, &ports, &urls, ProjectProcessLogLine {
+                stream: "stderr".into(), text: text.into(), timestamp: 1,
+            });
+        }
+        let logs = lines.lock().unwrap();
+        assert!(logs[0].text.contains("HTTP 401"));
+        assert!(logs.iter().all(|line| !line.text.contains("PRIVATE_TEST")));
+        assert!(urls.lock().unwrap().iter().all(|url| !url.contains("PRIVATE_TEST")));
+        assert!(ports.lock().unwrap().contains(&5182));
+    }
+    use super::*;
+    #[test]
+    fn rerun_rejects_replaced_package_command_before_spawn() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("package.json");
+        let path = dir.path().to_str().unwrap();
+        std::fs::write(&file, r#"{"scripts":{"dev":"echo first"}}"#).unwrap();
+        let before = resolve_executable(path, "package:dev").unwrap();
+        assert!(before.command_preview.contains("echo first"));
+        std::fs::write(&file, r#"{"scripts":{"dev":"echo second"}}"#).unwrap();
+        let after = resolve_executable(path, "package:dev").unwrap();
+        assert_ne!(before.config_revision,after.config_revision);
+        let state = ProjectProcessState::default();
+        let payload = StartProjectCommandPayload {
+            project_path: path.into(), command_id: "package:dev".into(), expected_revision: Some(before.config_revision),
+        };
+        assert!(matches!(start_resolved_command(payload, &state, None), Err(e) if e.contains("PROJECT_CONFIG_CHANGED")));
+        assert!(state.processes.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn path_identity_reserves_different_case_sensitive_targets_independently() {
+        let state = ProjectProcessState::default();
+        let _one = state.reserve_start("/fixture/App","config:dev").unwrap();
+        assert!(state.reserve_start("/fixture/app","config:dev").is_ok());
+        assert!(state.reserve_start("/fixture/App/","config:dev").is_err());
+    }
+
+    #[test]
+    fn launch_permits_are_independent_per_command_and_reusable_after_cancelled_exit() {
+        let state = ProjectProcessState::default();
+        let api = state.reserve_start("fixture", "config:api").unwrap();
+        let web = state.reserve_start("fixture", "config:web").unwrap();
+        drop(api);
+        assert!(state.reserve_start("fixture", "config:api").is_ok());
+        assert!(matches!(state.reserve_start("fixture", "config:web"), Err(e) if e.starts_with("START_IN_PROGRESS")));
+        drop(web);
+        stop_all_processes(&state, true).unwrap();
+        assert!(matches!(state.reserve_start("fixture", "config:web"), Err(e) if e.starts_with("STOP_IN_PROGRESS")));
+        state.cancel_exit().unwrap();
+        assert!(state.reserve_start("fixture", "config:web").is_ok());
+    }
+
+    #[test]
+    fn update_hold_excludes_starts_and_cannot_be_released_by_cancel_exit() {
+        let state = ProjectProcessState::default();
+        let starting = state.reserve_start("fixture", "config:dev").unwrap();
+        assert!(matches!(update::stop_for_update(&state, &[]), Err(e) if e.starts_with("UPDATE_BUSY")));
+        drop(starting);
+
+        let hold = update::stop_for_update(&state, &[]).unwrap();
+        state.cancel_exit().unwrap();
+        assert!(matches!(state.reserve_start("fixture", "config:dev"), Err(e) if e.starts_with("STOP_IN_PROGRESS")));
+        assert!(matches!(stop_all_processes(&state, true), Err(e) if e.starts_with("STOP_IN_PROGRESS")));
+        drop(hold);
+        assert!(state.reserve_start("fixture", "config:dev").is_ok());
+    }
+
+    #[test]
+    fn duplicate_launch_has_one_owner_and_failure_releases_the_key() {
+        use std::sync::Barrier;
+        let state = ProjectProcessState::default();
+        let barrier = Barrier::new(8);
+        let owners = AtomicU64::new(0);
+        thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| {
+                    barrier.wait();
+                    let permit = state.reserve_start("fixture", "package:dev");
+                    if permit.is_ok() {
+                        owners.fetch_add(1, Ordering::Relaxed);
+                    }
+                    barrier.wait();
+                    drop(permit);
+                });
+            }
+        });
+        assert_eq!(owners.load(Ordering::Relaxed), 1);
+        let _first = state.reserve_start("fixture", "package:dev").unwrap();
+        assert!(state.reserve_start("another", "package:dev").is_ok());
+        assert!(state.reserve_start("fixture", "package:build").is_ok());
+        assert!(start_resolved_command(StartProjectCommandPayload {
+            expected_revision: None,
+            project_path: "fixture".into(), command_id: "package:dev".into(),
+        }, &state, None).unwrap_err().contains("START_IN_PROGRESS"));
+        assert!(start_process(StartProjectProcessPayload {
+            project_path: "fixture".into(), project_name: None, script_name: "dev".into(), package_manager: "npm".into(),
+        }, &state, None).unwrap_err().contains("START_IN_PROGRESS"));
+        drop(_first);
+        let dir = tempfile::tempdir().unwrap();
+        let project_path = dir.path().to_string_lossy().into_owned();
+        let failed = start_resolved_command(StartProjectCommandPayload {
+            expected_revision: None,
+            project_path: project_path.clone(), command_id: "config:unknown".into(),
+        }, &state, None);
+        assert!(failed.is_err());
+        assert!(state.reserve_start(&project_path, "config:unknown").is_ok());
+    }
+
+    #[test]
+    fn stop_all_waits_for_registration_and_refuses_overlapping_launches() {
+        let state = ProjectProcessState::default();
+        let permit = state.reserve_start("fixture", "package:dev").unwrap();
+        let (send, recv) = std::sync::mpsc::channel();
+        thread::scope(|scope| {
+            scope.spawn(|| {
+                send.send(stop_all_processes(&state, false)).unwrap();
+            });
+            let deadline = std::time::Instant::now() + Duration::from_secs(2);
+            while state.reserve_start("other", "package:build").is_ok() {
+                assert!(recv.try_recv().is_err(), "stop-all completed before registration");
+                assert!(std::time::Instant::now() < deadline);
+                thread::yield_now();
+            }
+            assert!(recv.try_recv().is_err());
+            drop(permit);
+            assert!(recv.recv_timeout(Duration::from_secs(2)).unwrap().is_ok());
+        });
+        assert!(state.reserve_start("fixture", "package:dev").is_ok());
+    }
+
+    #[test]
+    fn registered_singleton_survives_a_failed_stop_and_exit_blocks_late_starts() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().to_string_lossy().into_owned();
+        let state = ProjectProcessState::default();
+        let permit = state.reserve_start(&path, "package:dev").unwrap();
+        #[cfg(windows)]
+        let mut command = silent_command("cmd");
+        #[cfg(windows)]
+        command.args(["/D", "/C", "ping 127.0.0.1 -n 8 > nul"]);
+        #[cfg(not(windows))]
+        let mut command = silent_command("sleep");
+        #[cfg(not(windows))]
+        command.arg("8");
+        configure_managed_command(&mut command, &path);
+        let resolved = ResolvedCommand {
+            command_id: "package:dev".into(), command_name: "dev".into(),
+            executor: "fixture".into(), program: command.get_program().into(), args: Vec::new(),
+            working_directory: dir.path().to_owned(), environment: HashMap::new(),
+            command_preview: "test child".into(), config_revision: "fixture".into(),
+        };
+        let original = spawn_resolved_process(&state, path.clone(), "test".into(), resolved, command, None).unwrap();
+        drop(permit);
+        let second = start_resolved_command(StartProjectCommandPayload {
+            expected_revision: None,
+            project_path: format!("{path}/."), command_id: "package:dev".into(),
+        }, &state, None).unwrap();
+        assert_eq!(second.pid, original.pid);
+        assert_eq!(state.processes.lock().unwrap().len(), 1);
+        // Simulate a bad registry entry. The runtime must keep it for inspection,
+        // without directing any action to that numeric PID.
+        state.processes.lock().unwrap().get_mut(&original.id).unwrap().meta.pid = 0;
+        assert!(stop_all_processes(&state, true).is_err());
+        assert!(state.reserve_start(&path, "other").is_ok());
+        state.processes.lock().unwrap().get_mut(&original.id).unwrap().meta.pid = original.pid;
+        let stopped = stop_all_processes(&state, true).unwrap();
+        assert_eq!(stopped.len(), 1);
+        assert_eq!(stopped[0].status.state, "stopped");
+        assert!(!pid_is_alive(original.pid));
+        assert!(state.processes.lock().unwrap().is_empty());
+        assert!(state.reserve_start(&path, "package:dev").is_err());
+        state.cancel_exit().unwrap();
+        assert!(state.reserve_start(&path, "package:dev").is_ok());
+    }
+
+    #[tokio::test]
+    async fn update_requires_a_stable_snapshot_and_releases_the_gate_on_failure() {
+        let state = Arc::new(ProjectProcessState::default());
+        let busy = state.reserve_start("fixture", "launch").unwrap();
+        assert!(update::stop_for_update(&state, &[]).is_err());
+        drop(busy);
+        assert!(update::stop_for_update(&state, &["missing".into()]).is_err());
+        let first = state.clone();
+        let check = state.clone();
+        let result = update::guarded_install(Duration::from_secs(2), move || {
+            update::stop_for_update(&first, &[])
+        }, move || {
+            check.cancel_exit().unwrap();
+            assert!(check.reserve_start("fixture", "mid-install").is_err());
+            Err("fixture installer failed".into())
+        }).await;
+        assert_eq!(result.unwrap_err(), "fixture installer failed");
+        assert!(state.reserve_start("fixture", "recovered").is_ok());
+        let retry = state.clone();
+        update::guarded_install(Duration::from_secs(2), move || {
+            update::stop_for_update(&retry, &[])
+        }, || Ok(())).await.unwrap();
+        assert!(state.reserve_start("fixture", "after-install").is_err());
+    }
+
+    #[tokio::test]
+    async fn update_timeout_or_failed_stop_can_never_enter_the_installer() {
+        let state = Arc::new(ProjectProcessState::default());
+        let worker = state.clone();
+        let calls = Arc::new(AtomicU64::new(0));
+        let counter = calls.clone();
+        let result = update::guarded_install(Duration::from_millis(10), move || {
+            let hold = update::stop_for_update(&worker, &[])?;
+            thread::sleep(Duration::from_millis(100));
+            Ok(hold)
+        }, move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }).await;
+        assert!(result.unwrap_err().contains("UPDATE_TIMEOUT"));
+        let counter = calls.clone();
+        assert!(update::guarded_install(Duration::from_secs(1), || Err("stop failed".into()), move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }).await.is_err());
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        assert!(state.reserve_start("fixture", "retry").is_ok());
+    }
+
+    #[test]
+    fn update_stops_only_confirmed_managed_processes_and_checks_their_children() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().to_string_lossy().into_owned();
+        let state = ProjectProcessState::default();
+        let mut pids = Vec::new();
+        for name in ["worker", "preview"] {
+            #[cfg(windows)]
+            let mut command = silent_command("cmd");
+            #[cfg(windows)]
+            command.args(["/D", "/C", "ping 127.0.0.1 -n 20 > nul"]);
+            #[cfg(unix)]
+            let mut command = silent_command("sh");
+            #[cfg(unix)]
+            command.args(["-c", "sleep 20 & wait"]);
+            configure_managed_command(&mut command, &path);
+            let resolved = ResolvedCommand {
+                command_id: name.into(), command_name: name.into(), executor: "fixture".into(),
+                program: command.get_program().into(), args: Vec::new(), working_directory: dir.path().to_owned(),
+                environment: HashMap::new(), command_preview: name.into(), config_revision: "fixture".into(),
+            };
+            let child = spawn_resolved_process(&state, path.clone(), "fixture".into(), resolved, command, None).unwrap();
+            pids.push(child.pid);
+        }
+        let ids = update::services(&state).unwrap().into_iter().map(|s| s.id).collect::<Vec<_>>();
+        assert_eq!(ids.len(), 2);
+        assert!(update::stop_for_update(&state, &ids[..1]).is_err());
+        assert!(pids.iter().all(|pid| pid_is_alive(*pid)));
+        state.processes.lock().unwrap().get_mut(&ids[0]).unwrap().meta.pid = 0;
+        assert!(update::stop_for_update(&state, &ids).is_err());
+        let mut registry = state.processes.lock().unwrap();
+        let remaining = registry.get_mut(&ids[0]).unwrap();
+        remaining.meta.pid = remaining.child.lock().unwrap().id();
+        drop(registry);
+        let ids = update::services(&state).unwrap().into_iter().map(|s| s.id).collect::<Vec<_>>();
+        let hold = update::stop_for_update(&state, &ids).unwrap();
+        assert!(pids.iter().all(|pid| !pid_is_alive(*pid)));
+        assert!(update::services(&state).unwrap().is_empty());
+        assert!(state.reserve_start("fixture", "pending").is_err());
+        drop(hold);
+        assert!(state.reserve_start("fixture", "retry").is_ok());
+    }
+
+    #[test]
+    fn detects_changes_when_a_full_ring_has_the_same_count_and_timestamps() {
+        let mut logs: VecDeque<_> = (0..LOG_LIMIT).map(|_| ProjectProcessLogLine {
+            stream: "stdout".into(), text: "initial".into(), timestamp: 1,
+        }).collect();
+        let initial = log_revision(&logs);
+        assert_eq!(initial, log_revision(&logs.clone()));
+        logs.pop_front();
+        logs.push_back(ProjectProcessLogLine { stream: "stdout".into(), text: "new output".into(), timestamp: 1 });
+        assert_eq!(logs.len(), LOG_LIMIT);
+        assert_ne!(initial, log_revision(&logs));
+    }
 }

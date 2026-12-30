@@ -1,23 +1,98 @@
 const DPAPI_PREFIX: &str = "dpapi:v1:";
 
-pub fn protect_secret(value: &str) -> Result<String, String> {
-    if value.is_empty() || value.starts_with(DPAPI_PREFIX) {
-        return Ok(value.to_string());
+const PREFIX: &str = "vault:v1:";
+const UNAVAILABLE: &str = "CREDENTIAL_UNAVAILABLE: 无法使用系统凭据服务。请解锁凭据库后重试，未改用明文存储。";
+
+pub fn is_reference(value: &str) -> bool {
+    value.strip_prefix(PREFIX).is_some_and(|s| s.len() == 32 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+}
+
+pub fn create(value: &str) -> Result<String, String> {
+    use ring::rand::{SecureRandom, SystemRandom};
+    if value.trim().is_empty() || value.contains(['\0', '\r', '\n']) { return Err("无效的模型密钥。".into()); }
+    let mut bytes = [0u8; 16];
+    SystemRandom::new().fill(&mut bytes).map_err(|_| UNAVAILABLE)?;
+    let reference = format!("{PREFIX}{}", encode_hex(&bytes));
+    platform::put(&reference, value)?;
+    if get(&reference).as_deref() != Ok(value) {
+        remove(&reference)?;
+        return Err(UNAVAILABLE.into());
+    }
+    Ok(reference)
+}
+
+pub fn get(reference: &str) -> Result<String, String> {
+    if !is_reference(reference) { return Err(UNAVAILABLE.into()); }
+    platform::get(reference)
+}
+
+pub fn remove(reference: &str) -> Result<(), String> {
+    if !is_reference(reference) { return Err(UNAVAILABLE.into()); }
+    platform::remove(reference)
+}
+
+#[cfg(all(not(test), any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+mod platform {
+    use super::UNAVAILABLE;
+    use keyring::{Entry, Error};
+
+    fn entry(reference: &str) -> Result<Entry, String> {
+        Entry::new("com.yubei.lumina.model", reference).map_err(|_| UNAVAILABLE.to_owned())
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        windows_dpapi::protect(value.as_bytes())
-            .map(|bytes| format!("{DPAPI_PREFIX}{}", encode_hex(&bytes)))
+    pub fn put(reference: &str, value: &str) -> Result<(), String> {
+        entry(reference)?.set_password(value).map_err(|_| UNAVAILABLE.to_owned())
     }
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        Ok(value.to_string())
+    pub fn get(reference: &str) -> Result<String, String> {
+        entry(reference)?.get_password().map_err(|_| UNAVAILABLE.to_owned())
+    }
+
+    pub fn remove(reference: &str) -> Result<(), String> {
+        match entry(reference)?.delete_credential() {
+            Ok(()) | Err(Error::NoEntry) => Ok(()),
+            Err(_) => Err(UNAVAILABLE.into()),
+        }
     }
 }
 
-pub fn expose_secret(value: &str) -> Result<String, String> {
+#[cfg(all(not(test), not(any(target_os = "linux", target_os = "windows", target_os = "macos"))))]
+mod platform {
+    use super::UNAVAILABLE;
+    pub fn put(_: &str, _: &str) -> Result<(), String> { Err(UNAVAILABLE.into()) }
+    pub fn get(_: &str) -> Result<String, String> { Err(UNAVAILABLE.into()) }
+    pub fn remove(_: &str) -> Result<(), String> { Err(UNAVAILABLE.into()) }
+}
+
+// Tests never modify the signed-in user's credential store.
+#[cfg(test)]
+pub(crate) mod platform {
+    use std::{cell::{RefCell, Cell}, collections::HashMap};
+    use super::UNAVAILABLE;
+    thread_local! {
+        static VAULT: RefCell<HashMap<String,String>> = RefCell::new(HashMap::new());
+        pub static LOCKED: Cell<bool> = const { Cell::new(false) };
+    }
+    pub fn count() -> usize { VAULT.with(|v| v.borrow().len()) }
+    pub fn put(reference: &str, value: &str) -> Result<(), String> {
+        if LOCKED.with(Cell::get) { return Err(UNAVAILABLE.into()); }
+        VAULT.with(|v| v.borrow_mut().insert(reference.into(), value.into()));
+        Ok(())
+    }
+    pub fn get(reference: &str) -> Result<String, String> {
+        if LOCKED.with(Cell::get) { return Err(UNAVAILABLE.into()); }
+        VAULT.with(|v| v.borrow().get(reference).cloned()).ok_or_else(|| UNAVAILABLE.to_string())
+    }
+    pub fn remove(reference: &str) -> Result<(), String> {
+        if LOCKED.with(Cell::get) { return Err(UNAVAILABLE.into()); }
+        VAULT.with(|v| v.borrow_mut().remove(reference));
+        Ok(())
+    }
+}
+
+// Only used when importing settings written before the system vault migration.
+pub fn decode_legacy(value: &str) -> Result<String, String> {
+    if value.starts_with(PREFIX) { return Err(UNAVAILABLE.into()); }
     let Some(encoded) = value.strip_prefix(DPAPI_PREFIX) else {
         return Ok(value.to_string());
     };
@@ -36,11 +111,6 @@ pub fn expose_secret(value: &str) -> Result<String, String> {
     }
 }
 
-pub fn is_protected(value: &str) -> bool {
-    value.starts_with(DPAPI_PREFIX)
-}
-
-#[cfg(target_os = "windows")]
 fn encode_hex(bytes: &[u8]) -> String {
     const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut encoded = String::with_capacity(bytes.len() * 2);
@@ -87,15 +157,6 @@ mod windows_dpapi {
 
     #[link(name = "crypt32")]
     extern "system" {
-        fn CryptProtectData(
-            input: *const DataBlob,
-            description: *const u16,
-            entropy: *const DataBlob,
-            reserved: *mut std::ffi::c_void,
-            prompt: *mut std::ffi::c_void,
-            flags: u32,
-            output: *mut DataBlob,
-        ) -> i32;
         fn CryptUnprotectData(
             input: *const DataBlob,
             description: *mut *mut u16,
@@ -114,15 +175,7 @@ mod windows_dpapi {
 
     const CRYPTPROTECT_UI_FORBIDDEN: u32 = 0x1;
 
-    pub fn protect(value: &[u8]) -> Result<Vec<u8>, String> {
-        crypt(value, true)
-    }
-
     pub fn unprotect(value: &[u8]) -> Result<Vec<u8>, String> {
-        crypt(value, false)
-    }
-
-    fn crypt(value: &[u8], encrypt: bool) -> Result<Vec<u8>, String> {
         let input = DataBlob {
             cb_data: value.len() as u32,
             pb_data: value.as_ptr() as *mut u8,
@@ -132,17 +185,6 @@ mod windows_dpapi {
             pb_data: std::ptr::null_mut(),
         };
         let succeeded = unsafe {
-            if encrypt {
-                CryptProtectData(
-                    &input,
-                    std::ptr::null(),
-                    std::ptr::null(),
-                    std::ptr::null_mut(),
-                    std::ptr::null_mut(),
-                    CRYPTPROTECT_UI_FORBIDDEN,
-                    &mut output,
-                )
-            } else {
                 CryptUnprotectData(
                     &input,
                     std::ptr::null_mut(),
@@ -152,7 +194,6 @@ mod windows_dpapi {
                     CRYPTPROTECT_UI_FORBIDDEN,
                     &mut output,
                 )
-            }
         };
         if succeeded == 0 || output.pb_data.is_null() {
             return Err("Windows DPAPI 凭据保护操作失败".to_string());
@@ -169,16 +210,18 @@ mod windows_dpapi {
 
 #[cfg(test)]
 mod tests {
-    use super::{expose_secret, is_protected, protect_secret};
+    use super::*;
 
     #[test]
-    fn protected_secret_round_trips() {
-        let protected = protect_secret("sk-test-secret").expect("protect");
-        #[cfg(target_os = "windows")]
-        {
-            assert!(is_protected(&protected));
-            assert!(!protected.contains("sk-test-secret"));
-        }
-        assert_eq!(expose_secret(&protected).expect("expose"), "sk-test-secret");
+    fn vault_round_trip_is_opaque_and_removal_is_idempotent() {
+        let reference = create("sk-test-secret").expect("store");
+        assert!(is_reference(&reference));
+        assert!(!reference.contains("sk-test-secret"));
+        assert_eq!(get(&reference).unwrap(), "sk-test-secret");
+        assert!(get("plain").is_err());
+        assert!(decode_legacy(&reference).is_err());
+        remove(&reference).unwrap();
+        remove(&reference).unwrap();
+        assert!(get(&reference).is_err());
     }
 }

@@ -3,7 +3,7 @@ use std::{fs, path::PathBuf, time::Duration};
 use rusqlite::Connection;
 use tauri::{AppHandle, Manager};
 
-use super::migrations::run_migrations;
+use super::migrations::{run_migrations, supported_version};
 
 #[derive(Clone, Debug)]
 pub struct AppDatabase {
@@ -34,6 +34,7 @@ impl AppDatabase {
         connection
             .busy_timeout(Duration::from_secs(5))
             .map_err(|error| format!("设置 SQLite busy timeout 失败: {error}"))?;
+        supported_version(&connection)?;
         connection
             .execute_batch(
                 "PRAGMA foreign_keys = ON;\n\
@@ -50,6 +51,7 @@ impl AppDatabase {
         connection
             .busy_timeout(Duration::from_secs(5))
             .map_err(|error| format!("设置 SQLite busy timeout 失败: {error}"))?;
+        supported_version(&connection)?;
         Ok(connection)
     }
 

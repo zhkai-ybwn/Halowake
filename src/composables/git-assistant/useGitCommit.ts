@@ -1,4 +1,4 @@
-import { ref, watch } from 'vue'
+import { onScopeDispose, ref, watch } from 'vue'
 import { useLocale } from '@/composables/useLocale'
 import {
   buildGitCommitPrompt,
@@ -6,7 +6,8 @@ import {
   generateGitAiAnalysisFromPrompt,
   type GitCommitPromptPreview,
 } from '@/services/git/git-ai-service'
-import { commitGitChanges } from '@/services/git/git-service'
+import { commitGitChanges, type GitCommitResult } from '@/services/git/git-service'
+import { modelDestination } from '@/services/ai-settings-service'
 import { useAiSettingsStore } from '@/stores/ai-settings'
 import {
   loadGitCommitHistory,
@@ -27,10 +28,11 @@ export function useGitCommit(
   getConflictedFiles: () => GitAssistantFileView[],
   setError: (msg: string) => void,
   startGitCommand: (title: string, phase: string, nextAction?: '' | 'push' | 'pull') => Promise<void>,
-  finishGitCommand: (result: { command: string; stdout: string; stderr: string; message: string; suggestion?: string | null }, nextActionLabel?: string) => void,
-  failGitCommand: (err: unknown) => void,
+  finishGitCommand: (result: GitCommitResult, nextActionLabel?: string) => void,
+  failGitCommand: (err: unknown, resultDetail?: string, inferRemoteAction?: boolean) => void,
   loadSnapshotByPath: (path: string) => Promise<void>,
   clearFileSelection: () => void,
+  confirmAction: (title: string, content: string, positiveText: string) => Promise<boolean>,
 ) {
   const { t } = useLocale()
   const aiSettings = useAiSettingsStore()
@@ -43,7 +45,11 @@ export function useGitCommit(
   const promptDrawerOpen = ref(false)
   const historyDrawerOpen = ref(false)
   const promptGenerationStep = ref('')
-  const autoSendPromptToApi = ref(true)
+  const sendPreference = 'lumina.git.confirmSendPrompt'
+  const autoSendPromptToApi = ref(localStorage.getItem(sendPreference) === 'true')
+  watch(autoSendPromptToApi, enabled => {
+    localStorage.setItem(sendPreference, String(enabled))
+  }, { flush: 'sync' })
   const commitMessageHistory = ref<CommitMessageHistoryEntry[]>([])
   const commitLanguage = ref<'en' | 'zh'>(
     (localStorage.getItem('lumina.commitLanguage') as 'en' | 'zh') || 'en'
@@ -53,30 +59,43 @@ export function useGitCommit(
     localStorage.setItem('lumina.commitLanguage', val)
   })
   let promptProgressTimers: number[] = []
-  let activeAiRequestId = ''
-  let aiGenerationCancelled = false
+  let historyVersion = 0
+  let active: { id: string; sent: boolean; stop: () => void } | undefined
+
+  watch([getDisplayRepoPath, () => getSnapshot()?.branch], () => {
+    historyVersion++
+    commitMessageHistory.value = []
+    promptPreview.value = null
+    promptDrawerOpen.value = false
+  }, { flush: 'sync' })
+
+  onScopeDispose(() => {
+    historyVersion++
+    void handleCancelAiAnalysis()
+  })
 
   function createHistoryId() {
     return `commit-message-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
   }
 
   async function loadCommitMessageHistory() {
+    const version = ++historyVersion
+    const repo = getDisplayRepoPath()
     try {
-      const repo = getDisplayRepoPath()
       const entries = await loadGitCommitHistory(repo || undefined, MAX_COMMIT_MESSAGE_HISTORY)
-      commitMessageHistory.value = entries
+      if (historyVersion === version && repo === getDisplayRepoPath()) commitMessageHistory.value = entries
     } catch (err) {
+      if (historyVersion !== version || repo !== getDisplayRepoPath()) return
       console.error('Failed to load commit message history from SQLite:', err)
       commitMessageHistory.value = []
     }
   }
 
-  async function saveCommitMessageHistory(source: 'ai' | 'manual') {
+  async function saveCommitMessageHistory(source: 'ai' | 'manual', repo = getDisplayRepoPath(), count = getSelectedFileViews().length) {
     const title = commitTitle.value.trim()
     const body = commitBody.value.trim()
     if (!title && !body) return
 
-    const repo = getDisplayRepoPath()
     const entry: CommitMessageHistoryEntry = {
       id: createHistoryId(),
       repoPath: repo,
@@ -84,14 +103,14 @@ export function useGitCommit(
       title,
       body,
       source,
-      selectedFileCount: getSelectedFileViews().length,
+      selectedFileCount: count,
       createdAt: Date.now(),
       expiresAt: null,
     }
 
     try {
       await invokeSaveGitCommitHistory(entry)
-      await loadCommitMessageHistory()
+      if (repo === getDisplayRepoPath()) await loadCommitMessageHistory()
     } catch (err) {
       console.error('Failed to save commit message history to SQLite:', err)
     }
@@ -150,69 +169,96 @@ export function useGitCommit(
       return
     }
 
+    if (active) return
+    const getModel = () => aiSettings.getModelForTask('commit-message')
+    const chosen = getModel()
+    const model = chosen ? { ...chosen } : null
+    const send = autoSendPromptToApi.value
+    const branch = snapshot.branch
+    const language = commitLanguage.value
+    const task = { id: createHistoryId(), sent: false, stop: () => {} }
+    active = task
+    // Synchronous invalidation also catches A → B → A transitions between awaits.
+    task.stop = watch([
+      getDisplayRepoPath, () => getSnapshot()?.branch,
+      () => JSON.stringify(getSelectedFileViews().map(file => [file.raw, file.path, file.originalPath])),
+      getModel, commitLanguage, autoSendPromptToApi, commitTitle, commitBody,
+    ], () => { void handleCancelAiAnalysis() }, { deep: true, flush: 'sync' })
     aiLoading.value = true
-    aiGenerationCancelled = false
-    activeAiRequestId = `commit-message-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    promptPreview.value = null
+    promptDrawerOpen.value = false
     setError('')
     startPromptProgress()
 
     try {
-      promptPreview.value = await buildGitCommitPrompt({
-        repoPath: displayRepoPath,
-        branch: snapshot.branch,
-        selectedFiles,
-        language: commitLanguage.value,
+      const preview = await buildGitCommitPrompt({
+        repoPath: displayRepoPath, branch, selectedFiles, language,
       })
-
-      if (aiGenerationCancelled) return
-
-      if (autoSendPromptToApi.value) {
-        const model = aiSettings.getModelForTask('commit-message')
-        if (!model) {
-          throw new Error(t('gitAssistant.ai.noModelConfigured'))
+      if (active !== task) return
+      promptPreview.value = preview
+      if (send) {
+        if (!model) throw new Error(t('gitAssistant.ai.noModelConfigured'))
+        const address = modelDestination(model)
+        if (!address) throw new Error(t('settings.aiModels.invalidEndpoint'))
+        const summary = t('gitAssistant.ai.sendDetails', {
+          address, model: model.model, repo: displayRepoPath, branch, count: selectedFiles.length,
+        })
+        const consent = await confirmAction(
+          t('gitAssistant.ai.sendTitle'),
+          [summary, selectedFiles.join('\n'), preview.prompt].join('\n\n'),
+          t('gitAssistant.ai.confirmSend'),
+        )
+        if (active !== task) return
+        if (!consent) {
+          promptDrawerOpen.value = true
+          return
         }
         setPromptProgressStep('gitAssistant.ai.progressCallingApi')
-        const result = await generateGitAiAnalysisFromPrompt({
-          requestId: activeAiRequestId,
-          prompt: promptPreview.value.prompt,
-          model,
-        })
-        if (aiGenerationCancelled) return
+        task.sent = true
+        const result = await generateGitAiAnalysisFromPrompt({ requestId: task.id, prompt: preview.prompt, model })
+        if (active !== task) return
+        task.stop()
         commitTitle.value = result.title
         commitBody.value = result.body
-        saveCommitMessageHistory('ai')
+        void saveCommitMessageHistory('ai', displayRepoPath, selectedFiles.length)
       }
-
       promptDrawerOpen.value = true
     } catch (err) {
       const message = typeof err === 'string' ? err : err instanceof Error ? err.message : ''
-      const cancelled = aiGenerationCancelled || message.includes('AI_GENERATION_CANCELLED')
-      if (!cancelled) {
-        console.error(err)
+      if (active === task && !message.includes('AI_GENERATION_CANCELLED')) {
         setError(message || t('gitAssistant.errorFallback'))
       }
     } finally {
-      aiLoading.value = false
-      activeAiRequestId = ''
-      stopPromptProgress()
+      if (active === task) {
+        task.stop()
+        active = undefined
+        aiLoading.value = false
+        stopPromptProgress()
+      }
     }
   }
 
   async function handleCancelAiAnalysis() {
-    if (!aiLoading.value) return
-    aiGenerationCancelled = true
-    setPromptProgressStep('gitAssistant.ai.progressStopping')
-    if (!activeAiRequestId) return
-    try {
-      await cancelGitAiAnalysis(activeAiRequestId)
-    } catch (err) {
-      console.error(err)
+    const task = active
+    if (!task) return
+    task.stop()
+    active = undefined
+    aiLoading.value = false
+    promptPreview.value = null
+    promptDrawerOpen.value = false
+    stopPromptProgress()
+    if (task.sent) {
+      try {
+        await cancelGitAiAnalysis(task.id)
+      } catch (err) {
+        console.error(err)
+      }
     }
   }
 
   async function handleCommit() {
     const displayRepoPath = getDisplayRepoPath()
-    if (!displayRepoPath || !commitTitle.value.trim()) return
+    if (commitLoading.value || !displayRepoPath || !commitTitle.value.trim()) return
 
     const conflictedFiles = getConflictedFiles()
     if (conflictedFiles.length) {
@@ -229,24 +275,40 @@ export function useGitCommit(
 
     commitLoading.value = true
     setError('')
-    saveCommitMessageHistory('manual')
+    const files = getSelectedFileViews()
+    const selection = JSON.stringify(files.map(file => file.raw))
+    const confirmedDeletions = files.filter(file => file.type === 'deleted').map(file => file.path)
     try {
+      if (confirmedDeletions.length) {
+        const confirmed = await confirmAction(
+          t('gitAssistant.gitCommand.deleteTitle'),
+          t('gitAssistant.gitCommand.deletePrompt', { files: confirmedDeletions.join('\n') }),
+          t('gitAssistant.gitCommand.deleteConfirm'),
+        )
+        if (!confirmed || displayRepoPath !== getDisplayRepoPath()
+          || selection !== JSON.stringify(getSelectedFileViews().map(file => file.raw))) return
+      }
+      saveCommitMessageHistory('manual')
       await startGitCommand(t('gitAssistant.gitCommand.commitTitle'), t('gitAssistant.gitCommand.validatingFiles'), 'push')
       const result = await commitGitChanges({
         repoPath: displayRepoPath,
         title: commitTitle.value,
         body: commitBody.value,
         selectedFiles,
+        ...(confirmedDeletions.length ? { confirmedDeletions } : {}),
       })
 
-      commitTitle.value = ''
-      commitBody.value = ''
-      clearFileSelection()
-      finishGitCommand(result, t('gitAssistant.gitCommand.pushNext'))
+      if (result.committed) {
+        commitTitle.value = ''
+        commitBody.value = ''
+        clearFileSelection()
+      }
+      finishGitCommand(result, result.committed ? t('gitAssistant.gitCommand.pushNext') : '')
       void loadSnapshotByPath(displayRepoPath)
     } catch (err) {
       console.error(err)
-      failGitCommand(err)
+      // A rejected local commit can include paths such as "publish.ts".
+      failGitCommand(err, '', false)
       void loadSnapshotByPath(displayRepoPath)
     } finally {
       commitLoading.value = false

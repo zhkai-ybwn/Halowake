@@ -3,6 +3,18 @@
     <h2>{{ t('settings.aiRouting.title') }}</h2>
     <p>{{ t('settings.aiRouting.description') }}</p>
 
+    <div v-if="aiSettings.loadError || aiSettings.saveError" role="alert" class="empty-state">
+      {{ t(aiSettings.loadError || aiSettings.saveError) }}
+      <button
+        class="ghost-button"
+        type="button"
+        :disabled="aiSettings.loading"
+        @click="aiSettings.loadError ? aiSettings.initSettings() : aiSettings.persist()"
+      >
+        {{ t('settings.aiModels.retry') }}
+      </button>
+    </div>
+    <p v-if="aiSettings.legacyWarning" role="status">{{ t('settings.aiModels.legacyWarning') }}</p>
     <div v-if="!aiSettings.enabledModels.length" class="empty-state">
       {{ t('settings.aiRouting.empty') }}
     </div>

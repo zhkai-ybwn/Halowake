@@ -59,6 +59,8 @@ pub struct GitCommitPayload {
     pub repo_path: String,
     pub title: String,
     pub body: String,
+    #[serde(default)]
+    pub confirmed_deletions: Vec<String>,
     pub selected_files: Vec<String>,
 }
 
@@ -202,6 +204,13 @@ pub struct GitCommandResult {
     pub suggestion: Option<String>,
 }
 
+#[derive(Debug, Serialize)]
+pub struct GitCommitResult {
+    pub committed: bool,
+    #[serde(flatten)]
+    pub output: GitCommandResult,
+}
+
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GitCommandProgressEvent {
@@ -280,7 +289,7 @@ pub struct GitCommitFileDiffResponse {
     pub diff: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GitAiPayload {
     pub repo_path: String,
@@ -301,7 +310,7 @@ pub struct GitCommitPromptPayload {
     pub language: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GitPromptAiPayload {
     pub request_id: String,
@@ -350,21 +359,19 @@ pub struct GitAiAnalysis {
     pub risks: Vec<String>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum AiProviderType {
-    OpenaiCompatible,
-    Ollama,
-}
+pub use crate::commands::ai_settings::AiProviderType;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiModelConfig {
     pub id: String,
     pub name: String,
     pub provider: AiProviderType,
     pub base_url: String,
+    #[serde(skip)]
     pub api_key: Option<String>,
+    #[serde(default)]
+    pub has_api_key: bool,
     pub model: String,
     pub enabled: bool,
 }

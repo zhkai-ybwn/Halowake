@@ -17,16 +17,16 @@ mod log_parser;
 mod port_inspector;
 mod process_runtime;
 
-pub use port_inspector::PortProcessInfo;
+pub use port_inspector::{PortProcessInfo, PortTarget};
 
 #[cfg(test)]
 use log_parser::{
     append_detected_ports, detect_ports, detect_urls,
 };
-pub use process_runtime::ProjectProcessState;
+pub use process_runtime::{update, ProjectProcessState};
 use process_runtime::{
     list_processes, load_process_logs, restart_process, silent_command, start_process,
-    start_resolved_command, stop_all_processes as stop_all_processes_runtime,
+    start_resolved_command, stop_all_processes,
     stop_process_by_id,
 };
 
@@ -34,7 +34,7 @@ use process_runtime::{
 use process_runtime::{
     configure_managed_command, decode_process_output, now_millis,
     package_manager_process_command, pid_is_alive, push_log, snapshot_process, stop_process,
-    ManagedProcess, ProjectProcessMeta, LOG_LIMIT,
+    LogBuffer, ManagedProcess, ProjectProcessMeta, LOG_LIMIT,
 };
 
 #[derive(Debug, Clone, Serialize)]
@@ -100,6 +100,7 @@ pub struct StartProjectProcessPayload {
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StartProjectCommandPayload {
+    pub expected_revision: Option<String>,
     pub project_path: String,
     pub command_id: String,
 }
@@ -144,16 +145,16 @@ pub async fn stop_project_process(
 #[tauri::command]
 pub async fn stop_all_project_processes(
     app: tauri::AppHandle,
+    for_exit: Option<bool>,
 ) -> Result<Vec<ProjectProcessSnapshot>, String> {
     tauri::async_runtime::spawn_blocking(move || {
-        stop_all_processes(&app.state::<ProjectProcessState>())
+        stop_all_processes(&app.state::<ProjectProcessState>(), for_exit.unwrap_or(false))
     }).await.map_err(|e| format!("停止所有进程任务失败: {e}"))?
 }
 
-pub fn stop_all_processes(
-    state: &ProjectProcessState,
-) -> Result<Vec<ProjectProcessSnapshot>, String> {
-    stop_all_processes_runtime(state)
+#[tauri::command]
+pub fn cancel_project_process_exit(state: State<'_, ProjectProcessState>) -> Result<(), String> {
+    state.cancel_exit()
 }
 
 #[tauri::command]
@@ -221,10 +222,10 @@ pub async fn find_processes_by_port(
 
 #[tauri::command]
 pub async fn kill_process_by_pid(
-    pid: u32,
+    target: PortTarget,
     state: State<'_, ProjectProcessState>,
 ) -> Result<bool, String> {
-    port_inspector::kill_process(pid, &state)
+    port_inspector::kill_process(target, &state)
 }
 
 #[cfg(test)]
@@ -282,7 +283,7 @@ mod tests {
 
     #[test]
     fn keeps_detected_endpoints_after_startup_log_is_evicted() {
-        let logs = Arc::new(Mutex::new(VecDeque::with_capacity(LOG_LIMIT)));
+        let logs = Arc::new(Mutex::new(LogBuffer::default()));
         let detected_ports = Arc::new(Mutex::new(Vec::new()));
         let detected_urls = Arc::new(Mutex::new(Vec::new()));
 
@@ -384,7 +385,7 @@ mod tests {
             child: Arc::new(Mutex::new(silent_command("cmd").spawn().unwrap_or_else(|_| {
                 Command::new("sh").arg("-c").arg("true").spawn().unwrap()
             }))),
-            logs: Arc::new(Mutex::new(VecDeque::new())),
+            logs: Arc::new(Mutex::new(LogBuffer::default())),
             detected_ports: Arc::new(Mutex::new(vec![active_port, ghost_port])),
             detected_urls: Arc::new(Mutex::new(vec![format!("http://127.0.0.1:{active_port}")])),
             status: Arc::new(Mutex::new(ProjectProcessStatus {
@@ -480,7 +481,7 @@ mod tests {
         let pid = child.id();
         let process = ManagedProcess {
             child: Arc::new(Mutex::new(child)),
-            logs: Arc::new(Mutex::new(VecDeque::new())),
+            logs: Arc::new(Mutex::new(LogBuffer::default())),
             detected_ports: Arc::new(Mutex::new(Vec::new())),
             detected_urls: Arc::new(Mutex::new(Vec::new())),
             status: Arc::new(Mutex::new(ProjectProcessStatus {
@@ -526,7 +527,7 @@ mod tests {
         let pid = child.id();
         let process = ManagedProcess {
             child: Arc::new(Mutex::new(child)),
-            logs: Arc::new(Mutex::new(VecDeque::new())),
+            logs: Arc::new(Mutex::new(LogBuffer::default())),
             detected_ports: Arc::new(Mutex::new(vec![port])),
             detected_urls: Arc::new(Mutex::new(Vec::new())),
             status: Arc::new(Mutex::new(ProjectProcessStatus {

@@ -15,10 +15,10 @@
     "core:window:allow-hide",
     "core:window:allow-show",
     "core:window:allow-destroy",
-    "core:webview:allow-create-webview-window",
+    "main-commands",
     "core:event:default",
     "dialog:default",
-    "updater:default",
+    "updater:allow-check",
     "process:default"
   ]
 }

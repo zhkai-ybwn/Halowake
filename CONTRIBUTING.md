@@ -10,7 +10,7 @@ Thanks for helping improve Halowake. The most useful contributions at this stage
 
 ## Local development
 
-Requirements: Node.js 20+, Rust 1.77.2+, Git, and the Tauri 2 system prerequisites.
+Requirements: Node.js 22.x from 22.23.5, 24.x from 24.22.3 (recommended) or 26.x from 26.15.1, Rust 1.90.0+, Git, and the Tauri 2 system prerequisites.
 
 ```bash
 git clone https://github.com/zhkai-ybwn/Halowake.git

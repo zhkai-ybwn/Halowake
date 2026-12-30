@@ -1,0 +1,821 @@
+﻿运行环境,案例,规模,阶段,轮次,耗时毫秒,返回校验摘要
+Rust release,git-status-parser,10000,first,0,2.201200,10000
+Rust release,git-status-parser,10000,repeat,1,2.323900,10000
+Rust release,git-status-parser,10000,repeat,2,2.274600,10000
+Rust release,git-status-parser,10000,repeat,3,2.373000,10000
+Rust release,git-status-parser,10000,repeat,4,2.386000,10000
+Rust release,git-status-parser,10000,repeat,5,2.391400,10000
+Rust release,git-status-parser,10000,repeat,6,2.288000,10000
+Rust release,git-status-parser,10000,repeat,7,2.300000,10000
+Rust release,git-status-parser,10000,repeat,8,2.241600,10000
+Rust release,git-status-parser,10000,repeat,9,2.219600,10000
+Rust release,git-status-parser,10000,repeat,10,2.290400,10000
+Rust release,git-status-parser,10000,repeat,11,2.377200,10000
+Rust release,git-status-parser,10000,repeat,12,2.356500,10000
+Rust release,git-status-parser,10000,repeat,13,2.344300,10000
+Rust release,git-status-parser,10000,repeat,14,2.288400,10000
+Rust release,git-status-parser,10000,repeat,15,2.297800,10000
+Rust release,git-status-parser,10000,repeat,16,5.372100,10000
+Rust release,git-status-parser,10000,repeat,17,2.540900,10000
+Rust release,git-status-parser,10000,repeat,18,2.432200,10000
+Rust release,git-status-parser,10000,repeat,19,2.292800,10000
+Rust release,git-status-parser,10000,repeat,20,2.273000,10000
+Rust release,git-status-parser,10000,repeat,21,2.288000,10000
+Rust release,git-status-parser,10000,repeat,22,2.292000,10000
+Rust release,git-status-parser,10000,repeat,23,2.135600,10000
+Rust release,git-status-parser,10000,repeat,24,2.246000,10000
+Rust release,git-status-parser,10000,repeat,25,2.286500,10000
+Rust release,git-status-parser,10000,repeat,26,2.236700,10000
+Rust release,git-status-parser,10000,repeat,27,2.196000,10000
+Rust release,git-status-parser,10000,repeat,28,2.321600,10000
+Rust release,git-status-parser,10000,repeat,29,2.292400,10000
+Rust release,git-status-parser,10000,repeat,30,2.146700,10000
+Rust release,git-status-parser,100000,first,0,25.993200,100000
+Rust release,git-status-parser,100000,repeat,1,26.066800,100000
+Rust release,git-status-parser,100000,repeat,2,24.605100,100000
+Rust release,git-status-parser,100000,repeat,3,24.440200,100000
+Rust release,git-status-parser,100000,repeat,4,24.911900,100000
+Rust release,git-status-parser,100000,repeat,5,25.221300,100000
+Rust release,git-status-parser,100000,repeat,6,25.316800,100000
+Rust release,git-status-parser,100000,repeat,7,28.793100,100000
+Rust release,git-status-parser,100000,repeat,8,24.354500,100000
+Rust release,git-status-parser,100000,repeat,9,25.598600,100000
+Rust release,git-status-parser,100000,repeat,10,25.031500,100000
+Rust release,git-status-parser,100000,repeat,11,27.360700,100000
+Rust release,git-status-parser,100000,repeat,12,29.160000,100000
+Rust release,git-status-parser,100000,repeat,13,24.327500,100000
+Rust release,git-status-parser,100000,repeat,14,24.610900,100000
+Rust release,git-status-parser,100000,repeat,15,24.225300,100000
+Rust release,git-status-parser,100000,repeat,16,24.627700,100000
+Rust release,git-status-parser,100000,repeat,17,24.839400,100000
+Rust release,git-status-parser,100000,repeat,18,25.442900,100000
+Rust release,git-status-parser,100000,repeat,19,24.101800,100000
+Rust release,git-status-parser,100000,repeat,20,25.290700,100000
+Rust release,git-status-parser,100000,repeat,21,24.617300,100000
+Rust release,git-status-parser,100000,repeat,22,25.312500,100000
+Rust release,git-status-parser,100000,repeat,23,26.151600,100000
+Rust release,git-status-parser,100000,repeat,24,24.847000,100000
+Rust release,git-status-parser,100000,repeat,25,25.067300,100000
+Rust release,git-status-parser,100000,repeat,26,25.217800,100000
+Rust release,git-status-parser,100000,repeat,27,26.865500,100000
+Rust release,git-status-parser,100000,repeat,28,25.975900,100000
+Rust release,git-status-parser,100000,repeat,29,24.895500,100000
+Rust release,git-status-parser,100000,repeat,30,25.347200,100000
+Rust release,git-full-diff,1000,first,0,119.376600,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,1,114.529800,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,2,117.583000,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,3,114.623300,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,4,113.643300,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,5,113.702400,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,6,99.866200,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,7,99.659800,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,8,114.827800,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,9,98.730300,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,10,98.837600,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,11,99.540800,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,12,113.944100,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,13,115.496400,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,14,115.294300,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,15,115.156300,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,16,114.914600,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,17,114.571000,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,18,115.117400,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,19,100.012700,bytes=75135 lines=2005
+Rust release,git-full-diff,1000,repeat,20,114.668000,bytes=75135 lines=2005
+Rust release,git-full-diff,10000,first,0,137.079100,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,1,130.331300,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,2,115.245600,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,3,115.845100,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,4,119.553200,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,5,115.749600,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,6,122.833200,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,7,116.951200,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,8,113.913400,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,9,114.950500,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,10,117.053600,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,11,118.224600,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,12,129.446200,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,13,117.157100,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,14,132.877000,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,15,119.608300,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,16,118.129100,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,17,118.008100,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,18,115.012900,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,19,116.442000,bytes=750141 lines=20005
+Rust release,git-full-diff,10000,repeat,20,119.376700,bytes=750141 lines=20005
+Rust release,git-full-diff,100000,first,0,216.681000,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,1,215.511200,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,2,210.277700,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,3,196.946700,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,4,211.072200,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,5,211.495100,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,6,212.265600,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,7,211.454700,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,8,211.952600,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,9,211.393100,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,10,211.951100,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,11,214.208700,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,12,212.828400,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,13,215.813000,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,14,217.539300,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,15,212.332300,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,16,213.101700,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,17,211.227900,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,18,212.773700,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,19,196.113400,bytes=7500147 lines=200005
+Rust release,git-full-diff,100000,repeat,20,212.222800,bytes=7500147 lines=200005
+Rust release,registry-save,10000,once,0,222.788000,success
+Rust release,fts-exact,10000,first,0,5.267900,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,1,4.897400,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,2,4.537900,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,3,4.620900,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,4,5.310200,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,5,4.547500,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,6,4.497700,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,7,5.557000,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,8,4.935400,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,9,4.674100,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,10,4.592800,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,11,4.707600,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,12,4.579800,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,13,4.654500,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,14,4.836200,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,15,5.424400,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,16,4.914400,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,17,4.900500,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,18,4.891500,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,19,5.802300,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,10000,repeat,20,5.847700,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-wide,10000,first,0,62.292000,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,1,62.220000,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,2,57.608800,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,3,57.169800,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,4,57.806200,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,5,58.312600,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,6,58.184500,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,7,59.216100,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,8,60.008000,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,9,57.143900,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,10,55.784000,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,11,58.154200,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,12,57.264500,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,13,58.244200,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,14,57.201600,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,15,59.699200,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,16,57.784700,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,17,60.684600,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,18,56.406100,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,19,56.386500,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,10000,repeat,20,56.390400,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,browse,10000,first,0,32.812100,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,1,32.006400,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,2,32.615500,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,3,31.896900,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,4,31.656300,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,5,31.973100,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,6,31.365700,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,7,32.095700,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,8,32.585300,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,9,33.342000,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,10,33.730800,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,11,31.508900,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,12,32.015400,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,13,31.882000,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,14,32.741900,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,15,32.625500,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,16,32.276000,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,17,32.033800,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,18,31.388900,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,19,31.539200,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,browse,10000,repeat,20,31.975900,hits=50 total=10000 truncated=true tier=browse first=uniqueorbital
+Rust release,registry-save,100000,once,0,2455.066800,success
+Rust release,fts-exact,100000,first,0,6.249500,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,1,6.262300,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,2,5.677800,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,3,6.227400,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,4,5.774700,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,5,5.368500,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,6,5.897000,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,7,5.584200,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,8,5.418200,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,9,5.657800,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,10,5.494100,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,11,6.019000,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,12,6.500300,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,13,5.437600,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,14,5.438400,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,15,5.352800,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,16,5.563600,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,17,5.324100,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,18,5.800000,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,19,5.348000,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-exact,100000,repeat,20,4.951100,hits=1 total=1 truncated=false tier=exact first=uniqueorbital
+Rust release,fts-wide,100000,first,0,217.841900,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,1,234.819900,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,2,214.940000,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,3,244.809700,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,4,247.713000,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,5,253.497300,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,6,233.843400,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,7,236.713400,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,8,220.785900,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,9,219.344200,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,10,225.862200,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,11,238.321700,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,12,227.844400,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,13,217.510900,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,14,216.475100,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,15,214.042000,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,16,216.013900,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,17,215.888500,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,18,220.050800,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,19,232.250400,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,fts-wide,100000,repeat,20,213.995500,hits=50 total=10000 truncated=true tier=exact first=widget-000000
+Rust release,browse,100000,first,0,32.324200,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,1,32.775200,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,2,32.208700,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,3,32.512700,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,4,32.853000,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,5,31.710300,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,6,31.248900,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,7,31.289400,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,8,32.130600,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,9,33.021400,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,10,31.562900,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,11,33.020000,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,12,32.291900,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,13,32.200800,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,14,33.741800,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,15,32.287700,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,16,33.953200,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,17,32.877300,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,18,31.359700,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,19,31.526000,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,browse,100000,repeat,20,32.870100,hits=50 total=10000 truncated=true tier=browse first=widget-000000
+Rust release,git-snapshot,10000,first,0,551.956800,changes=10
+Rust release,git-snapshot,10000,repeat,1,508.812100,changes=10
+Rust release,git-snapshot,10000,repeat,2,530.428200,changes=10
+Rust release,git-snapshot,10000,repeat,3,529.826300,changes=10
+Rust release,git-snapshot,10000,repeat,4,607.060600,changes=10
+Rust release,git-snapshot,10000,repeat,5,611.733500,changes=10
+Rust release,git-snapshot,10000,repeat,6,582.555900,changes=10
+Rust release,git-snapshot,10000,repeat,7,561.592800,changes=10
+Rust release,git-snapshot,10000,repeat,8,536.691500,changes=10
+Rust release,git-snapshot,10000,repeat,9,530.503900,changes=10
+Rust release,git-snapshot,10000,repeat,10,508.052700,changes=10
+Rust release,git-snapshot,10000,repeat,11,490.311600,changes=10
+Rust release,git-snapshot,10000,repeat,12,513.033100,changes=10
+Rust release,git-snapshot,10000,repeat,13,521.202100,changes=10
+Rust release,git-snapshot,10000,repeat,14,516.121400,changes=10
+Rust release,git-snapshot,10000,repeat,15,515.751200,changes=10
+Rust release,git-snapshot,10000,repeat,16,504.124500,changes=10
+Rust release,git-snapshot,10000,repeat,17,497.055200,changes=10
+Rust release,git-snapshot,10000,repeat,18,513.062700,changes=10
+Rust release,git-snapshot,10000,repeat,19,491.241800,changes=10
+Rust release,git-snapshot,10000,repeat,20,530.664000,changes=10
+Rust release,git-snapshot,100000,first,0,547.792600,changes=10
+Rust release,git-snapshot,100000,repeat,1,536.198200,changes=10
+Rust release,git-snapshot,100000,repeat,2,507.374300,changes=10
+Rust release,git-snapshot,100000,repeat,3,549.861500,changes=10
+Rust release,git-snapshot,100000,repeat,4,562.382500,changes=10
+Rust release,git-snapshot,100000,repeat,5,548.779800,changes=10
+Rust release,git-snapshot,100000,repeat,6,590.372600,changes=10
+Rust release,git-snapshot,100000,repeat,7,562.480500,changes=10
+Rust release,git-snapshot,100000,repeat,8,543.654400,changes=10
+Rust release,git-snapshot,100000,repeat,9,514.251700,changes=10
+Rust release,git-snapshot,100000,repeat,10,558.497900,changes=10
+Rust release,git-snapshot,100000,repeat,11,545.154400,changes=10
+Rust release,git-snapshot,100000,repeat,12,525.718400,changes=10
+Rust release,git-snapshot,100000,repeat,13,521.363800,changes=10
+Rust release,git-snapshot,100000,repeat,14,524.224400,changes=10
+Rust release,git-snapshot,100000,repeat,15,557.769600,changes=10
+Rust release,git-snapshot,100000,repeat,16,537.752100,changes=10
+Rust release,git-snapshot,100000,repeat,17,552.983500,changes=10
+Rust release,git-snapshot,100000,repeat,18,534.008700,changes=10
+Rust release,git-snapshot,100000,repeat,19,588.956700,changes=10
+Rust release,git-snapshot,100000,repeat,20,559.663400,changes=10
+Rust release,sessions-hit,1000,first,0,373.766800,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,1,284.128800,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,2,279.186500,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,3,279.491100,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,4,269.742800,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,5,270.716000,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,6,283.072000,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,7,286.050500,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,8,295.498200,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,9,273.387700,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,10,279.674100,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,11,278.259300,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,12,292.143100,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,13,289.944300,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,14,285.640300,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,15,276.059500,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,16,297.008800,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,17,294.299900,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,18,294.738400,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,19,294.230500,count=1000 warnings=0
+Rust release,sessions-hit,1000,repeat,20,302.889100,count=1000 warnings=0
+Rust release,sessions-miss,1000,first,0,301.557000,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,1,310.985000,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,2,326.671400,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,3,291.232600,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,4,294.780200,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,5,289.869900,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,6,267.061200,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,7,299.951500,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,8,269.189600,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,9,296.981300,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,10,278.255300,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,11,274.821000,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,12,268.358000,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,13,276.493000,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,14,265.650800,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,15,276.524300,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,16,279.441400,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,17,283.877800,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,18,275.260100,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,19,279.008400,count=0 warnings=0
+Rust release,sessions-miss,1000,repeat,20,277.474400,count=0 warnings=0
+Rust release,sessions-hit,5000,first,0,1948.761700,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,1,1933.963300,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,2,1983.874200,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,3,2041.710000,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,4,1986.777100,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,5,1961.434500,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,6,1963.564600,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,7,1964.216300,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,8,1929.835100,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,9,1961.387200,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,10,1979.814000,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,11,1953.625500,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,12,1978.581900,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,13,1901.408100,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,14,2066.562500,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,15,1955.246600,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,16,1874.553400,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,17,1995.372100,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,18,1896.241400,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,19,1900.053900,count=5000 warnings=0
+Rust release,sessions-hit,5000,repeat,20,1896.011900,count=5000 warnings=0
+Rust release,sessions-miss,5000,first,0,1920.720200,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,1,1949.637600,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,2,1974.684700,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,3,1956.970400,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,4,1920.115400,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,5,1916.213400,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,6,1948.547000,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,7,1970.337600,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,8,1906.397100,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,9,1922.801100,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,10,1908.132600,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,11,1929.948900,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,12,2015.344200,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,13,1949.567700,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,14,2013.235200,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,15,1925.189800,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,16,1974.516500,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,17,1928.127600,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,18,1922.736000,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,19,1954.934300,count=0 warnings=0
+Rust release,sessions-miss,5000,repeat,20,1959.888300,count=0 warnings=0
+Rust release,sessions-hit,10000,first,0,3912.832900,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,1,3833.717200,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,2,3877.793700,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,3,3834.959400,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,4,3821.727400,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,5,4035.764500,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,6,3995.123000,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,7,3923.164300,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,8,3940.200000,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,9,4018.949800,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,10,4026.356700,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,11,3849.921500,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,12,3797.798300,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,13,3846.029500,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,14,3841.931600,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,15,3811.522100,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,16,3858.619000,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,17,3803.995300,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,18,3920.318000,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,19,3859.881900,count=10000 warnings=0
+Rust release,sessions-hit,10000,repeat,20,3866.752200,count=10000 warnings=0
+Rust release,sessions-miss,10000,first,0,3862.562400,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,1,3831.664900,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,2,3825.881600,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,3,3804.303800,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,4,3838.494200,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,5,3897.519500,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,6,3784.759100,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,7,3751.069400,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,8,3858.715600,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,9,3774.329800,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,10,3894.033500,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,11,3841.600400,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,12,3763.890100,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,13,4048.236400,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,14,3948.718500,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,15,4186.347700,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,16,3936.399100,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,17,3823.771400,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,18,4075.535700,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,19,3928.765200,count=0 warnings=0
+Rust release,sessions-miss,10000,repeat,20,3903.124000,count=0 warnings=0
+Rust release,fts-popular-500,9999,once,0,50.617400,hits=500 matched=9999 truncated=false firstStars=9998 maxStars=9998
+Rust release,fts-popular-500,10000,first,0,49.793300,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,1,53.399200,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,2,58.409000,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,3,51.279200,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,4,48.314800,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,5,53.218000,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,6,51.908500,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,7,50.142800,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,8,52.765400,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,9,51.802800,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,10,50.926100,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,11,51.884900,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,12,55.177100,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,13,50.460800,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,14,52.488500,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,15,51.316300,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,16,49.818200,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,17,50.431600,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,18,50.663100,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,19,59.083300,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10000,repeat,20,52.159800,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=9999
+Rust release,fts-popular-500,10001,once,0,50.760600,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=10000
+Rust release,fts-popular-500,100000,first,0,192.594300,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,1,189.623600,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,2,188.724300,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,3,185.893600,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,4,193.149700,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,5,186.103400,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,6,185.514700,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,7,192.817000,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,8,187.629600,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,9,187.191200,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,10,177.233500,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,11,178.070300,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,12,185.422900,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,13,180.176500,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,14,220.912600,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,15,191.621900,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,16,182.707500,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,17,191.718900,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,18,186.260800,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,19,202.863700,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Rust release,fts-popular-500,100000,repeat,20,218.617300,hits=500 matched=10000 truncated=true firstStars=9999 maxStars=99999
+Node 20,select,1000,first,0,0.633700,1000
+Node 20,select,1000,repeat,1,0.432000,1000
+Node 20,select,1000,repeat,2,0.411000,1000
+Node 20,select,1000,repeat,3,0.384000,1000
+Node 20,select,1000,repeat,4,0.299700,1000
+Node 20,select,1000,repeat,5,0.298700,1000
+Node 20,select,1000,repeat,6,1.330000,1000
+Node 20,select,1000,repeat,7,0.409800,1000
+Node 20,select,1000,repeat,8,0.307300,1000
+Node 20,select,1000,repeat,9,0.321000,1000
+Node 20,select,1000,repeat,10,0.312000,1000
+Node 20,select,1000,repeat,11,0.312500,1000
+Node 20,select,1000,repeat,12,0.366900,1000
+Node 20,select,1000,repeat,13,0.424000,1000
+Node 20,select,1000,repeat,14,0.327500,1000
+Node 20,select,1000,repeat,15,0.297000,1000
+Node 20,select,1000,repeat,16,0.295900,1000
+Node 20,select,1000,repeat,17,0.313100,1000
+Node 20,select,1000,repeat,18,0.329400,1000
+Node 20,select,1000,repeat,19,0.335100,1000
+Node 20,select,1000,repeat,20,0.320000,1000
+Node 20,select,1000,repeat,21,0.316900,1000
+Node 20,select,1000,repeat,22,0.331500,1000
+Node 20,select,1000,repeat,23,0.326500,1000
+Node 20,select,1000,repeat,24,0.323700,1000
+Node 20,select,1000,repeat,25,0.319800,1000
+Node 20,select,1000,repeat,26,0.315200,1000
+Node 20,select,1000,repeat,27,0.314600,1000
+Node 20,select,1000,repeat,28,0.320800,1000
+Node 20,select,1000,repeat,29,0.323400,1000
+Node 20,select,1000,repeat,30,0.324800,1000
+Node 20,keyword,1000,first,0,1.283200,111
+Node 20,keyword,1000,repeat,1,1.105600,111
+Node 20,keyword,1000,repeat,2,0.452000,111
+Node 20,keyword,1000,repeat,3,0.442800,111
+Node 20,keyword,1000,repeat,4,0.514300,111
+Node 20,keyword,1000,repeat,5,0.686600,111
+Node 20,keyword,1000,repeat,6,0.543500,111
+Node 20,keyword,1000,repeat,7,0.557500,111
+Node 20,keyword,1000,repeat,8,0.637800,111
+Node 20,keyword,1000,repeat,9,0.455900,111
+Node 20,keyword,1000,repeat,10,0.490200,111
+Node 20,keyword,1000,repeat,11,0.203300,111
+Node 20,keyword,1000,repeat,12,0.247800,111
+Node 20,keyword,1000,repeat,13,0.176400,111
+Node 20,keyword,1000,repeat,14,0.174800,111
+Node 20,keyword,1000,repeat,15,0.173800,111
+Node 20,keyword,1000,repeat,16,0.282400,111
+Node 20,keyword,1000,repeat,17,0.175200,111
+Node 20,keyword,1000,repeat,18,0.171700,111
+Node 20,keyword,1000,repeat,19,0.226200,111
+Node 20,keyword,1000,repeat,20,0.170200,111
+Node 20,keyword,1000,repeat,21,0.187900,111
+Node 20,keyword,1000,repeat,22,0.257000,111
+Node 20,keyword,1000,repeat,23,0.197500,111
+Node 20,keyword,1000,repeat,24,0.176300,111
+Node 20,keyword,1000,repeat,25,0.176200,111
+Node 20,keyword,1000,repeat,26,0.307600,111
+Node 20,keyword,1000,repeat,27,0.173900,111
+Node 20,keyword,1000,repeat,28,0.172400,111
+Node 20,keyword,1000,repeat,29,0.180000,111
+Node 20,keyword,1000,repeat,30,0.204000,111
+Node 20,annual-text,1000,first,0,6.159900,276980
+Node 20,annual-text,1000,repeat,1,5.188600,276980
+Node 20,annual-text,1000,repeat,2,6.045700,276980
+Node 20,annual-text,1000,repeat,3,5.354300,276980
+Node 20,annual-text,1000,repeat,4,4.866800,276980
+Node 20,annual-text,1000,repeat,5,5.164900,276980
+Node 20,annual-text,1000,repeat,6,5.472000,276980
+Node 20,annual-text,1000,repeat,7,4.864900,276980
+Node 20,annual-text,1000,repeat,8,5.271400,276980
+Node 20,annual-text,1000,repeat,9,4.955600,276980
+Node 20,annual-text,1000,repeat,10,4.900100,276980
+Node 20,annual-text,1000,repeat,11,5.422500,276980
+Node 20,annual-text,1000,repeat,12,5.016300,276980
+Node 20,annual-text,1000,repeat,13,4.758700,276980
+Node 20,annual-text,1000,repeat,14,5.898800,276980
+Node 20,annual-text,1000,repeat,15,4.886100,276980
+Node 20,annual-text,1000,repeat,16,4.891500,276980
+Node 20,annual-text,1000,repeat,17,5.309400,276980
+Node 20,annual-text,1000,repeat,18,5.316800,276980
+Node 20,annual-text,1000,repeat,19,5.346700,276980
+Node 20,annual-text,1000,repeat,20,4.767000,276980
+Node 20,annual-text,1000,repeat,21,4.494100,276980
+Node 20,annual-text,1000,repeat,22,5.079500,276980
+Node 20,annual-text,1000,repeat,23,4.614200,276980
+Node 20,annual-text,1000,repeat,24,4.740700,276980
+Node 20,annual-text,1000,repeat,25,4.780800,276980
+Node 20,annual-text,1000,repeat,26,5.425700,276980
+Node 20,annual-text,1000,repeat,27,4.870500,276980
+Node 20,annual-text,1000,repeat,28,5.051100,276980
+Node 20,annual-text,1000,repeat,29,4.843200,276980
+Node 20,annual-text,1000,repeat,30,4.902000,276980
+Node 20,select,5000,first,0,2.875100,5000
+Node 20,select,5000,repeat,1,1.744500,5000
+Node 20,select,5000,repeat,2,1.787700,5000
+Node 20,select,5000,repeat,3,3.197500,5000
+Node 20,select,5000,repeat,4,2.206100,5000
+Node 20,select,5000,repeat,5,2.136700,5000
+Node 20,select,5000,repeat,6,3.429500,5000
+Node 20,select,5000,repeat,7,1.663200,5000
+Node 20,select,5000,repeat,8,1.607600,5000
+Node 20,select,5000,repeat,9,1.623900,5000
+Node 20,select,5000,repeat,10,1.690800,5000
+Node 20,select,5000,repeat,11,1.598800,5000
+Node 20,select,5000,repeat,12,1.578000,5000
+Node 20,select,5000,repeat,13,1.651700,5000
+Node 20,select,5000,repeat,14,1.701000,5000
+Node 20,select,5000,repeat,15,1.711100,5000
+Node 20,select,5000,repeat,16,1.697300,5000
+Node 20,select,5000,repeat,17,1.687100,5000
+Node 20,select,5000,repeat,18,1.740500,5000
+Node 20,select,5000,repeat,19,2.112800,5000
+Node 20,select,5000,repeat,20,1.853600,5000
+Node 20,select,5000,repeat,21,1.779900,5000
+Node 20,select,5000,repeat,22,2.044000,5000
+Node 20,select,5000,repeat,23,1.766200,5000
+Node 20,select,5000,repeat,24,1.628500,5000
+Node 20,select,5000,repeat,25,1.503000,5000
+Node 20,select,5000,repeat,26,1.444600,5000
+Node 20,select,5000,repeat,27,1.511200,5000
+Node 20,select,5000,repeat,28,1.735200,5000
+Node 20,select,5000,repeat,29,1.549700,5000
+Node 20,select,5000,repeat,30,1.706100,5000
+Node 20,keyword,5000,first,0,2.304500,111
+Node 20,keyword,5000,repeat,1,1.417900,111
+Node 20,keyword,5000,repeat,2,0.878400,111
+Node 20,keyword,5000,repeat,3,0.806500,111
+Node 20,keyword,5000,repeat,4,0.816500,111
+Node 20,keyword,5000,repeat,5,0.955900,111
+Node 20,keyword,5000,repeat,6,0.874700,111
+Node 20,keyword,5000,repeat,7,0.867400,111
+Node 20,keyword,5000,repeat,8,0.877000,111
+Node 20,keyword,5000,repeat,9,0.980700,111
+Node 20,keyword,5000,repeat,10,0.929900,111
+Node 20,keyword,5000,repeat,11,0.918000,111
+Node 20,keyword,5000,repeat,12,0.882900,111
+Node 20,keyword,5000,repeat,13,1.028400,111
+Node 20,keyword,5000,repeat,14,0.829100,111
+Node 20,keyword,5000,repeat,15,0.868000,111
+Node 20,keyword,5000,repeat,16,0.856500,111
+Node 20,keyword,5000,repeat,17,0.997700,111
+Node 20,keyword,5000,repeat,18,0.845100,111
+Node 20,keyword,5000,repeat,19,0.828800,111
+Node 20,keyword,5000,repeat,20,0.808300,111
+Node 20,keyword,5000,repeat,21,0.990100,111
+Node 20,keyword,5000,repeat,22,0.971600,111
+Node 20,keyword,5000,repeat,23,0.998000,111
+Node 20,keyword,5000,repeat,24,0.873500,111
+Node 20,keyword,5000,repeat,25,0.975900,111
+Node 20,keyword,5000,repeat,26,0.816600,111
+Node 20,keyword,5000,repeat,27,1.027900,111
+Node 20,keyword,5000,repeat,28,0.870800,111
+Node 20,keyword,5000,repeat,29,0.990900,111
+Node 20,keyword,5000,repeat,30,0.841000,111
+Node 20,annual-text,5000,first,0,24.625700,1396980
+Node 20,annual-text,5000,repeat,1,26.112400,1396980
+Node 20,annual-text,5000,repeat,2,26.322400,1396980
+Node 20,annual-text,5000,repeat,3,27.028400,1396980
+Node 20,annual-text,5000,repeat,4,26.820900,1396980
+Node 20,annual-text,5000,repeat,5,27.695400,1396980
+Node 20,annual-text,5000,repeat,6,32.335500,1396980
+Node 20,annual-text,5000,repeat,7,26.343300,1396980
+Node 20,annual-text,5000,repeat,8,26.641000,1396980
+Node 20,annual-text,5000,repeat,9,25.606000,1396980
+Node 20,annual-text,5000,repeat,10,30.135700,1396980
+Node 20,annual-text,5000,repeat,11,26.491400,1396980
+Node 20,annual-text,5000,repeat,12,26.468600,1396980
+Node 20,annual-text,5000,repeat,13,28.890200,1396980
+Node 20,annual-text,5000,repeat,14,27.333200,1396980
+Node 20,annual-text,5000,repeat,15,29.681700,1396980
+Node 20,annual-text,5000,repeat,16,27.524500,1396980
+Node 20,annual-text,5000,repeat,17,30.858900,1396980
+Node 20,annual-text,5000,repeat,18,26.218000,1396980
+Node 20,annual-text,5000,repeat,19,31.771600,1396980
+Node 20,annual-text,5000,repeat,20,26.578900,1396980
+Node 20,annual-text,5000,repeat,21,25.719900,1396980
+Node 20,annual-text,5000,repeat,22,26.548300,1396980
+Node 20,annual-text,5000,repeat,23,25.273900,1396980
+Node 20,annual-text,5000,repeat,24,25.370900,1396980
+Node 20,annual-text,5000,repeat,25,27.371200,1396980
+Node 20,annual-text,5000,repeat,26,25.902100,1396980
+Node 20,annual-text,5000,repeat,27,26.803600,1396980
+Node 20,annual-text,5000,repeat,28,25.811800,1396980
+Node 20,annual-text,5000,repeat,29,26.557400,1396980
+Node 20,annual-text,5000,repeat,30,30.414100,1396980
+Node 20,select,10000,first,0,6.520700,10000
+Node 20,select,10000,repeat,1,3.645900,10000
+Node 20,select,10000,repeat,2,3.507000,10000
+Node 20,select,10000,repeat,3,3.452500,10000
+Node 20,select,10000,repeat,4,5.218000,10000
+Node 20,select,10000,repeat,5,4.290000,10000
+Node 20,select,10000,repeat,6,3.399900,10000
+Node 20,select,10000,repeat,7,3.501400,10000
+Node 20,select,10000,repeat,8,3.528000,10000
+Node 20,select,10000,repeat,9,5.463900,10000
+Node 20,select,10000,repeat,10,3.515900,10000
+Node 20,select,10000,repeat,11,3.628300,10000
+Node 20,select,10000,repeat,12,3.526400,10000
+Node 20,select,10000,repeat,13,3.644300,10000
+Node 20,select,10000,repeat,14,3.406000,10000
+Node 20,select,10000,repeat,15,3.360400,10000
+Node 20,select,10000,repeat,16,3.336600,10000
+Node 20,select,10000,repeat,17,3.350300,10000
+Node 20,select,10000,repeat,18,3.908100,10000
+Node 20,select,10000,repeat,19,3.448700,10000
+Node 20,select,10000,repeat,20,3.455400,10000
+Node 20,select,10000,repeat,21,3.812400,10000
+Node 20,select,10000,repeat,22,3.719000,10000
+Node 20,select,10000,repeat,23,3.424300,10000
+Node 20,select,10000,repeat,24,3.336400,10000
+Node 20,select,10000,repeat,25,3.401700,10000
+Node 20,select,10000,repeat,26,3.461500,10000
+Node 20,select,10000,repeat,27,6.355500,10000
+Node 20,select,10000,repeat,28,3.559400,10000
+Node 20,select,10000,repeat,29,3.450600,10000
+Node 20,select,10000,repeat,30,3.602900,10000
+Node 20,keyword,10000,first,0,4.017900,1111
+Node 20,keyword,10000,repeat,1,2.145200,1111
+Node 20,keyword,10000,repeat,2,1.716600,1111
+Node 20,keyword,10000,repeat,3,1.835000,1111
+Node 20,keyword,10000,repeat,4,1.678700,1111
+Node 20,keyword,10000,repeat,5,1.891500,1111
+Node 20,keyword,10000,repeat,6,2.152500,1111
+Node 20,keyword,10000,repeat,7,1.963500,1111
+Node 20,keyword,10000,repeat,8,1.747900,1111
+Node 20,keyword,10000,repeat,9,1.844400,1111
+Node 20,keyword,10000,repeat,10,1.629300,1111
+Node 20,keyword,10000,repeat,11,1.804000,1111
+Node 20,keyword,10000,repeat,12,1.697900,1111
+Node 20,keyword,10000,repeat,13,1.810400,1111
+Node 20,keyword,10000,repeat,14,1.871400,1111
+Node 20,keyword,10000,repeat,15,2.187400,1111
+Node 20,keyword,10000,repeat,16,1.707300,1111
+Node 20,keyword,10000,repeat,17,1.895900,1111
+Node 20,keyword,10000,repeat,18,1.699600,1111
+Node 20,keyword,10000,repeat,19,1.831900,1111
+Node 20,keyword,10000,repeat,20,1.679200,1111
+Node 20,keyword,10000,repeat,21,1.862800,1111
+Node 20,keyword,10000,repeat,22,1.703900,1111
+Node 20,keyword,10000,repeat,23,2.003300,1111
+Node 20,keyword,10000,repeat,24,1.803900,1111
+Node 20,keyword,10000,repeat,25,2.424600,1111
+Node 20,keyword,10000,repeat,26,1.825900,1111
+Node 20,keyword,10000,repeat,27,2.035400,1111
+Node 20,keyword,10000,repeat,28,1.753500,1111
+Node 20,keyword,10000,repeat,29,1.960500,1111
+Node 20,keyword,10000,repeat,30,1.749500,1111
+Node 20,annual-text,10000,first,0,55.290100,2796982
+Node 20,annual-text,10000,repeat,1,53.752100,2796982
+Node 20,annual-text,10000,repeat,2,56.037900,2796982
+Node 20,annual-text,10000,repeat,3,54.159800,2796982
+Node 20,annual-text,10000,repeat,4,54.389300,2796982
+Node 20,annual-text,10000,repeat,5,50.913300,2796982
+Node 20,annual-text,10000,repeat,6,52.067000,2796982
+Node 20,annual-text,10000,repeat,7,55.611200,2796982
+Node 20,annual-text,10000,repeat,8,50.508300,2796982
+Node 20,annual-text,10000,repeat,9,53.448300,2796982
+Node 20,annual-text,10000,repeat,10,52.639300,2796982
+Node 20,annual-text,10000,repeat,11,54.102200,2796982
+Node 20,annual-text,10000,repeat,12,55.073800,2796982
+Node 20,annual-text,10000,repeat,13,51.818100,2796982
+Node 20,annual-text,10000,repeat,14,51.871400,2796982
+Node 20,annual-text,10000,repeat,15,53.033000,2796982
+Node 20,annual-text,10000,repeat,16,53.782800,2796982
+Node 20,annual-text,10000,repeat,17,57.082100,2796982
+Node 20,annual-text,10000,repeat,18,53.613900,2796982
+Node 20,annual-text,10000,repeat,19,52.563000,2796982
+Node 20,annual-text,10000,repeat,20,51.602600,2796982
+Node 20,annual-text,10000,repeat,21,53.806000,2796982
+Node 20,annual-text,10000,repeat,22,53.226700,2796982
+Node 20,annual-text,10000,repeat,23,54.182400,2796982
+Node 20,annual-text,10000,repeat,24,57.950700,2796982
+Node 20,annual-text,10000,repeat,25,53.077100,2796982
+Node 20,annual-text,10000,repeat,26,57.147500,2796982
+Node 20,annual-text,10000,repeat,27,54.430300,2796982
+Node 20,annual-text,10000,repeat,28,52.157900,2796982
+Node 20,annual-text,10000,repeat,29,52.748600,2796982
+Node 20,annual-text,10000,repeat,30,57.752400,2796982
+Git CLI,native-status,1000,first,0,619.638900,changes=10
+Git CLI,native-status,1000,repeat,1,627.717100,changes=10
+Git CLI,native-status,1000,repeat,2,687.685300,changes=10
+Git CLI,native-status,1000,repeat,3,596.792100,changes=10
+Git CLI,native-status,1000,repeat,4,591.281300,changes=10
+Git CLI,native-status,1000,repeat,5,595.925800,changes=10
+Git CLI,native-names,1000,first,0,547.755900,changes=10
+Git CLI,native-names,1000,repeat,1,530.522700,changes=10
+Git CLI,native-names,1000,repeat,2,526.169400,changes=10
+Git CLI,native-names,1000,repeat,3,531.743700,changes=10
+Git CLI,native-names,1000,repeat,4,529.755900,changes=10
+Git CLI,native-names,1000,repeat,5,583.147300,changes=10
+Git CLI,native-status,10000,first,0,4756.585900,changes=10
+Git CLI,native-status,10000,repeat,1,4787.752300,changes=10
+Git CLI,native-status,10000,repeat,2,4847.604300,changes=10
+Git CLI,native-status,10000,repeat,3,4918.518800,changes=10
+Git CLI,native-status,10000,repeat,4,4846.298900,changes=10
+Git CLI,native-status,10000,repeat,5,4925.018000,changes=10
+Git CLI,native-names,10000,first,0,4181.693600,changes=10
+Git CLI,native-names,10000,repeat,1,4275.335000,changes=10
+Git CLI,native-names,10000,repeat,2,4159.202100,changes=10
+Git CLI,native-names,10000,repeat,3,4171.358000,changes=10
+Git CLI,native-names,10000,repeat,4,4218.244900,changes=10
+Git CLI,native-names,10000,repeat,5,4116.176400,changes=10
+Rust release,git-dense,1000,first,0,1470.247700,changes=10
+Rust release,git-dense,1000,repeat,1,1521.264700,changes=10
+Rust release,git-dense,1000,repeat,2,1319.009700,changes=10
+Rust release,git-dense,1000,repeat,3,1380.456600,changes=10
+Rust release,git-dense,1000,repeat,4,1397.892900,changes=10
+Rust release,git-dense,1000,repeat,5,1403.702000,changes=10
+Rust release,git-dense,1000,repeat,6,1370.358700,changes=10
+Rust release,git-dense,1000,repeat,7,1299.201700,changes=10
+Rust release,git-dense,1000,repeat,8,1228.172600,changes=10
+Rust release,git-dense,1000,repeat,9,1358.233500,changes=10
+Rust release,git-dense,1000,repeat,10,1389.261700,changes=10
+Rust release,git-dense,1000,repeat,11,1462.503600,changes=10
+Rust release,git-dense,1000,repeat,12,1483.297800,changes=10
+Rust release,git-dense,1000,repeat,13,1463.881200,changes=10
+Rust release,git-dense,1000,repeat,14,1543.924600,changes=10
+Rust release,git-dense,1000,repeat,15,1515.867600,changes=10
+Rust release,git-dense,1000,repeat,16,1436.948800,changes=10
+Rust release,git-dense,1000,repeat,17,1579.408100,changes=10
+Rust release,git-dense,1000,repeat,18,1547.962400,changes=10
+Rust release,git-dense,1000,repeat,19,1511.910900,changes=10
+Rust release,git-dense,1000,repeat,20,1646.934300,changes=10
+Rust release,git-dense,10000,first,0,10902.436900,changes=10
+Rust release,git-dense,10000,repeat,1,11358.126700,changes=10
+Rust release,git-dense,10000,repeat,2,11527.508200,changes=10
+Rust release,git-dense,10000,repeat,3,11968.914800,changes=10
+Rust release,git-dense,10000,repeat,4,10544.608900,changes=10
+Rust release,git-dense,10000,repeat,5,10525.284100,changes=10
+Rust release,git-dense,10000,repeat,6,11120.815600,changes=10
+Rust release,git-dense,10000,repeat,7,9170.915500,changes=10
+Rust release,git-dense,10000,repeat,8,9939.985500,changes=10
+Rust release,git-dense,10000,repeat,9,9048.058000,changes=10
+Rust release,git-dense,10000,repeat,10,9042.374200,changes=10
+Rust release,git-dense,10000,repeat,11,9084.782400,changes=10
+Rust release,git-dense,10000,repeat,12,9158.555600,changes=10
+Rust release,git-dense,10000,repeat,13,9437.487600,changes=10
+Rust release,git-dense,10000,repeat,14,9068.514500,changes=10
+Rust release,git-dense,10000,repeat,15,9068.008000,changes=10
+Rust release,git-dense,10000,repeat,16,9156.162100,changes=10
+Rust release,git-dense,10000,repeat,17,9316.206700,changes=10
+Rust release,git-dense,10000,repeat,18,9465.309600,changes=10
+Rust release,git-dense,10000,repeat,19,9051.438400,changes=10
+Rust release,git-dense,10000,repeat,20,9041.767000,changes=10
+Rust test,history-100-files,10000,cold,1,806.5171,100 files x 100 messages
+Rust test,history-100-files,10000,warm,1,522.1359,100 files x 100 messages
+Rust test,history-100-files,10000,cold,2,848.8555,100 files x 100 messages
+Rust test,history-100-files,10000,warm,2,543.9953,100 files x 100 messages
+Rust test,history-100-files,10000,cold,3,823.0163,100 files x 100 messages
+Rust test,history-100-files,10000,warm,3,531.355,100 files x 100 messages
+Rust test,history-100-files,10000,cold,4,844.4356,100 files x 100 messages
+Rust test,history-100-files,10000,warm,4,588.3241,100 files x 100 messages
+Rust test,history-100-files,10000,cold,5,842.1371,100 files x 100 messages
+Rust test,history-100-files,10000,warm,5,532.1509,100 files x 100 messages

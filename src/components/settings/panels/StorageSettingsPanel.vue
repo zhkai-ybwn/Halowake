@@ -106,6 +106,18 @@
       </div>
     </section>
 
+    <section class="data-scope">
+      <h3>{{ t('settings.storage.scopeTitle') }}</h3>
+      <p>{{ t('settings.storage.exclusions') }}</p>
+      <label>
+        <span>{{ t('settings.storage.scope') }}</span>
+        <select v-model="scope" :disabled="previewing || storageStore.cleaning">
+          <option v-for="item in scopes" :key="item" :value="item">{{ t('settings.storage.scopes.' + item) }}</option>
+        </select>
+      </label>
+      <p>{{ t('settings.storage.effects.' + scope) }}</p>
+      <p v-if="storageStore.error" role="alert">{{ t('settings.storage.pending') }}</p>
+    </section>
     <footer class="cleanup-card">
       <span class="cleanup-card__icon" aria-hidden="true">
         <Icon icon="solar:trash-bin-minimalistic-linear" />
@@ -117,7 +129,7 @@
           {{ t('settings.storage.lastCleanup', { time: lastCleanupLabel }) }}
         </small>
       </div>
-      <NButton type="error" secondary :loading="storageStore.cleaning" @click="cleanNow">
+      <NButton type="error" secondary :loading="storageStore.cleaning || previewing" :disabled="storageStore.saving" @click="cleanNow">
         <template #icon><Icon icon="solar:trash-bin-minimalistic-linear" /></template>
         {{ t('settings.storage.cleanNow') }}
       </NButton>
@@ -129,13 +141,19 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { NButton, NInputNumber, NSwitch, useMessage } from 'naive-ui'
+import { NButton, NInputNumber, NSwitch, useDialog, useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
+import { previewStorageCleanup } from '@/services/storage-service'
+import type { CleanupScope } from '@/types/storage'
 import { useStorageStore } from '@/stores/storage'
 import AgentStoragePanel from './AgentStoragePanel.vue'
 
 const { locale, t } = useI18n({ useScope: 'global' })
 const message = useMessage()
+const dialog = useDialog()
+const scopes: CleanupScope[] = ['expired', 'accounts', 'reviews', 'skills', 'legacyModels']
+const scope = ref<CleanupScope>('expired')
+const previewing = ref(false)
 const storageStore = useStorageStore()
 const activeView = ref<'app' | 'agent'>('app')
 const retentionDraft = ref<number | null>(storageStore.settings.retentionDays)
@@ -210,14 +228,52 @@ async function refreshUsage() {
   }
 }
 
+function reportCleanupError(error: unknown) {
+  const details = errorMessage(error)
+  message.error(details.includes('CLEANUP_CHANGED')
+    ? t('settings.storage.changed')
+    : t('settings.storage.cleanupFailed', { error: details }))
+}
+
 async function cleanNow() {
+  if (previewing.value || storageStore.cleaning) return
+  previewing.value = true
   try {
-    const result = await storageStore.runCleanup(true)
-    message.success(t('settings.storage.cleanupComplete', {
-      size: formatBytes(result.totalReclaimedBytes),
-    }))
+    const plan = await previewStorageCleanup(scope.value)
+    const summary = Object.entries(plan.counts).filter(([, count]) => count > 0)
+      .map(([category, count]) => t('settings.storage.count', {
+        name: t('settings.storage.targets.' + category), count,
+      }))
+    if (!summary.length) {
+      message.info(t('settings.storage.noTargets'))
+      return
+    }
+    dialog.warning({
+      title: t('settings.storage.scopes.' + plan.scope),
+      content: t('settings.storage.confirm', {
+        items: summary.join(' · '), effect: t('settings.storage.effects.' + plan.scope),
+      }),
+      negativeText: t('common.cancel'),
+      positiveText: t('settings.storage.confirmDelete'),
+      onPositiveClick: async () => {
+        try {
+          if (scope.value !== plan.scope) throw new Error('CLEANUP_CHANGED')
+          const result = await storageStore.runCleanup(true, plan)
+          if (result.failures.length) {
+            const names = result.failures.map(key => t('settings.storage.targets.' + key))
+            message.warning(t('settings.storage.partial', { items: names.join(' · ') }))
+          } else {
+            message.success(t('settings.storage.cleanupComplete', {
+              size: formatBytes(result.totalReclaimedBytes),
+            }))
+          }
+        } catch (error) { reportCleanupError(error) }
+      },
+    })
   } catch (error) {
-    message.error(t('settings.storage.cleanupFailed', { error: errorMessage(error) }))
+    reportCleanupError(error)
+  } finally {
+    previewing.value = false
   }
 }
 
@@ -241,6 +297,38 @@ function errorMessage(error: unknown) {
 </script>
 
 <style scoped lang="scss">
+.data-scope {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+}
+
+.data-scope h3, .data-scope p {
+  font-size: 13px;
+  line-height: 1.6;
+  margin: 0;
+}
+
+.data-scope p {
+  color: var(--lumina-text-secondary);
+}
+
+.data-scope label {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.data-scope select {
+  background: var(--lumina-surface-2);
+  border: 1px solid var(--lumina-card-border);
+  border-radius: 6px;
+  color: var(--lumina-text);
+  max-width: 100%;
+  padding: 6px;
+}
+
 .storage-panel {
   display: grid;
   gap: var(--lumina-gap-lg);

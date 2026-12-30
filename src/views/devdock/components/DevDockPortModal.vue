@@ -13,7 +13,7 @@
       :title="t('devdock.portInspector.title')"
       :description="t('devdock.portInspector.subtitle')"
       :close-label="t('common.close')"
-      @close="emit('close')"
+      @close="handleShowUpdate(false)"
     >
       <div class="port-modal-body">
         <!-- Quick Ports Bar -->
@@ -28,6 +28,7 @@
               class="port-chip is-devdock"
               :class="{ active: portInput === String(port) }"
               :title="`${t('devdock.portInspector.devdockPorts')}: ${port}`"
+              :disabled="isKillingAny"
               @click="selectPort(port)"
             >
               <Icon icon="solar:bolt-circle-bold" class="chip-icon" />
@@ -41,6 +42,7 @@
               type="button"
               class="port-chip"
               :class="{ active: portInput === String(port) }"
+              :disabled="isKillingAny"
               @click="selectPort(port)"
             >
               <span>{{ port }}</span>
@@ -53,6 +55,7 @@
           <NInput
             ref="inputRef"
             v-model:value="portInput"
+            :disabled="isKillingAny"
             size="small"
             clearable
             :placeholder="t('devdock.portInspector.portPlaceholder')"
@@ -66,7 +69,7 @@
 
           <WorkbenchButton
             variant="primary"
-            :disabled="scanning || !portInput.trim()"
+            :disabled="isKillingAny || scanning || !portInput.trim()"
             @click="handleScan"
           >
             <Icon v-if="scanning" icon="solar:restart-linear" class="spin" />
@@ -77,9 +80,16 @@
 
         <!-- Content Area -->
         <div class="port-results-area">
+          <WorkbenchEmptyState
+            v-if="scanError"
+            class="is-unknown-state"
+            icon="solar:danger-triangle-linear"
+            :title="t('devdock.portInspector.unknown')"
+            :description="scanError"
+          />
           <!-- Initial State (Before Any Scan) -->
           <WorkbenchEmptyState
-            v-if="scannedPort === null && !scanning"
+            v-else-if="scannedPort === null && !scanning"
             icon="solar:tuning-square-linear"
             :title="t('devdock.portInspector.emptyInitial')"
           />
@@ -103,6 +113,8 @@
 
           <!-- Occupied State (Processes Found) -->
           <div v-else-if="processes.length > 0" class="processes-list-wrapper">
+            <p v-if="unverified" role="status">{{ t('devdock.portInspector.unverified') }}</p>
+            <p v-if="batchError" role="alert" class="port-batch-error">{{ batchError }}</p>
             <div class="results-summary-bar">
               <div class="summary-left">
                 <WorkbenchTag
@@ -114,7 +126,7 @@
 
               <div class="summary-actions">
                 <WorkbenchButton
-                  :disabled="scanning"
+                  :disabled="scanning || isKillingAny"
                   @click="handleScan"
                 >
                   <Icon icon="solar:restart-linear" :class="{ spin: scanning }" />
@@ -124,7 +136,7 @@
                 <WorkbenchButton
                   v-if="processes.length > 1"
                   variant="danger"
-                  :disabled="isKillingAny"
+                  :disabled="isKillingAny || unverified"
                   @click="handleKillAll"
                 >
                   <Icon icon="solar:trash-bin-trash-linear" />
@@ -161,7 +173,7 @@
                   <div class="card-action">
                     <WorkbenchButton
                       variant="danger"
-                      :disabled="killingPid === proc.pid || isKillingAny"
+                      :disabled="!proc.instanceId || isKillingAny"
                       @click="handleKillProcess(proc)"
                     >
                       <Icon v-if="killingPid === proc.pid" icon="solar:restart-linear" class="spin" />
@@ -211,7 +223,7 @@
             </template>
           </span>
           <span v-else></span>
-          <WorkbenchButton @click="emit('close')">
+          <WorkbenchButton @click="handleShowUpdate(false)">
             {{ t('common.close') }}
           </WorkbenchButton>
         </div>
@@ -221,7 +233,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { NInput, NModal, useDialog, useMessage } from 'naive-ui'
 import { Icon } from '@iconify/vue'
 import WorkbenchSheet from '@/components/workbench/WorkbenchSheet.vue'
@@ -253,7 +265,13 @@ const emit = defineEmits<{
   (e: 'processKilled', pid: number): void
 }>()
 
-const { t } = useLocale()
+const { t, locale } = useLocale()
+
+function portError(reason: string) {
+  if (reason.startsWith('TARGET_CHANGED:')) return t('devdock.portInspector.targetChanged')
+  if (locale.value === 'en-US' && /\p{Script=Han}/u.test(reason)) return t('devdock.portInspector.portFailure')
+  return reason || t('devdock.portInspector.unknown')
+}
 const dialog = useDialog()
 const message = useMessage()
 
@@ -263,6 +281,10 @@ const scanning = ref(false)
 const processes = ref<PortProcessInfo[]>([])
 const killingPid = ref<number | null>(null)
 const isKillingAny = ref(false)
+const scanError = ref('')
+const batchError = ref('')
+const unverified = computed(() => processes.value.some(proc => !proc.instanceId))
+let revision = 0
 const inputRef = ref<InstanceType<typeof NInput> | null>(null)
 
 const defaultCommonPorts = [3000, 5173, 8080, 8000, 4200, 8888, 9000, 3306, 5432]
@@ -282,107 +304,121 @@ const commonPorts = computed(() => {
   return defaultCommonPorts.filter(p => !activeSet.has(p))
 })
 
+function invalidate() {
+  ++revision
+  processes.value = []
+  scannedPort.value = null
+  scanning.value = false
+  scanError.value = ''
+  batchError.value = ''
+}
+
+watch(portInput, invalidate, { flush: 'sync' })
 watch(
-  () => props.show,
-  isShown => {
-    if (isShown) {
-      if (props.initialPort && props.initialPort > 0) {
-        portInput.value = String(props.initialPort)
-        nextTick(() => {
-          handleScan()
-        })
-      } else {
-        scannedPort.value = null
-        processes.value = []
-        nextTick(() => {
-          inputRef.value?.focus()
-        })
-      }
-    }
+  () => [props.show, props.initialPort] as const,
+  ([shown, initial]) => {
+    invalidate()
+    if (!shown) return
+    portInput.value = initial ? String(initial) : ''
+    if (initial) void handleScan()
+    else void nextTick(() => inputRef.value?.focus?.())
   },
-  { immediate: true },
+  { immediate: true, flush: 'sync' },
 )
+onBeforeUnmount(invalidate)
 
 function handleShowUpdate(val: boolean) {
+  if (!val) invalidate()
   emit('update:show', val)
-  if (!val) {
-    emit('close')
-  }
+  if (!val) emit('close')
 }
 
 function selectPort(port: number) {
+  if (isKillingAny.value) return
   portInput.value = String(port)
-  handleScan()
+  void handleScan()
 }
 
 async function handleScan() {
+  if (!props.show || isKillingAny.value || scanning.value) return
   const raw = portInput.value.trim()
-  const port = parseInt(raw, 10)
-  if (!raw || isNaN(port) || port < 1 || port > 65535) {
+  const port = Number(raw)
+  invalidate()
+  if (!/^\d+$/.test(raw) || port < 1 || port > 65535) {
     message.warning(t('devdock.portInspector.invalidPort'))
     return
   }
-
+  const request = revision
   scanning.value = true
   try {
     const list = await findProcessesByPort(port)
+    if (request !== revision) return
     processes.value = list
     scannedPort.value = port
-  } catch (err: unknown) {
-    const errorText = err instanceof Error ? err.message : String(err)
-    message.error(errorText || '扫描端口失败')
+  } catch (err) {
+    if (request !== revision) return
+    scanError.value = portError(err instanceof Error ? err.message : String(err))
   } finally {
-    scanning.value = false
+    if (request === revision) scanning.value = false
   }
 }
 
 function handleKillProcess(proc: PortProcessInfo) {
-  dialog.warning({
-    title: t('devdock.portInspector.killConfirmTitle'),
-    content: t('devdock.portInspector.killConfirmContent', {
-      name: proc.name,
-      pid: proc.pid,
-    }),
-    positiveText: t('devdock.portInspector.killProcess'),
-    negativeText: t('common.cancel'),
-    onPositiveClick: async () => {
-      killingPid.value = proc.pid
-      try {
-        await killProcessByPid(proc.pid)
-        message.success(t('devdock.portInspector.killSuccess', { pid: proc.pid }))
-        emit('processKilled', proc.pid)
-        // Refresh port results after kill
-        await handleScan()
-      } catch (err: unknown) {
-        const errorText = err instanceof Error ? err.message : String(err)
-        message.error(t('devdock.portInspector.killFailed', { error: errorText }))
-      } finally {
-        killingPid.value = null
-      }
-    },
-  })
+  confirmTargets([proc])
 }
 
 function handleKillAll() {
+  confirmTargets(processes.value)
+}
+
+function confirmTargets(rows: PortProcessInfo[]) {
+  const port = scannedPort.value
+  if (!port || isKillingAny.value || scanning.value || !rows.length || rows.some(proc => !proc.instanceId)) return
+  const targets = rows.map(row => ({ ...row }))
+  const confirmation = ++revision
+  const names = targets.map(row => row.name + ' (PID ' + row.pid + ')').join(', ')
   dialog.warning({
     title: t('devdock.portInspector.killConfirmTitle'),
-    content: `即将终止所有占用端口 ${scannedPort.value} 的进程（共 ${processes.value.length} 个），确定继续吗？`,
-    positiveText: t('devdock.portInspector.killAll'),
+    content: t('devdock.portInspector.confirmTargets', { port, names }),
+    positiveText: t(targets.length === 1 ? 'devdock.portInspector.killProcess' : 'devdock.portInspector.killAll'),
     negativeText: t('common.cancel'),
     onPositiveClick: async () => {
+      if (confirmation !== revision || !props.show || isKillingAny.value) return
+      const operation = ++revision
       isKillingAny.value = true
-      let successCount = 0
-      for (const proc of [...processes.value]) {
-        try {
-          await killProcessByPid(proc.pid)
-          successCount++
-          emit('processKilled', proc.pid)
-        } catch (err) {
-          console.error(`Failed to kill PID ${proc.pid}:`, err)
+      const failures: string[] = []
+      let needsRefresh = false
+      const succeeded = new Set<number>()
+      try {
+        for (const row of targets) {
+          if (!props.show || operation !== revision) break
+          killingPid.value = row.pid
+          try {
+            if (!await killProcessByPid(port, row)) throw new Error(t('devdock.portInspector.notConfirmed'))
+            succeeded.add(row.pid)
+            emit('processKilled', row.pid)
+          } catch (err) {
+            const reason = err instanceof Error ? err.message : String(err)
+            if (reason.startsWith('TARGET_CHANGED:')) needsRefresh = true
+            failures.push('PID ' + row.pid + ' · ' + portError(reason))
+          }
         }
+      } finally {
+        isKillingAny.value = false
+        killingPid.value = null
       }
-      isKillingAny.value = false
-      message.success(`已处理完成，成功终止 ${successCount} 个进程`)
+      if (operation !== revision || !props.show) return
+      if (failures.length) {
+        processes.value = processes.value.filter(row => !succeeded.has(row.pid))
+        batchError.value = t('devdock.portInspector.stopReport', {
+          count: succeeded.size, total: targets.length, errors: failures.join('\n'),
+        })
+        if (succeeded.size) message.warning(batchError.value)
+        else message.error(batchError.value)
+        if (needsRefresh) await handleScan()
+        return
+      }
+      message.success(t('devdock.portInspector.stopped', { count: succeeded.size }))
       await handleScan()
     },
   })
@@ -393,6 +429,11 @@ function handleKillAll() {
 :deep(.workbench-sheet) {
   max-height: min(700px, calc(100vh - 64px));
   width: min(720px, calc(100vw - 48px));
+}
+
+.port-batch-error {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .port-modal-body {

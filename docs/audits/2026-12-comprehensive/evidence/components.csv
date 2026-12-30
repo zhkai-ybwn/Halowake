@@ -1,0 +1,1204 @@
+﻿生态,组件,锁定版本,依赖关系,本次观察范围,许可证声明,声明依据,公告记录数（同包同版本不累加）,npm 锁路径
+crates.io,atk,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,atk-sys,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,cairo-rs,0.18.5,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,cairo-sys-rs,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,dlopen2,0.8.0,间接,Linux x64,MIT,包内许可文件,0,—
+crates.io,dlopen2_derive,0.4.1,间接,Linux x64,MIT,包内许可文件,0,—
+crates.io,field-offset,0.3.6,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,foreign-types,0.3.2,间接,Linux x64,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,foreign-types-shared,0.1.1,间接,Linux x64,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,futures-executor,0.3.31,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,futures-io,0.3.31,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,gdk,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gdk-pixbuf,0.18.5,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gdk-pixbuf-sys,0.18.0,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gdk-sys,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gdkwayland-sys,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gdkx11,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gdkx11-sys,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gio,0.18.4,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gio-sys,0.18.1,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,glib,0.18.5,间接,Linux x64,MIT,Cargo metadata,2,—
+crates.io,glib-macros,0.18.5,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,glib-sys,0.18.1,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gobject-sys,0.18.0,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gtk,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gtk-sys,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,gtk3-macros,0.18.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,heck,0.4.1,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,javascriptcore-rs,1.1.2,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,javascriptcore-rs-sys,1.1.1,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,libappindicator,0.9.0,间接,Linux x64,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,libappindicator-sys,0.9.0,间接,Linux x64,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,libloading,0.7.4,间接,Linux x64,ISC,Cargo metadata,0,—
+crates.io,linux-raw-sys,0.11.0,间接,Linux x64,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,memoffset,0.9.1,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,openssl,0.10.76,间接,Linux x64,Apache-2.0,Cargo metadata,16,—
+crates.io,openssl-macros,0.1.1,间接,Linux x64,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,openssl-probe,0.2.1,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,openssl-sys,0.9.112,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,pango,0.18.3,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,pango-sys,0.18.0,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,proc-macro-crate,1.3.1,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,proc-macro-crate,2.0.2,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,proc-macro-error,1.0.4,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,1,—
+crates.io,proc-macro-error-attr,1.0.4,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde_spanned,0.6.9,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,soup3,0.5.0,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,soup3-sys,0.5.0,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,toml_datetime,0.6.3,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,toml_edit,0.19.15,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,toml_edit,0.20.2,间接,Linux x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,webkit2gtk,2.0.1,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,webkit2gtk-sys,2.0.1,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,winnow,0.5.40,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,x11,2.21.0,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,x11-dl,2.21.0,间接,Linux x64,MIT,Cargo metadata,0,—
+crates.io,filetime,0.2.29,间接,Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,iana-time-zone,0.1.64,间接,Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,num_threads,0.1.7,间接,Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rustix,1.1.3,间接,Linux x64 / Mac Intel / Mac ARM,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Cargo metadata,1,—
+crates.io,tar,0.4.46,间接,Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,xattr,1.6.1,间接,Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,block2,0.6.2,间接,Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,core-foundation,0.10.1,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,core-foundation,0.9.4,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,core-foundation-sys,0.8.7,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,core-graphics,0.24.0,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,core-graphics-types,0.2.0,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,dispatch,0.2.0,间接,Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,dispatch2,0.3.0,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,embed_plist,1.2.2,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,errno,0.3.14,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,foreign-types,0.5.0,间接,Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,foreign-types-macros,0.2.3,间接,Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,foreign-types-shared,0.3.1,间接,Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,objc2,0.6.3,间接,Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,objc2-app-kit,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-cloud-kit,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-core-data,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-core-foundation,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-core-graphics,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-core-image,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-core-text,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-core-video,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-encode,4.1.0,间接,Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,objc2-exception-helper,0.1.1,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-foundation,0.3.2,间接,Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,objc2-javascript-core,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-osa-kit,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-quartz-core,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-security,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-web-kit,0.3.2,间接,Mac Intel / Mac ARM,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,osakit,0.3.1,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,plist,1.8.0,间接,Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,quick-xml,0.38.3,间接,Mac Intel / Mac ARM,MIT,Cargo metadata,2,—
+crates.io,security-framework,3.6.0,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,security-framework-sys,2.17.0,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,system-configuration,0.6.1,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,system-configuration-sys,0.6.0,间接,Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,schannel,0.1.29,间接,Win x64,MIT,Cargo metadata,0,—
+crates.io,softbuffer,0.4.6,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,webview2-com,0.38.0,间接,Win x64,MIT,Cargo metadata,0,—
+crates.io,webview2-com-macros,0.8.0,间接,Win x64,MIT,Cargo metadata,0,—
+crates.io,webview2-com-sys,0.38.0,间接,Win x64,MIT,Cargo metadata,0,—
+crates.io,windows,0.61.3,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-collections,0.2.0,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-core,0.61.2,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-future,0.2.1,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-implement,0.60.2,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-interface,0.59.3,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-link,0.1.3,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-numerics,0.2.0,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-registry,0.5.3,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-result,0.3.4,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-strings,0.4.2,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-sys,0.59.0,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-sys,0.60.2,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-targets,0.52.6,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-targets,0.53.5,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-threading,0.1.0,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-version,0.1.7,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_msvc,0.52.6,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_msvc,0.53.1,间接,Win x64,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,zip,4.6.1,间接,Win x64,MIT,Cargo metadata,9,—
+crates.io,adler2,2.0.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,0BSD OR MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,ahash,0.8.12,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,aho-corasick,1.1.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unlicense OR MIT,Cargo metadata,0,—
+crates.io,alloc-no-stdlib,2.0.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-3-Clause,Cargo metadata,0,—
+crates.io,alloc-stdlib,0.2.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-3-Clause,Cargo metadata,0,—
+crates.io,anyhow,1.0.100,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,1,—
+crates.io,arrayvec,0.7.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,atomic-waker,1.1.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,base64,0.22.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,bitflags,1.3.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,bitflags,2.10.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,block-buffer,0.10.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,brotli,8.0.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-3-Clause AND MIT,Cargo metadata,0,—
+crates.io,brotli-decompressor,5.0.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-3-Clause/MIT,Cargo metadata,0,—
+crates.io,byte-unit,5.1.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,byteorder,1.5.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unlicense OR MIT,Cargo metadata,0,—
+crates.io,bytes,1.10.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,2,—
+crates.io,camino,1.2.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,cargo-platform,0.1.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,cargo_metadata,0.19.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,cfb,0.7.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,cfg-if,1.0.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,chrono,0.4.42,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,1,—
+crates.io,convert_case,0.4.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,cookie,0.18.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,2,—
+crates.io,cpufeatures,0.2.17,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,crc32fast,1.5.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,crossbeam-channel,0.5.15,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,crossbeam-utils,0.8.21,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,crypto-common,0.1.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,cssparser,0.29.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MPL-2.0,Cargo metadata,0,—
+crates.io,cssparser-macros,0.6.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MPL-2.0,Cargo metadata,0,—
+crates.io,ctor,0.2.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,darling,0.21.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,darling_core,0.21.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,darling_macro,0.21.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,deranged,0.5.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,derive_more,0.99.20,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,digest,0.10.7,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,dirs,6.0.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,dirs-sys,0.5.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,displaydoc,0.2.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,dpi,0.1.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 AND MIT,Cargo metadata,0,—
+crates.io,dtoa,1.0.10,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,dtoa-short,0.3.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MPL-2.0,Cargo metadata,0,—
+crates.io,dunce,1.0.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,CC0-1.0 OR MIT-0 OR Apache-2.0,Cargo metadata,0,—
+crates.io,dyn-clone,1.0.20,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,encoding_rs,0.8.35,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,(Apache-2.0 OR MIT) AND BSD-3-Clause,Cargo metadata,0,—
+crates.io,equivalent,1.0.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,erased-serde,0.4.8,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,fallible-iterator,0.3.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,fallible-streaming-iterator,0.1.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,fastrand,2.3.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,fdeflate,0.3.7,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,fern,0.7.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,flate2,1.1.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,fnv,1.0.7,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 / MIT,Cargo metadata,0,—
+crates.io,form_urlencoded,1.2.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,futf,0.1.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT / Apache-2.0,Cargo metadata,0,—
+crates.io,futures-channel,0.3.31,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,futures-core,0.3.31,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,futures-macro,0.3.31,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,futures-sink,0.3.31,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,futures-task,0.3.31,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,futures-util,0.3.31,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,fxhash,0.2.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0/MIT,Cargo metadata,1,—
+crates.io,generic-array,0.14.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,getrandom,0.2.16,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,getrandom,0.3.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,glob,0.3.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,h2,0.4.13,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,1,—
+crates.io,hashbrown,0.12.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,hashbrown,0.14.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,hashbrown,0.16.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,hashlink,0.9.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,heck,0.5.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,html5ever,0.29.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,http,1.3.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,http-body,1.0.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,http-body-util,0.1.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,httparse,1.10.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,hyper,1.7.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,hyper-rustls,0.27.7,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR ISC OR MIT,Cargo metadata,0,—
+crates.io,hyper-tls,0.6.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,hyper-util,0.1.17,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,ico,0.4.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,icu_collections,2.0.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,icu_locale_core,2.0.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,icu_normalizer,2.0.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,icu_normalizer_data,2.0.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,icu_properties,2.0.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,icu_properties_data,2.0.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,icu_provider,2.0.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,ident_case,1.0.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,idna,1.1.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,idna_adapter,1.2.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,indexmap,1.9.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,indexmap,2.12.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,infer,0.19.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,ipnet,2.11.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,iri-string,0.7.8,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,itoa,1.0.15,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,json-patch,3.0.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,jsonptr,0.6.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,keyboard-types,0.7.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,kuchikiki,0.8.8-speedreader,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,lazy_static,1.5.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,libc,0.2.177,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,libsqlite3-sys,0.30.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,1,—
+crates.io,litemap,0.8.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,lock_api,0.4.14,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,log,0.4.28,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,mac,0.1.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,markup5ever,0.14.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,match_token,0.1.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,matches,0.1.10,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,memchr,2.7.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unlicense OR MIT,Cargo metadata,0,—
+crates.io,mime,0.3.17,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,minisign-verify,0.2.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,miniz_oxide,0.8.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Zlib OR Apache-2.0,Cargo metadata,0,—
+crates.io,mio,1.1.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,muda,0.17.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,native-tls,0.2.18,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,new_debug_unreachable,1.0.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,nodrop,0.1.14,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,num-conv,0.1.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,num-traits,0.2.19,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,once_cell,1.21.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,option-ext,0.2.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MPL-2.0,Cargo metadata,0,—
+crates.io,parking_lot,0.12.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,parking_lot_core,0.9.12,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,percent-encoding,2.3.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,phf,0.10.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf,0.11.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf,0.8.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf_generator,0.10.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf_generator,0.11.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf_macros,0.10.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf_macros,0.11.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf_shared,0.10.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf_shared,0.11.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,phf_shared,0.8.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,pin-project-lite,0.2.16,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,pin-utils,0.1.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,1,—
+crates.io,png,0.17.16,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,potential_utf,0.1.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,powerfmt,0.2.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,ppv-lite86,0.2.21,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,precomputed-hash,0.1.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,proc-macro-hack,0.5.20+deprecated,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,proc-macro2,1.0.101,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,quote,1.0.41,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rand,0.8.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,2,—
+crates.io,rand_chacha,0.3.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rand_core,0.6.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,raw-window-handle,0.6.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0 OR Zlib,Cargo metadata,0,—
+crates.io,regex,1.12.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,regex-automata,0.4.13,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,regex-syntax,0.8.8,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,reqwest,0.12.24,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rfd,0.16.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,ring,0.17.14,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 AND ISC,Cargo metadata,0,—
+crates.io,rusqlite,0.32.1,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,rust_decimal,1.39.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,rustls,0.23.37,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR ISC OR MIT,Cargo metadata,8,—
+crates.io,rustls-pki-types,1.14.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rustls-webpki,0.103.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,ISC,Cargo metadata,9,—
+crates.io,ryu,1.0.20,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR BSL-1.0,Cargo metadata,0,—
+crates.io,same-file,1.0.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unlicense/MIT,Cargo metadata,0,—
+crates.io,schemars,0.8.22,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,schemars_derive,0.8.22,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,scopeguard,1.2.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,selectors,0.24.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MPL-2.0,Cargo metadata,0,—
+crates.io,semver,1.0.27,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde,1.0.228,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde-untagged,0.1.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde_core,1.0.228,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde_derive,1.0.228,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde_derive_internals,0.29.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde_json,1.0.145,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,3,—
+crates.io,serde_repr,0.1.20,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde_spanned,1.0.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serde_urlencoded,0.7.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,serde_with,3.15.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,1,—
+crates.io,serde_with_macros,3.15.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serialize-to-javascript,0.1.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,serialize-to-javascript-impl,0.1.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,servo_arc,0.2.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,sha2,0.10.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,simd-adler32,0.3.7,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,siphasher,0.3.11,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,siphasher,1.0.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,slab,0.4.11,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,smallvec,1.15.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,socket2,0.6.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,stable_deref_trait,1.2.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,string_cache,0.8.9,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,strsim,0.11.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,subtle,2.6.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-3-Clause,Cargo metadata,0,—
+crates.io,syn,1.0.109,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,syn,2.0.107,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,sync_wrapper,1.0.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0,Cargo metadata,0,—
+crates.io,synstructure,0.13.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tao,0.34.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0,Cargo metadata,1,—
+crates.io,tauri,2.9.3,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,1,—
+crates.io,tauri-codegen,2.5.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-macros,2.5.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-plugin-dialog,2.6.0,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-plugin-fs,2.4.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-plugin-log,2.7.0,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-plugin-process,2.3.1,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-plugin-updater,2.9.0,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-runtime,2.9.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-runtime-wry,2.9.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-utils,2.8.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tempfile,3.25.0,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,tendril,0.4.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,thiserror,1.0.69,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,thiserror,2.0.17,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,thiserror-impl,1.0.69,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,thiserror-impl,2.0.17,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,time,0.3.44,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,2,—
+crates.io,time-core,0.1.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,time-macros,0.2.24,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,tinystr,0.8.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,tokio,1.48.0,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,1,—
+crates.io,tokio-macros,2.6.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tokio-native-tls,0.3.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tokio-rustls,0.26.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,tokio-util,0.7.16,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,toml,0.9.8,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,toml_datetime,0.7.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,toml_parser,1.0.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,toml_writer,1.0.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,tower,0.5.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tower-http,0.6.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tower-layer,0.3.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tower-service,0.3.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tracing,0.1.41,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tracing-core,0.1.34,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,tray-icon,0.21.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,try-lock,0.2.5,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,typeid,1.0.3,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,typenum,1.19.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,unic-char-property,0.9.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,1,—
+crates.io,unic-char-range,0.9.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,1,—
+crates.io,unic-common,0.9.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,1,—
+crates.io,unic-ucd-ident,0.9.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,1,—
+crates.io,unic-ucd-version,0.9.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT/Apache-2.0,Cargo metadata,1,—
+crates.io,unicode-ident,1.0.20,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,(MIT OR Apache-2.0) AND Unicode-3.0,Cargo metadata,0,—
+crates.io,unicode-segmentation,1.12.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,untrusted,0.9.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,ISC,Cargo metadata,0,—
+crates.io,url,2.5.7,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,1,—
+crates.io,urlpattern,0.3.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,utf-8,0.7.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,utf8-width,0.1.7,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,utf8_iter,1.0.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,uuid,1.18.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,value-bag,1.11.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,walkdir,2.5.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unlicense/MIT,Cargo metadata,0,—
+crates.io,want,0.3.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,webpki-roots,1.0.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,CDLA-Permissive-2.0,Cargo metadata,1,—
+crates.io,winapi-util,0.1.11,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unlicense OR MIT,Cargo metadata,0,—
+crates.io,windows-link,0.2.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-sys,0.61.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,winnow,0.7.13,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,MIT,Cargo metadata,0,—
+crates.io,writeable,0.6.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,wry,0.53.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,yoke,0.8.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,yoke-derive,0.8.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,zerocopy,0.8.27,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-2-Clause OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,zerofrom,0.1.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,zerofrom-derive,0.1.6,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,zeroize,1.8.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,zerotrie,0.2.2,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,zerovec,0.11.4,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,zerovec-derive,0.11.1,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,Unicode-3.0,Cargo metadata,0,—
+crates.io,zstd,0.13.4,直接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-3-Clause,Cargo metadata,0,—
+crates.io,zstd-safe,7.4.0,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-3-Clause,Cargo metadata,0,—
+crates.io,zstd-sys,2.1.2+zstd.1.5.7,间接,Win x64 / Linux x64 / Mac Intel / Mac ARM,BSD-3-Clause,Cargo metadata,0,—
+crates.io,window-vibrancy,0.6.0,间接,Win x64 / Mac Intel / Mac ARM,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,ahash,0.7.8,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,android_log-sys,0.3.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,android_logger,0.15.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,android_system_properties,0.1.5,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,arbitrary,1.4.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,autocfg,1.5.0,间接,四目标 normal 图外,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,base64,0.21.7,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,bitvec,1.0.1,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,block2,0.5.1,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,borsh,1.5.7,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,borsh-derive,1.5.7,间接,四目标 normal 图外,Apache-2.0,Cargo metadata,0,—
+crates.io,bumpalo,3.19.0,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,bytecheck,0.6.12,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,bytecheck_derive,0.6.12,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,bytemuck,1.24.0,间接,四目标 normal 图外,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,cargo_toml,0.22.3,间接,四目标 normal 图外,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,cc,1.2.41,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,cesu8,1.1.0,间接,四目标 normal 图外,Apache-2.0/MIT,Cargo metadata,0,—
+crates.io,cfg-expr,0.15.8,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,cfg_aliases,0.2.1,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,combine,4.6.7,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,derive_arbitrary,1.4.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,embed-resource,3.0.6,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,env_filter,0.1.4,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,find-msvc-tools,0.1.4,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,funty,2.0.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,getrandom,0.1.16,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,hex,0.4.3,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,iana-time-zone-haiku,0.1.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,jni,0.21.1,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,jni-sys,0.3.0,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,jobserver,0.1.34,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,js-sys,0.3.81,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,libredox,0.1.10,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,lru-slab,0.1.2,间接,四目标 normal 图外,MIT OR Apache-2.0 OR Zlib,Cargo metadata,0,—
+crates.io,ndk,0.9.0,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,ndk-context,0.1.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,ndk-sys,0.6.0+11769913,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,num_enum,0.7.5,间接,四目标 normal 图外,BSD-3-Clause OR MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,num_enum_derive,0.7.5,间接,四目标 normal 图外,BSD-3-Clause OR MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,objc-sys,0.3.5,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,objc2,0.5.2,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,objc2-foundation,0.2.2,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,objc2-io-surface,0.3.2,间接,四目标 normal 图外,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,objc2-metal,0.2.2,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,objc2-quartz-core,0.2.2,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,objc2-ui-kit,0.3.2,间接,四目标 normal 图外,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,phf_codegen,0.11.3,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,phf_codegen,0.8.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,phf_generator,0.8.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,pkg-config,0.3.32,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,proc-macro-crate,3.4.0,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,ptr_meta,0.1.4,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,ptr_meta_derive,0.1.4,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,quinn,0.11.9,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,quinn-proto,0.11.14,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,8,—
+crates.io,quinn-udp,0.5.14,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,1,—
+crates.io,r-efi,5.3.0,间接,四目标 normal 图外,MIT OR Apache-2.0 OR LGPL-2.1-or-later,Cargo metadata,0,—
+crates.io,radium,0.7.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,rand,0.7.3,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,2,—
+crates.io,rand,0.9.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,2,—
+crates.io,rand_chacha,0.2.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rand_chacha,0.9.0,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rand_core,0.5.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rand_core,0.9.5,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rand_hc,0.2.0,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,rand_pcg,0.2.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,redox_syscall,0.5.18,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,redox_users,0.5.2,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,ref-cast,1.0.25,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,ref-cast-impl,1.0.25,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rend,0.4.2,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,rkyv,0.7.45,间接,四目标 normal 图外,MIT,Cargo metadata,2,—
+crates.io,rkyv_derive,0.7.45,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,rustc-hash,2.1.1,间接,四目标 normal 图外,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,rustc_version,0.4.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,rustversion,1.0.22,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,schemars,0.9.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,schemars,1.0.4,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,seahash,4.1.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,shlex,1.3.0,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,simdutf8,0.1.5,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,string_cache_codegen,0.5.4,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,swift-rs,1.0.7,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,system-deps,6.2.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,tao-macros,0.1.3,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,tap,1.0.1,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,target-lexicon,0.12.16,间接,四目标 normal 图外,Apache-2.0 WITH LLVM-exception,Cargo metadata,0,—
+crates.io,tauri-build,2.5.2,直接,四目标 normal 图外,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-plugin,2.5.0,间接,四目标 normal 图外,Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tauri-winres,0.3.3,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,tinyvec,1.10.0,间接,四目标 normal 图外,Zlib OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,tinyvec_macros,0.1.1,间接,四目标 normal 图外,MIT OR Apache-2.0 OR Zlib,Cargo metadata,0,—
+crates.io,toml,0.8.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,toml_edit,0.23.7,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,vcpkg,0.2.15,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,version-compare,0.2.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,version_check,0.9.5,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,vswhom,0.1.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,vswhom-sys,0.1.3,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,wasi,0.11.1+wasi-snapshot-preview1,间接,四目标 normal 图外,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,wasi,0.9.0+wasi-snapshot-preview1,间接,四目标 normal 图外,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,wasip2,1.0.1+wasi-0.2.4,间接,四目标 normal 图外,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,wasm-bindgen,0.2.104,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,wasm-bindgen-backend,0.2.104,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,wasm-bindgen-futures,0.4.54,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,wasm-bindgen-macro,0.2.104,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,wasm-bindgen-macro-support,0.2.104,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,wasm-bindgen-shared,0.2.104,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,wasm-streams,0.4.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,web-sys,0.3.81,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,web-time,1.1.0,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,winapi,0.3.9,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,winapi-i686-pc-windows-gnu,0.4.0,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,winapi-x86_64-pc-windows-gnu,0.4.0,间接,四目标 normal 图外,MIT/Apache-2.0,Cargo metadata,0,—
+crates.io,windows-core,0.62.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-result,0.4.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-strings,0.5.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-sys,0.45.0,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-sys,0.52.0,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows-targets,0.42.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_aarch64_gnullvm,0.42.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_aarch64_gnullvm,0.52.6,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_aarch64_gnullvm,0.53.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_aarch64_msvc,0.42.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_aarch64_msvc,0.52.6,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_aarch64_msvc,0.53.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_i686_gnu,0.42.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_i686_gnu,0.52.6,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_i686_gnu,0.53.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_i686_gnullvm,0.52.6,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_i686_gnullvm,0.53.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_i686_msvc,0.42.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_i686_msvc,0.52.6,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_i686_msvc,0.53.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_gnu,0.42.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_gnu,0.52.6,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_gnu,0.53.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_gnullvm,0.42.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_gnullvm,0.52.6,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_gnullvm,0.53.1,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,windows_x86_64_msvc,0.42.2,间接,四目标 normal 图外,MIT OR Apache-2.0,Cargo metadata,0,—
+crates.io,winreg,0.55.0,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,wit-bindgen,0.46.0,间接,四目标 normal 图外,Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT,Cargo metadata,0,—
+crates.io,wyz,0.5.1,间接,四目标 normal 图外,MIT,Cargo metadata,0,—
+crates.io,zerocopy-derive,0.8.27,间接,四目标 normal 图外,BSD-2-Clause OR Apache-2.0 OR MIT,Cargo metadata,0,—
+npm,@babel/code-frame,7.27.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@babel/code-frame
+npm,@bufbuild/protobuf,2.10.1,间接,npm 开发树,(Apache-2.0 AND BSD-3-Clause),package-lock,0,node_modules/@bufbuild/protobuf
+npm,@csstools/selector-specificity,2.2.0,间接,npm 开发树,CC0-1.0,package-lock,0,node_modules/@csstools/selector-specificity
+npm,@esbuild/aix-ppc64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/aix-ppc64
+npm,@esbuild/android-arm,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/android-arm
+npm,@esbuild/android-arm64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/android-arm64
+npm,@esbuild/android-x64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/android-x64
+npm,@esbuild/darwin-arm64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/darwin-arm64
+npm,@esbuild/darwin-x64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/darwin-x64
+npm,@esbuild/freebsd-arm64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/freebsd-arm64
+npm,@esbuild/freebsd-x64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/freebsd-x64
+npm,@esbuild/linux-arm,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-arm
+npm,@esbuild/linux-arm64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-arm64
+npm,@esbuild/linux-ia32,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-ia32
+npm,@esbuild/linux-loong64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-loong64
+npm,@esbuild/linux-mips64el,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-mips64el
+npm,@esbuild/linux-ppc64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-ppc64
+npm,@esbuild/linux-riscv64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-riscv64
+npm,@esbuild/linux-s390x,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-s390x
+npm,@esbuild/linux-x64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/linux-x64
+npm,@esbuild/netbsd-arm64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/netbsd-arm64
+npm,@esbuild/netbsd-x64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/netbsd-x64
+npm,@esbuild/openbsd-arm64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/openbsd-arm64
+npm,@esbuild/openbsd-x64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/openbsd-x64
+npm,@esbuild/openharmony-arm64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/openharmony-arm64
+npm,@esbuild/sunos-x64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/sunos-x64
+npm,@esbuild/win32-arm64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/win32-arm64
+npm,@esbuild/win32-ia32,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/win32-ia32
+npm,@esbuild/win32-x64,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@esbuild/win32-x64
+npm,@eslint-community/eslint-utils,4.9.0,间接,npm 开发树,MIT,package-lock,0,node_modules/@eslint-community/eslint-utils
+npm,@eslint-community/regexpp,4.12.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@eslint-community/regexpp
+npm,@eslint/config-array,0.21.1,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@eslint/config-array
+npm,@eslint/config-helpers,0.4.1,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@eslint/config-helpers
+npm,@eslint/core,0.16.0,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@eslint/core
+npm,@eslint/eslintrc,3.3.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@eslint/eslintrc
+npm,@eslint/js,9.38.0,间接,npm 开发树,MIT,package-lock,0,node_modules/@eslint/js
+npm,@eslint/object-schema,2.1.7,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@eslint/object-schema
+npm,@eslint/plugin-kit,0.4.0,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@eslint/plugin-kit
+npm,@humanfs/core,0.19.1,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@humanfs/core
+npm,@humanfs/node,0.16.7,间接,npm 开发树,Apache-2.0,package-lock,1,node_modules/@humanfs/node
+npm,@humanwhocodes/module-importer,1.0.1,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@humanwhocodes/module-importer
+npm,@humanwhocodes/retry,0.4.3,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@humanwhocodes/retry
+npm,@nodelib/fs.scandir,2.1.5,间接,npm 开发树,MIT,package-lock,0,node_modules/@nodelib/fs.scandir
+npm,@nodelib/fs.stat,2.0.5,间接,npm 开发树,MIT,package-lock,0,node_modules/@nodelib/fs.stat
+npm,@nodelib/fs.walk,1.2.8,间接,npm 开发树,MIT,package-lock,0,node_modules/@nodelib/fs.walk
+npm,@one-ini/wasm,0.2.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@one-ini/wasm
+npm,@parcel/watcher,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher
+npm,@parcel/watcher-android-arm64,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-android-arm64
+npm,@parcel/watcher-darwin-arm64,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-darwin-arm64
+npm,@parcel/watcher-darwin-x64,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-darwin-x64
+npm,@parcel/watcher-freebsd-x64,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-freebsd-x64
+npm,@parcel/watcher-linux-arm-glibc,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-linux-arm-glibc
+npm,@parcel/watcher-linux-arm-musl,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-linux-arm-musl
+npm,@parcel/watcher-linux-arm64-glibc,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-linux-arm64-glibc
+npm,@parcel/watcher-linux-arm64-musl,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-linux-arm64-musl
+npm,@parcel/watcher-linux-x64-glibc,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-linux-x64-glibc
+npm,@parcel/watcher-linux-x64-musl,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-linux-x64-musl
+npm,@parcel/watcher-win32-arm64,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-win32-arm64
+npm,@parcel/watcher-win32-ia32,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-win32-ia32
+npm,@parcel/watcher-win32-x64,2.5.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@parcel/watcher-win32-x64
+npm,@pkgr/core,0.2.9,间接,npm 开发树,MIT,package-lock,0,node_modules/@pkgr/core
+npm,@rolldown/pluginutils,1.0.0-beta.29,间接,npm 开发树,MIT,package-lock,0,node_modules/@rolldown/pluginutils
+npm,@rollup/rollup-android-arm-eabi,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-android-arm-eabi
+npm,@rollup/rollup-android-arm64,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-android-arm64
+npm,@rollup/rollup-darwin-arm64,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-darwin-arm64
+npm,@rollup/rollup-darwin-x64,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-darwin-x64
+npm,@rollup/rollup-freebsd-arm64,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-freebsd-arm64
+npm,@rollup/rollup-freebsd-x64,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-freebsd-x64
+npm,@rollup/rollup-linux-arm-gnueabihf,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-arm-gnueabihf
+npm,@rollup/rollup-linux-arm-musleabihf,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-arm-musleabihf
+npm,@rollup/rollup-linux-arm64-gnu,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-arm64-gnu
+npm,@rollup/rollup-linux-arm64-musl,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-arm64-musl
+npm,@rollup/rollup-linux-loong64-gnu,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-loong64-gnu
+npm,@rollup/rollup-linux-loong64-musl,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-loong64-musl
+npm,@rollup/rollup-linux-ppc64-gnu,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-ppc64-gnu
+npm,@rollup/rollup-linux-ppc64-musl,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-ppc64-musl
+npm,@rollup/rollup-linux-riscv64-gnu,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-riscv64-gnu
+npm,@rollup/rollup-linux-riscv64-musl,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-riscv64-musl
+npm,@rollup/rollup-linux-s390x-gnu,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-s390x-gnu
+npm,@rollup/rollup-linux-x64-gnu,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-x64-gnu
+npm,@rollup/rollup-linux-x64-musl,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-linux-x64-musl
+npm,@rollup/rollup-openbsd-x64,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-openbsd-x64
+npm,@rollup/rollup-openharmony-arm64,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-openharmony-arm64
+npm,@rollup/rollup-win32-arm64-msvc,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-win32-arm64-msvc
+npm,@rollup/rollup-win32-ia32-msvc,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-win32-ia32-msvc
+npm,@rollup/rollup-win32-x64-gnu,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-win32-x64-gnu
+npm,@rollup/rollup-win32-x64-msvc,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@rollup/rollup-win32-x64-msvc
+npm,@standard-schema/spec,1.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/@standard-schema/spec
+npm,@tauri-apps/cli,2.9.0,直接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli
+npm,@tauri-apps/cli-darwin-arm64,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-darwin-arm64
+npm,@tauri-apps/cli-darwin-x64,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-darwin-x64
+npm,@tauri-apps/cli-linux-arm-gnueabihf,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-linux-arm-gnueabihf
+npm,@tauri-apps/cli-linux-arm64-gnu,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-linux-arm64-gnu
+npm,@tauri-apps/cli-linux-arm64-musl,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-linux-arm64-musl
+npm,@tauri-apps/cli-linux-riscv64-gnu,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-linux-riscv64-gnu
+npm,@tauri-apps/cli-linux-x64-gnu,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-linux-x64-gnu
+npm,@tauri-apps/cli-linux-x64-musl,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-linux-x64-musl
+npm,@tauri-apps/cli-win32-arm64-msvc,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-win32-arm64-msvc
+npm,@tauri-apps/cli-win32-ia32-msvc,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-win32-ia32-msvc
+npm,@tauri-apps/cli-win32-x64-msvc,2.9.0,间接,npm 开发树,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/cli-win32-x64-msvc
+npm,@types/chai,5.2.3,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/chai
+npm,@types/deep-eql,4.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/deep-eql
+npm,@types/dompurify,3.0.5,直接,npm 开发树,MIT,package-lock,0,node_modules/@types/dompurify
+npm,@types/estree,1.0.9,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/estree
+npm,@types/json-schema,7.0.15,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/json-schema
+npm,@types/minimist,1.2.5,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/minimist
+npm,@types/node,24.9.1,直接,npm 开发树,MIT,package-lock,0,node_modules/@types/node
+npm,@types/normalize-package-data,2.4.4,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/normalize-package-data
+npm,@types/parse-json,4.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/parse-json
+npm,@types/whatwg-mimetype,3.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/whatwg-mimetype
+npm,@types/ws,8.18.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@types/ws
+npm,@typescript-eslint/eslint-plugin,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/eslint-plugin
+npm,@typescript-eslint/parser,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/parser
+npm,@typescript-eslint/project-service,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/project-service
+npm,@typescript-eslint/scope-manager,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/scope-manager
+npm,@typescript-eslint/tsconfig-utils,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/tsconfig-utils
+npm,@typescript-eslint/type-utils,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/type-utils
+npm,@typescript-eslint/types,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/types
+npm,@typescript-eslint/typescript-estree,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/typescript-estree
+npm,@typescript-eslint/utils,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/utils
+npm,@typescript-eslint/visitor-keys,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/visitor-keys
+npm,@vitejs/plugin-vue,6.0.1,直接,npm 开发树,MIT,package-lock,0,node_modules/@vitejs/plugin-vue
+npm,@vitest/expect,4.1.11,间接,npm 开发树,MIT,package-lock,0,node_modules/@vitest/expect
+npm,@vitest/mocker,4.1.11,间接,npm 开发树,MIT,package-lock,2,node_modules/@vitest/mocker
+npm,@vitest/pretty-format,4.1.11,间接,npm 开发树,MIT,package-lock,0,node_modules/@vitest/pretty-format
+npm,@vitest/runner,4.1.11,间接,npm 开发树,MIT,package-lock,0,node_modules/@vitest/runner
+npm,@vitest/snapshot,4.1.11,间接,npm 开发树,MIT,package-lock,0,node_modules/@vitest/snapshot
+npm,@vitest/spy,4.1.11,间接,npm 开发树,MIT,package-lock,0,node_modules/@vitest/spy
+npm,@vitest/utils,4.1.11,间接,npm 开发树,MIT,package-lock,0,node_modules/@vitest/utils
+npm,@volar/language-core,2.4.23,间接,npm 开发树,MIT,package-lock,0,node_modules/@volar/language-core
+npm,@volar/source-map,2.4.23,间接,npm 开发树,MIT,package-lock,0,node_modules/@volar/source-map
+npm,@volar/typescript,2.4.23,间接,npm 开发树,MIT,package-lock,0,node_modules/@volar/typescript
+npm,@vue/eslint-config-prettier,10.2.0,直接,npm 开发树,MIT,package-lock,0,node_modules/@vue/eslint-config-prettier
+npm,@vue/eslint-config-typescript,14.6.0,直接,npm 开发树,MIT,package-lock,0,node_modules/@vue/eslint-config-typescript
+npm,@vue/language-core,3.1.1,间接,npm 开发树,MIT,package-lock,0,node_modules/@vue/language-core
+npm,@vue/test-utils,2.5.1,直接,npm 开发树,MIT,package-lock,0,node_modules/@vue/test-utils
+npm,@vue/tsconfig,0.8.1,直接,npm 开发树,MIT,package-lock,0,node_modules/@vue/tsconfig
+npm,abbrev,5.0.0,间接,npm 开发树,ISC,package-lock,0,node_modules/js-beautify/node_modules/abbrev
+npm,acorn,8.15.0,间接,npm 开发树,MIT,package-lock,0,node_modules/acorn
+npm,acorn-jsx,5.3.2,间接,npm 开发树,MIT,package-lock,0,node_modules/acorn-jsx
+npm,ajv,6.15.0,间接,npm 开发树,MIT,package-lock,0,node_modules/ajv
+npm,ajv,8.20.0,间接,npm 开发树,MIT,package-lock,0,node_modules/table/node_modules/ajv
+npm,alien-signals,3.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/alien-signals
+npm,ansi-regex,5.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/ansi-regex
+npm,ansi-styles,4.3.0,间接,npm 开发树,MIT,package-lock,0,node_modules/ansi-styles
+npm,argparse,2.0.1,间接,npm 开发树,Python-2.0,package-lock,0,node_modules/argparse
+npm,array-union,2.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/array-union
+npm,arrify,1.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/arrify
+npm,assertion-error,2.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/assertion-error
+npm,astral-regex,2.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/astral-regex
+npm,balanced-match,1.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/balanced-match
+npm,balanced-match,2.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/stylelint/node_modules/balanced-match
+npm,balanced-match,4.0.4,间接,npm 开发树,MIT,package-lock,0,node_modules/editorconfig/node_modules/balanced-match
+npm,balanced-match,4.0.4,间接,npm 开发树,MIT,package-lock,0,node_modules/js-beautify/node_modules/balanced-match
+npm,boolbase,1.0.0,间接,npm 开发树,ISC,package-lock,0,node_modules/boolbase
+npm,brace-expansion,1.1.16,间接,npm 开发树,MIT,package-lock,5,node_modules/@eslint/config-array/node_modules/brace-expansion
+npm,brace-expansion,1.1.16,间接,npm 开发树,MIT,package-lock,5,node_modules/@eslint/eslintrc/node_modules/brace-expansion
+npm,brace-expansion,1.1.16,间接,npm 开发树,MIT,package-lock,5,node_modules/eslint/node_modules/brace-expansion
+npm,brace-expansion,1.1.16,间接,npm 开发树,MIT,package-lock,5,node_modules/glob/node_modules/brace-expansion
+npm,brace-expansion,2.1.2,间接,npm 开发树,MIT,package-lock,5,node_modules/brace-expansion
+npm,brace-expansion,5.0.12,间接,npm 开发树,MIT,package-lock,0,node_modules/editorconfig/node_modules/brace-expansion
+npm,brace-expansion,5.0.12,间接,npm 开发树,MIT,package-lock,0,node_modules/js-beautify/node_modules/brace-expansion
+npm,braces,3.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/braces
+npm,buffer-builder,0.2.0,间接,npm 开发树,MIT/X11,package-lock,0,node_modules/buffer-builder
+npm,buffer-image-size,0.6.4,间接,npm 开发树,MIT,package-lock,0,node_modules/buffer-image-size
+npm,callsites,3.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/callsites
+npm,camelcase,5.3.1,间接,npm 开发树,MIT,package-lock,0,node_modules/camelcase
+npm,camelcase-keys,6.2.2,间接,npm 开发树,MIT,package-lock,0,node_modules/camelcase-keys
+npm,chai,6.3.0,间接,npm 开发树,MIT,package-lock,0,node_modules/chai
+npm,chalk,4.1.2,间接,npm 开发树,MIT,package-lock,0,node_modules/chalk
+npm,chokidar,4.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/chokidar
+npm,color-convert,2.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/color-convert
+npm,color-name,1.1.4,间接,npm 开发树,MIT,package-lock,0,node_modules/color-name
+npm,colord,2.9.3,间接,npm 开发树,MIT,package-lock,1,node_modules/colord
+npm,colorjs.io,0.5.2,间接,npm 开发树,MIT,package-lock,0,node_modules/colorjs.io
+npm,commander,14.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/editorconfig/node_modules/commander
+npm,concat-map,0.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/concat-map
+npm,config-chain,1.1.13,间接,npm 开发树,MIT,package-lock,0,node_modules/config-chain
+npm,convert-source-map,2.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/convert-source-map
+npm,cosmiconfig,7.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/cosmiconfig
+npm,cross-spawn,7.0.6,间接,npm 开发树,MIT,package-lock,3,node_modules/cross-spawn
+npm,css-functions-list,3.2.3,间接,npm 开发树,MIT,package-lock,0,node_modules/css-functions-list
+npm,cssesc,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/cssesc
+npm,debug,4.4.3,间接,npm 开发树,MIT,package-lock,0,node_modules/debug
+npm,decamelize,1.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/decamelize
+npm,decamelize-keys,1.1.1,间接,npm 开发树,MIT,package-lock,0,node_modules/decamelize-keys
+npm,deep-is,0.1.4,间接,npm 开发树,MIT,package-lock,0,node_modules/deep-is
+npm,detect-libc,1.0.3,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/detect-libc
+npm,dir-glob,3.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/dir-glob
+npm,dom-serializer,2.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/dom-serializer
+npm,domelementtype,2.3.0,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/domelementtype
+npm,domhandler,5.0.3,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/domhandler
+npm,domutils,3.2.2,间接,npm 开发树,BSD-2-Clause,package-lock,6,node_modules/domutils
+npm,editorconfig,3.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/editorconfig
+npm,emoji-regex,8.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/emoji-regex
+npm,entities,7.0.1,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/happy-dom/node_modules/entities
+npm,error-ex,1.3.4,间接,npm 开发树,MIT,package-lock,0,node_modules/error-ex
+npm,es-module-lexer,2.3.2,间接,npm 开发树,MIT,package-lock,0,node_modules/es-module-lexer
+npm,esbuild,0.28.1,间接,npm 开发树,MIT,package-lock,0,node_modules/esbuild
+npm,escape-string-regexp,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/escape-string-regexp
+npm,eslint,9.38.0,直接,npm 开发树,MIT,package-lock,0,node_modules/eslint
+npm,eslint-config-prettier,10.1.8,直接,npm 开发树,MIT,package-lock,0,node_modules/eslint-config-prettier
+npm,eslint-plugin-prettier,5.5.4,间接,npm 开发树,MIT,package-lock,0,node_modules/eslint-plugin-prettier
+npm,eslint-plugin-vue,10.5.1,直接,npm 开发树,MIT,package-lock,0,node_modules/eslint-plugin-vue
+npm,eslint-scope,8.4.0,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/eslint-scope
+npm,eslint-visitor-keys,3.4.3,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/eslint-visitor-keys
+npm,eslint-visitor-keys,4.2.1,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/@typescript-eslint/visitor-keys/node_modules/eslint-visitor-keys
+npm,eslint-visitor-keys,4.2.1,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/eslint/node_modules/eslint-visitor-keys
+npm,eslint-visitor-keys,4.2.1,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/espree/node_modules/eslint-visitor-keys
+npm,eslint-visitor-keys,4.2.1,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/vue-eslint-parser/node_modules/eslint-visitor-keys
+npm,espree,10.4.0,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/espree
+npm,esquery,1.6.0,间接,npm 开发树,BSD-3-Clause,package-lock,0,node_modules/esquery
+npm,esrecurse,4.3.0,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/esrecurse
+npm,estraverse,5.3.0,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/estraverse
+npm,estree-walker,3.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/@vitest/mocker/node_modules/estree-walker
+npm,esutils,2.0.3,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/esutils
+npm,expect-type,1.4.0,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/expect-type
+npm,fast-deep-equal,3.1.3,间接,npm 开发树,MIT,package-lock,0,node_modules/fast-deep-equal
+npm,fast-diff,1.3.0,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/fast-diff
+npm,fast-glob,3.3.3,间接,npm 开发树,MIT,package-lock,0,node_modules/fast-glob
+npm,fast-json-stable-stringify,2.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/fast-json-stable-stringify
+npm,fast-levenshtein,2.0.6,间接,npm 开发树,MIT,package-lock,0,node_modules/fast-levenshtein
+npm,fast-uri,3.1.3,间接,npm 开发树,BSD-3-Clause,package-lock,12,node_modules/fast-uri
+npm,fastest-levenshtein,1.0.16,间接,npm 开发树,MIT,package-lock,0,node_modules/fastest-levenshtein
+npm,fastq,1.19.1,间接,npm 开发树,ISC,package-lock,0,node_modules/fastq
+npm,fdir,6.5.0,间接,npm 开发树,MIT,package-lock,0,node_modules/fdir
+npm,file-entry-cache,6.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/stylelint/node_modules/file-entry-cache
+npm,file-entry-cache,8.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/file-entry-cache
+npm,fill-range,7.1.1,间接,npm 开发树,MIT,package-lock,0,node_modules/fill-range
+npm,find-up,4.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/read-pkg-up/node_modules/find-up
+npm,find-up,5.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/find-up
+npm,flat-cache,3.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/stylelint/node_modules/flat-cache
+npm,flat-cache,4.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/flat-cache
+npm,flatted,3.4.2,间接,npm 开发树,ISC,package-lock,0,node_modules/flatted
+npm,fs.realpath,1.0.0,间接,npm 开发树,ISC,package-lock,0,node_modules/fs.realpath
+npm,fsevents,2.3.3,间接,npm 开发树,MIT,package-lock,0,node_modules/fsevents
+npm,function-bind,1.1.2,间接,npm 开发树,MIT,package-lock,0,node_modules/function-bind
+npm,glob,13.0.6,间接,npm 开发树,BlueOak-1.0.0,package-lock,2,node_modules/js-beautify/node_modules/glob
+npm,glob,7.2.3,间接,npm 开发树,ISC,package-lock,0,node_modules/glob
+npm,glob-parent,5.1.2,间接,npm 开发树,ISC,package-lock,0,node_modules/fast-glob/node_modules/glob-parent
+npm,glob-parent,6.0.2,间接,npm 开发树,ISC,package-lock,0,node_modules/glob-parent
+npm,global-modules,2.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/global-modules
+npm,global-prefix,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/global-prefix
+npm,globals,14.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/globals
+npm,globby,11.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/globby
+npm,globjoin,0.1.4,间接,npm 开发树,MIT,package-lock,0,node_modules/globjoin
+npm,graphemer,1.4.0,间接,npm 开发树,MIT,package-lock,0,node_modules/graphemer
+npm,happy-dom,21.0.1,直接,npm 开发树,MIT,package-lock,1,node_modules/happy-dom
+npm,hard-rejection,2.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/hard-rejection
+npm,has-flag,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/has-flag
+npm,hasown,2.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/hasown
+npm,hosted-git-info,2.8.9,间接,npm 开发树,ISC,package-lock,0,node_modules/read-pkg/node_modules/hosted-git-info
+npm,hosted-git-info,4.1.0,间接,npm 开发树,ISC,package-lock,0,node_modules/hosted-git-info
+npm,html-tags,3.3.1,间接,npm 开发树,MIT,package-lock,0,node_modules/html-tags
+npm,htmlparser2,8.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/htmlparser2
+npm,ignore,5.3.2,间接,npm 开发树,MIT,package-lock,0,node_modules/ignore
+npm,ignore,7.0.5,间接,npm 开发树,MIT,package-lock,0,node_modules/@typescript-eslint/eslint-plugin/node_modules/ignore
+npm,immutable,5.1.9,间接,npm 开发树,MIT,package-lock,0,node_modules/immutable
+npm,import-fresh,3.3.1,间接,npm 开发树,MIT,package-lock,0,node_modules/import-fresh
+npm,import-lazy,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/import-lazy
+npm,imurmurhash,0.1.4,间接,npm 开发树,MIT,package-lock,0,node_modules/imurmurhash
+npm,indent-string,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/indent-string
+npm,inflight,1.0.6,间接,npm 开发树,ISC,package-lock,0,node_modules/inflight
+npm,inherits,2.0.4,间接,npm 开发树,ISC,package-lock,0,node_modules/inherits
+npm,ini,1.3.8,间接,npm 开发树,ISC,package-lock,0,node_modules/ini
+npm,is-arrayish,0.2.1,间接,npm 开发树,MIT,package-lock,0,node_modules/is-arrayish
+npm,is-core-module,2.16.1,间接,npm 开发树,MIT,package-lock,0,node_modules/is-core-module
+npm,is-extglob,2.1.1,间接,npm 开发树,MIT,package-lock,0,node_modules/is-extglob
+npm,is-fullwidth-code-point,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/is-fullwidth-code-point
+npm,is-glob,4.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/is-glob
+npm,is-number,7.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/is-number
+npm,is-plain-obj,1.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/is-plain-obj
+npm,is-plain-object,5.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/is-plain-object
+npm,isexe,2.0.0,间接,npm 开发树,ISC,package-lock,0,node_modules/isexe
+npm,js-beautify,2.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/js-beautify
+npm,js-cookie,3.0.8,间接,npm 开发树,MIT,package-lock,0,node_modules/js-cookie
+npm,js-tokens,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/js-tokens
+npm,js-tokens,9.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/postcss-html/node_modules/js-tokens
+npm,js-yaml,4.3.0,间接,npm 开发树,MIT,package-lock,2,node_modules/js-yaml
+npm,json-buffer,3.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/json-buffer
+npm,json-parse-even-better-errors,2.3.1,间接,npm 开发树,MIT,package-lock,0,node_modules/json-parse-even-better-errors
+npm,json-schema-traverse,0.4.1,间接,npm 开发树,MIT,package-lock,0,node_modules/json-schema-traverse
+npm,json-schema-traverse,1.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/table/node_modules/json-schema-traverse
+npm,json-stable-stringify-without-jsonify,1.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/json-stable-stringify-without-jsonify
+npm,keyv,4.5.4,间接,npm 开发树,MIT,package-lock,0,node_modules/keyv
+npm,kind-of,6.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/kind-of
+npm,known-css-properties,0.26.0,间接,npm 开发树,MIT,package-lock,0,node_modules/known-css-properties
+npm,levn,0.4.1,间接,npm 开发树,MIT,package-lock,0,node_modules/levn
+npm,lines-and-columns,1.2.4,间接,npm 开发树,MIT,package-lock,0,node_modules/lines-and-columns
+npm,locate-path,5.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/read-pkg-up/node_modules/locate-path
+npm,locate-path,6.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/locate-path
+npm,lodash.merge,4.6.2,间接,npm 开发树,MIT,package-lock,0,node_modules/lodash.merge
+npm,lodash.truncate,4.4.2,间接,npm 开发树,MIT,package-lock,0,node_modules/lodash.truncate
+npm,lru-cache,11.5.3,间接,npm 开发树,BlueOak-1.0.0,package-lock,0,node_modules/path-scurry/node_modules/lru-cache
+npm,lru-cache,6.0.0,间接,npm 开发树,ISC,package-lock,0,node_modules/lru-cache
+npm,map-obj,1.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/decamelize-keys/node_modules/map-obj
+npm,map-obj,4.3.0,间接,npm 开发树,MIT,package-lock,0,node_modules/map-obj
+npm,mathml-tag-names,2.1.3,间接,npm 开发树,MIT,package-lock,0,node_modules/mathml-tag-names
+npm,meow,9.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/meow
+npm,merge2,1.4.1,间接,npm 开发树,MIT,package-lock,0,node_modules/merge2
+npm,micromatch,4.0.8,间接,npm 开发树,MIT,package-lock,0,node_modules/micromatch
+npm,min-indent,1.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/min-indent
+npm,minimatch,10.2.6,间接,npm 开发树,BlueOak-1.0.0,package-lock,2,node_modules/editorconfig/node_modules/minimatch
+npm,minimatch,10.2.6,间接,npm 开发树,BlueOak-1.0.0,package-lock,2,node_modules/js-beautify/node_modules/minimatch
+npm,minimatch,3.1.5,间接,npm 开发树,ISC,package-lock,0,node_modules/@eslint/config-array/node_modules/minimatch
+npm,minimatch,3.1.5,间接,npm 开发树,ISC,package-lock,0,node_modules/@eslint/eslintrc/node_modules/minimatch
+npm,minimatch,3.1.5,间接,npm 开发树,ISC,package-lock,0,node_modules/eslint/node_modules/minimatch
+npm,minimatch,3.1.5,间接,npm 开发树,ISC,package-lock,0,node_modules/glob/node_modules/minimatch
+npm,minimatch,9.0.9,间接,npm 开发树,ISC,package-lock,2,node_modules/minimatch
+npm,minimist-options,4.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/minimist-options
+npm,minipass,7.1.3,间接,npm 开发树,BlueOak-1.0.0,package-lock,0,node_modules/minipass
+npm,ms,2.1.3,间接,npm 开发树,MIT,package-lock,0,node_modules/ms
+npm,muggle-string,0.4.1,间接,npm 开发树,MIT,package-lock,0,node_modules/muggle-string
+npm,natural-compare,1.4.0,间接,npm 开发树,MIT,package-lock,0,node_modules/natural-compare
+npm,node-addon-api,7.1.1,间接,npm 开发树,MIT,package-lock,0,node_modules/node-addon-api
+npm,nopt,10.0.1,间接,npm 开发树,ISC,package-lock,0,node_modules/js-beautify/node_modules/nopt
+npm,normalize-package-data,2.5.0,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/read-pkg/node_modules/normalize-package-data
+npm,normalize-package-data,3.0.3,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/normalize-package-data
+npm,normalize-path,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/normalize-path
+npm,nth-check,2.1.1,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/nth-check
+npm,obug,2.2.1,间接,npm 开发树,MIT,package-lock,0,node_modules/obug
+npm,once,1.4.0,间接,npm 开发树,ISC,package-lock,0,node_modules/once
+npm,optionator,0.9.4,间接,npm 开发树,MIT,package-lock,0,node_modules/optionator
+npm,p-limit,2.3.0,间接,npm 开发树,MIT,package-lock,0,node_modules/read-pkg-up/node_modules/p-limit
+npm,p-limit,3.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/p-limit
+npm,p-locate,4.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/read-pkg-up/node_modules/p-locate
+npm,p-locate,5.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/p-locate
+npm,p-try,2.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/p-try
+npm,parent-module,1.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/parent-module
+npm,parse-json,5.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/parse-json
+npm,path-browserify,1.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/path-browserify
+npm,path-exists,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/path-exists
+npm,path-is-absolute,1.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/path-is-absolute
+npm,path-key,3.1.1,间接,npm 开发树,MIT,package-lock,0,node_modules/path-key
+npm,path-parse,1.0.7,间接,npm 开发树,MIT,package-lock,0,node_modules/path-parse
+npm,path-scurry,2.0.2,间接,npm 开发树,BlueOak-1.0.0,package-lock,0,node_modules/path-scurry
+npm,path-type,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/path-type
+npm,pathe,2.0.3,间接,npm 开发树,MIT,package-lock,0,node_modules/pathe
+npm,picomatch,2.3.2,间接,npm 开发树,MIT,package-lock,0,node_modules/micromatch/node_modules/picomatch
+npm,picomatch,4.0.5,间接,npm 开发树,MIT,package-lock,0,node_modules/picomatch
+npm,postcss-html,1.8.1,直接,npm 开发树,MIT,package-lock,0,node_modules/postcss-html
+npm,postcss-media-query-parser,0.2.3,间接,npm 开发树,MIT,package-lock,0,node_modules/postcss-media-query-parser
+npm,postcss-resolve-nested-selector,0.1.6,间接,npm 开发树,MIT,package-lock,0,node_modules/postcss-resolve-nested-selector
+npm,postcss-safe-parser,6.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/postcss-safe-parser
+npm,postcss-scss,4.0.9,直接,npm 开发树,MIT,package-lock,0,node_modules/postcss-scss
+npm,postcss-selector-parser,6.1.2,间接,npm 开发树,MIT,package-lock,3,node_modules/postcss-selector-parser
+npm,postcss-sorting,7.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/postcss-sorting
+npm,postcss-value-parser,4.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/postcss-value-parser
+npm,prelude-ls,1.2.1,间接,npm 开发树,MIT,package-lock,0,node_modules/prelude-ls
+npm,prettier,3.6.2,直接,npm 开发树,MIT,package-lock,0,node_modules/prettier
+npm,prettier-linter-helpers,1.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/prettier-linter-helpers
+npm,proto-list,1.2.4,间接,npm 开发树,ISC,package-lock,0,node_modules/proto-list
+npm,punycode,2.3.1,间接,npm 开发树,MIT,package-lock,0,node_modules/punycode
+npm,queue-microtask,1.2.3,间接,npm 开发树,MIT,package-lock,0,node_modules/queue-microtask
+npm,quick-lru,4.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/quick-lru
+npm,read-pkg,5.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/read-pkg
+npm,read-pkg-up,7.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/read-pkg-up
+npm,readdirp,4.1.2,间接,npm 开发树,MIT,package-lock,0,node_modules/readdirp
+npm,redent,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/redent
+npm,require-from-string,2.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/require-from-string
+npm,resolve,1.22.11,间接,npm 开发树,MIT,package-lock,0,node_modules/resolve
+npm,resolve-from,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/resolve-from
+npm,resolve-from,5.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/stylelint/node_modules/resolve-from
+npm,reusify,1.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/reusify
+npm,rimraf,3.0.2,间接,npm 开发树,ISC,package-lock,0,node_modules/rimraf
+npm,rollup,4.62.2,间接,npm 开发树,MIT,package-lock,0,node_modules/rollup
+npm,run-parallel,1.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/run-parallel
+npm,rxjs,7.8.2,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/rxjs
+npm,sass,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass
+npm,sass-embedded,1.93.3,直接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded
+npm,sass-embedded-all-unknown,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-all-unknown
+npm,sass-embedded-android-arm,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-android-arm
+npm,sass-embedded-android-arm64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-android-arm64
+npm,sass-embedded-android-riscv64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-android-riscv64
+npm,sass-embedded-android-x64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-android-x64
+npm,sass-embedded-darwin-arm64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-darwin-arm64
+npm,sass-embedded-darwin-x64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-darwin-x64
+npm,sass-embedded-linux-arm,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-linux-arm
+npm,sass-embedded-linux-arm64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-linux-arm64
+npm,sass-embedded-linux-musl-arm,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-linux-musl-arm
+npm,sass-embedded-linux-musl-arm64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-linux-musl-arm64
+npm,sass-embedded-linux-musl-riscv64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-linux-musl-riscv64
+npm,sass-embedded-linux-musl-x64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-linux-musl-x64
+npm,sass-embedded-linux-riscv64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-linux-riscv64
+npm,sass-embedded-linux-x64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-linux-x64
+npm,sass-embedded-unknown-all,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-unknown-all
+npm,sass-embedded-win32-arm64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-win32-arm64
+npm,sass-embedded-win32-x64,1.93.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded-win32-x64
+npm,semver,5.7.2,间接,npm 开发树,ISC,package-lock,1,node_modules/read-pkg/node_modules/semver
+npm,semver,7.8.5,间接,npm 开发树,ISC,package-lock,1,node_modules/semver
+npm,shebang-command,2.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/shebang-command
+npm,shebang-regex,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/shebang-regex
+npm,siginfo,2.0.0,间接,npm 开发树,ISC,package-lock,0,node_modules/siginfo
+npm,signal-exit,3.0.7,间接,npm 开发树,ISC,package-lock,0,node_modules/signal-exit
+npm,slash,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/slash
+npm,slice-ansi,4.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/slice-ansi
+npm,spdx-correct,3.2.0,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/spdx-correct
+npm,spdx-exceptions,2.5.0,间接,npm 开发树,CC-BY-3.0,package-lock,0,node_modules/spdx-exceptions
+npm,spdx-expression-parse,3.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/spdx-expression-parse
+npm,spdx-license-ids,3.0.22,间接,npm 开发树,CC0-1.0,package-lock,0,node_modules/spdx-license-ids
+npm,stackback,0.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/stackback
+npm,std-env,4.3.0,间接,npm 开发树,MIT,package-lock,0,node_modules/std-env
+npm,string-width,4.2.3,间接,npm 开发树,MIT,package-lock,0,node_modules/string-width
+npm,strip-ansi,6.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/strip-ansi
+npm,strip-indent,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/strip-indent
+npm,strip-json-comments,3.1.1,间接,npm 开发树,MIT,package-lock,0,node_modules/strip-json-comments
+npm,style-search,0.1.0,间接,npm 开发树,ISC,package-lock,0,node_modules/style-search
+npm,stylelint,14.16.1,直接,npm 开发树,MIT,package-lock,0,node_modules/stylelint
+npm,stylelint-config-prettier,9.0.5,直接,npm 开发树,MIT,package-lock,0,node_modules/stylelint-config-prettier
+npm,stylelint-config-recommended,8.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/stylelint-config-recommended
+npm,stylelint-config-standard,26.0.0,直接,npm 开发树,MIT,package-lock,0,node_modules/stylelint-config-standard
+npm,stylelint-order,5.0.0,直接,npm 开发树,MIT,package-lock,0,node_modules/stylelint-order
+npm,supports-color,7.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/supports-color
+npm,supports-color,8.1.1,间接,npm 开发树,MIT,package-lock,0,node_modules/sass-embedded/node_modules/supports-color
+npm,supports-hyperlinks,2.3.0,间接,npm 开发树,MIT,package-lock,0,node_modules/supports-hyperlinks
+npm,supports-preserve-symlinks-flag,1.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/supports-preserve-symlinks-flag
+npm,svg-tags,1.0.0,间接,npm 开发树,MIT,包内许可文件,0,node_modules/svg-tags
+npm,sync-child-process,1.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/sync-child-process
+npm,sync-message-port,1.1.3,间接,npm 开发树,MIT,package-lock,0,node_modules/sync-message-port
+npm,synckit,0.11.11,间接,npm 开发树,MIT,package-lock,0,node_modules/synckit
+npm,table,6.9.0,间接,npm 开发树,BSD-3-Clause,package-lock,0,node_modules/table
+npm,tinybench,2.9.0,间接,npm 开发树,MIT,package-lock,0,node_modules/tinybench
+npm,tinyglobby,0.2.15,间接,npm 开发树,MIT,package-lock,0,node_modules/tinyglobby
+npm,tinyrainbow,3.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/tinyrainbow
+npm,to-regex-range,5.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/to-regex-range
+npm,trim-newlines,3.0.1,间接,npm 开发树,MIT,package-lock,0,node_modules/trim-newlines
+npm,ts-api-utils,2.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/ts-api-utils
+npm,tslib,2.8.1,间接,npm 开发树,0BSD,package-lock,0,node_modules/tslib
+npm,type-check,0.4.0,间接,npm 开发树,MIT,package-lock,0,node_modules/type-check
+npm,type-fest,0.18.1,间接,npm 开发树,(MIT OR CC0-1.0),package-lock,0,node_modules/type-fest
+npm,type-fest,0.6.0,间接,npm 开发树,(MIT OR CC0-1.0),package-lock,0,node_modules/read-pkg/node_modules/type-fest
+npm,type-fest,0.8.1,间接,npm 开发树,(MIT OR CC0-1.0),package-lock,0,node_modules/read-pkg-up/node_modules/type-fest
+npm,typescript-eslint,8.46.2,间接,npm 开发树,MIT,package-lock,0,node_modules/typescript-eslint
+npm,undici-types,7.16.0,间接,npm 开发树,MIT,package-lock,0,node_modules/undici-types
+npm,uri-js,4.4.1,间接,npm 开发树,BSD-2-Clause,package-lock,0,node_modules/uri-js
+npm,util-deprecate,1.0.2,间接,npm 开发树,MIT,package-lock,0,node_modules/util-deprecate
+npm,v8-compile-cache,2.4.0,间接,npm 开发树,MIT,package-lock,0,node_modules/v8-compile-cache
+npm,validate-npm-package-license,3.0.4,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/validate-npm-package-license
+npm,varint,6.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/varint
+npm,vite,7.3.6,直接,npm 开发树,MIT,package-lock,6,node_modules/vite
+npm,vitest,4.1.11,直接,npm 开发树,MIT,package-lock,0,node_modules/vitest
+npm,vscode-uri,3.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/vscode-uri
+npm,vue-component-type-helpers,3.3.13,间接,npm 开发树,MIT,package-lock,0,node_modules/vue-component-type-helpers
+npm,vue-eslint-parser,10.2.0,间接,npm 开发树,MIT,package-lock,0,node_modules/vue-eslint-parser
+npm,vue-tsc,3.1.1,直接,npm 开发树,MIT,package-lock,0,node_modules/vue-tsc
+npm,whatwg-mimetype,3.0.0,间接,npm 开发树,MIT,package-lock,0,node_modules/whatwg-mimetype
+npm,which,1.3.1,间接,npm 开发树,ISC,package-lock,0,node_modules/global-prefix/node_modules/which
+npm,which,2.0.2,间接,npm 开发树,ISC,package-lock,0,node_modules/which
+npm,why-is-node-running,2.3.0,间接,npm 开发树,MIT,package-lock,0,node_modules/why-is-node-running
+npm,word-wrap,1.2.5,间接,npm 开发树,MIT,package-lock,0,node_modules/word-wrap
+npm,wrappy,1.0.2,间接,npm 开发树,ISC,package-lock,0,node_modules/wrappy
+npm,write-file-atomic,4.0.2,间接,npm 开发树,ISC,package-lock,0,node_modules/write-file-atomic
+npm,ws,8.22.0,间接,npm 开发树,MIT,package-lock,1,node_modules/ws
+npm,xml-name-validator,4.0.0,间接,npm 开发树,Apache-2.0,package-lock,0,node_modules/xml-name-validator
+npm,yallist,4.0.0,间接,npm 开发树,ISC,package-lock,0,node_modules/yallist
+npm,yaml,1.10.3,间接,npm 开发树,ISC,package-lock,0,node_modules/cosmiconfig/node_modules/yaml
+npm,yaml,2.9.0,间接,npm 开发树,ISC,package-lock,0,node_modules/yaml
+npm,yargs-parser,20.2.9,间接,npm 开发树,ISC,package-lock,0,node_modules/yargs-parser
+npm,yocto-queue,0.1.0,间接,npm 开发树,MIT,package-lock,0,node_modules/yocto-queue
+npm,@antfu/install-pkg,2.0.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@antfu/install-pkg
+npm,@babel/helper-string-parser,7.27.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@babel/helper-string-parser
+npm,@babel/helper-validator-identifier,7.27.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@babel/helper-validator-identifier
+npm,@babel/parser,7.28.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@babel/parser
+npm,@babel/types,7.28.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@babel/types
+npm,@chevrotain/types,11.1.2,间接,npm 非开发树，未见渲染代码,Apache-2.0,package-lock,0,node_modules/@chevrotain/types
+npm,@iconify/types,2.0.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@iconify/types
+npm,@jridgewell/sourcemap-codec,1.5.5,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@jridgewell/sourcemap-codec
+npm,@types/d3,7.4.3,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3
+npm,@types/d3-array,3.2.2,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-array
+npm,@types/d3-axis,3.0.6,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-axis
+npm,@types/d3-brush,3.0.6,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-brush
+npm,@types/d3-chord,3.0.6,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-chord
+npm,@types/d3-color,3.1.3,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-color
+npm,@types/d3-contour,3.0.6,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-contour
+npm,@types/d3-delaunay,6.0.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-delaunay
+npm,@types/d3-dispatch,3.0.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-dispatch
+npm,@types/d3-drag,3.0.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-drag
+npm,@types/d3-dsv,3.0.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-dsv
+npm,@types/d3-ease,3.0.2,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-ease
+npm,@types/d3-fetch,3.0.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-fetch
+npm,@types/d3-force,3.0.10,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-force
+npm,@types/d3-format,3.0.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-format
+npm,@types/d3-geo,3.1.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-geo
+npm,@types/d3-hierarchy,3.1.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-hierarchy
+npm,@types/d3-interpolate,3.0.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-interpolate
+npm,@types/d3-path,3.1.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-path
+npm,@types/d3-polygon,3.0.2,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-polygon
+npm,@types/d3-quadtree,3.0.6,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-quadtree
+npm,@types/d3-random,3.0.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-random
+npm,@types/d3-scale,4.0.9,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-scale
+npm,@types/d3-scale-chromatic,3.1.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-scale-chromatic
+npm,@types/d3-selection,3.0.11,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-selection
+npm,@types/d3-shape,3.2.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-shape
+npm,@types/d3-time,3.0.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-time
+npm,@types/d3-time-format,4.0.3,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-time-format
+npm,@types/d3-timer,3.0.2,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-timer
+npm,@types/d3-transition,3.0.9,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-transition
+npm,@types/d3-zoom,3.0.8,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/d3-zoom
+npm,@types/geojson,7946.0.16,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/geojson
+npm,@types/lodash,4.17.20,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/lodash
+npm,@types/lodash-es,4.17.12,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/lodash-es
+npm,@types/trusted-types,2.0.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@types/trusted-types
+npm,@vicons/ionicons5,0.13.0,直接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@vicons/ionicons5
+npm,@vue/compiler-core,3.5.22,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@vue/compiler-core
+npm,@vue/compiler-dom,3.5.22,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@vue/compiler-dom
+npm,@vue/compiler-sfc,3.5.22,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@vue/compiler-sfc
+npm,@vue/compiler-ssr,3.5.22,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@vue/compiler-ssr
+npm,@vue/devtools-api,6.6.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/vue-i18n/node_modules/@vue/devtools-api
+npm,@vue/devtools-api,6.6.4,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/vue-router/node_modules/@vue/devtools-api
+npm,@vue/devtools-api,7.7.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@vue/devtools-api
+npm,@vue/devtools-kit,7.7.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@vue/devtools-kit
+npm,@vue/devtools-shared,7.7.7,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/@vue/devtools-shared
+npm,@vue/server-renderer,3.5.22,间接,npm 非开发树，未见渲染代码,MIT,package-lock,1,node_modules/@vue/server-renderer
+npm,abbrev,1.1.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/abbrev
+npm,async-validator,4.2.5,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/async-validator
+npm,birpc,2.6.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/birpc
+npm,commander,7.2.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/commander
+npm,commander,8.3.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/katex/node_modules/commander
+npm,copy-anything,3.0.5,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/copy-anything
+npm,csstype,3.0.11,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/css-render/node_modules/csstype
+npm,csstype,3.1.3,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/csstype
+npm,d3,7.9.0,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3
+npm,d3-brush,3.0.0,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-brush
+npm,d3-chord,3.0.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-chord
+npm,d3-contour,4.0.2,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-contour
+npm,d3-delaunay,6.0.4,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-delaunay
+npm,d3-drag,3.0.0,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-drag
+npm,d3-dsv,3.0.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-dsv
+npm,d3-fetch,3.0.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-fetch
+npm,d3-force,3.0.0,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-force
+npm,d3-geo,3.1.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-geo
+npm,d3-polygon,3.0.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-polygon
+npm,d3-quadtree,3.0.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-quadtree
+npm,d3-random,3.0.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-random
+npm,delaunator,5.1.0,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/delaunator
+npm,entities,4.5.0,间接,npm 非开发树，未见渲染代码,BSD-2-Clause,package-lock,0,node_modules/entities
+npm,estree-walker,2.0.2,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/estree-walker
+npm,hachure-fill,0.5.2,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/hachure-fill
+npm,highlight.js,11.11.1,间接,npm 非开发树，未见渲染代码,BSD-3-Clause,package-lock,0,node_modules/diff2html/node_modules/highlight.js
+npm,hookable,5.5.3,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/hookable
+npm,iconv-lite,0.6.3,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/iconv-lite
+npm,import-meta-resolve,4.2.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/import-meta-resolve
+npm,internmap,1.0.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/d3-sankey/node_modules/internmap
+npm,is-what,4.1.16,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/is-what
+npm,lodash,4.18.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/lodash
+npm,magic-string,0.30.21,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/magic-string
+npm,mitt,3.0.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/mitt
+npm,nanoid,3.3.11,间接,npm 非开发树，未见渲染代码,MIT,package-lock,3,node_modules/nanoid
+npm,nopt,1.0.10,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/nopt
+npm,package-manager-detector,1.8.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/package-manager-detector
+npm,path-data-parser,0.1.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/path-data-parser
+npm,perfect-debounce,1.0.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/perfect-debounce
+npm,picocolors,1.1.1,间接,npm 非开发树，未见渲染代码,ISC,package-lock,0,node_modules/picocolors
+npm,points-on-curve,0.2.0,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/points-on-curve
+npm,points-on-path,0.2.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/points-on-path
+npm,postcss,8.5.10,间接,npm 非开发树，未见渲染代码,MIT,package-lock,3,node_modules/postcss
+npm,rfdc,1.4.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/rfdc
+npm,robust-predicates,3.0.3,间接,npm 非开发树，未见渲染代码,Unlicense,package-lock,0,node_modules/robust-predicates
+npm,rw,1.3.3,间接,npm 非开发树，未见渲染代码,BSD-3-Clause,package-lock,0,node_modules/rw
+npm,safer-buffer,2.1.2,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/safer-buffer
+npm,source-map-js,1.2.1,间接,npm 非开发树，未见渲染代码,BSD-3-Clause,package-lock,1,node_modules/source-map-js
+npm,speakingurl,14.0.1,间接,npm 非开发树，未见渲染代码,BSD-3-Clause,package-lock,0,node_modules/speakingurl
+npm,strictdom,1.0.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/strictdom
+npm,superjson,2.2.2,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/superjson
+npm,tinyexec,1.3.1,间接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/tinyexec
+npm,typescript,5.9.3,直接,npm 非开发树，未见渲染代码,Apache-2.0,package-lock,0,node_modules/typescript
+npm,vue,3.5.22,直接,npm 非开发树，未见渲染代码,MIT,package-lock,0,node_modules/vue
+npm,@iconify-json/mdi,1.2.3,直接,单独生成图标数据,Apache-2.0,package-lock,0,node_modules/@iconify-json/mdi
+npm,@iconify-json/solar,1.2.12,直接,单独生成图标数据,CC-BY-4.0,package-lock,0,node_modules/@iconify-json/solar
+npm,@braintree/sanitize-url,7.1.2,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@braintree/sanitize-url
+npm,@css-render/plugin-bem,0.15.14,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@css-render/plugin-bem
+npm,@css-render/vue3-ssr,0.15.14,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@css-render/vue3-ssr
+npm,@emotion/hash,0.8.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@emotion/hash
+npm,@iconify/utils,3.1.7,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@iconify/utils
+npm,@iconify/vue,5.0.0,直接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@iconify/vue
+npm,@intlify/core-base,10.0.8,间接,打包 JS 有渲染代码,MIT,package-lock,5,node_modules/@intlify/core-base
+npm,@intlify/message-compiler,10.0.8,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@intlify/message-compiler
+npm,@intlify/shared,10.0.8,间接,打包 JS 有渲染代码,MIT,package-lock,4,node_modules/@intlify/shared
+npm,@juggle/resize-observer,3.4.0,间接,打包 JS 有渲染代码,Apache-2.0,package-lock,0,node_modules/@juggle/resize-observer
+npm,@mermaid-js/parser,1.2.1,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@mermaid-js/parser
+npm,@profoundlogic/hogan,3.0.4,间接,打包 JS 有渲染代码,Apache-2.0,package-lock,0,node_modules/@profoundlogic/hogan
+npm,@tauri-apps/api,2.9.1,直接,打包 JS 有渲染代码,Apache-2.0 OR MIT,package-lock,0,node_modules/@tauri-apps/api
+npm,@tauri-apps/plugin-dialog,2.6.0,直接,打包 JS 有渲染代码,MIT OR Apache-2.0,package-lock,0,node_modules/@tauri-apps/plugin-dialog
+npm,@tauri-apps/plugin-process,2.3.1,直接,打包 JS 有渲染代码,MIT OR Apache-2.0,package-lock,0,node_modules/@tauri-apps/plugin-process
+npm,@tauri-apps/plugin-updater,2.9.0,直接,打包 JS 有渲染代码,MIT OR Apache-2.0,package-lock,0,node_modules/@tauri-apps/plugin-updater
+npm,@upsetjs/venn.js,2.0.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@upsetjs/venn.js
+npm,@vue/reactivity,3.5.22,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@vue/reactivity
+npm,@vue/runtime-core,3.5.22,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@vue/runtime-core
+npm,@vue/runtime-dom,3.5.22,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@vue/runtime-dom
+npm,@vue/shared,3.5.22,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/@vue/shared
+npm,ansi_up,6.0.6,直接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/ansi_up
+npm,cose-base,1.0.3,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/cose-base
+npm,cose-base,2.2.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/cytoscape-fcose/node_modules/cose-base
+npm,css-render,0.15.14,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/css-render
+npm,cytoscape,3.34.3,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/cytoscape
+npm,cytoscape-cose-bilkent,4.1.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/cytoscape-cose-bilkent
+npm,cytoscape-fcose,2.2.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/cytoscape-fcose
+npm,d3-array,2.12.1,间接,打包 JS 有渲染代码,BSD-3-Clause,package-lock,0,node_modules/d3-sankey/node_modules/d3-array
+npm,d3-array,3.2.4,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-array
+npm,d3-axis,3.0.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-axis
+npm,d3-color,3.1.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-color
+npm,d3-dispatch,3.0.1,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-dispatch
+npm,d3-ease,3.0.1,间接,打包 JS 有渲染代码,BSD-3-Clause,package-lock,0,node_modules/d3-ease
+npm,d3-format,3.1.2,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-format
+npm,d3-hierarchy,3.1.2,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-hierarchy
+npm,d3-interpolate,3.0.1,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-interpolate
+npm,d3-path,1.0.9,间接,打包 JS 有渲染代码,BSD-3-Clause,package-lock,0,node_modules/d3-sankey/node_modules/d3-path
+npm,d3-path,3.1.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-path
+npm,d3-sankey,0.12.3,间接,打包 JS 有渲染代码,BSD-3-Clause,package-lock,0,node_modules/d3-sankey
+npm,d3-scale,4.0.2,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-scale
+npm,d3-scale-chromatic,3.1.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-scale-chromatic
+npm,d3-selection,3.0.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-selection
+npm,d3-shape,1.3.7,间接,打包 JS 有渲染代码,BSD-3-Clause,package-lock,0,node_modules/d3-sankey/node_modules/d3-shape
+npm,d3-shape,3.2.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-shape
+npm,d3-time,3.1.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-time
+npm,d3-time-format,4.1.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-time-format
+npm,d3-timer,3.0.1,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-timer
+npm,d3-transition,3.0.1,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-transition
+npm,d3-zoom,3.0.0,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/d3-zoom
+npm,dagre-d3-es,7.0.14,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/dagre-d3-es
+npm,date-fns,4.4.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/date-fns
+npm,date-fns-tz,3.2.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/date-fns-tz
+npm,dayjs,1.11.23,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/dayjs
+npm,diff,8.0.4,间接,打包 JS 有渲染代码,BSD-3-Clause,package-lock,0,node_modules/diff
+npm,diff2html,3.4.56,直接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/diff2html
+npm,dompurify,3.4.15,直接,打包 JS 有渲染代码,(MPL-2.0 OR Apache-2.0),package-lock,7,node_modules/dompurify
+npm,es-toolkit,1.52.0,间接,打包 JS 有渲染代码,MIT,package-lock,1,node_modules/es-toolkit
+npm,evtd,0.2.4,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/evtd
+npm,fastdom,1.0.12,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/fastdom
+npm,highlight.js,11.12.0,直接,打包 JS 有渲染代码,BSD-3-Clause,package-lock,0,node_modules/highlight.js
+npm,internmap,2.0.3,间接,打包 JS 有渲染代码,ISC,package-lock,0,node_modules/internmap
+npm,katex,0.16.47,间接,打包 JS 有渲染代码,MIT,package-lock,1,node_modules/katex
+npm,khroma,2.1.0,间接,打包 JS 有渲染代码,MIT,包内许可文件,0,node_modules/khroma
+npm,layout-base,1.0.2,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/layout-base
+npm,layout-base,2.0.1,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/cytoscape-fcose/node_modules/layout-base
+npm,lodash-es,4.18.1,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/lodash-es
+npm,marked,16.4.2,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/mermaid/node_modules/marked
+npm,marked,18.0.10,直接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/marked
+npm,mermaid,11.17.2,直接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/mermaid
+npm,naive-ui,2.44.1,直接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/naive-ui
+npm,pinia,3.0.3,直接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/pinia
+npm,roughjs,4.6.6,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/roughjs
+npm,seemly,0.3.10,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/seemly
+npm,stylis,4.4.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/stylis
+npm,treemate,0.3.11,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/treemate
+npm,ts-dedent,2.3.0,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/ts-dedent
+npm,uuid,14.0.2,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/uuid
+npm,vdirs,0.1.8,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/vdirs
+npm,vooks,0.2.12,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/vooks
+npm,vue-i18n,10.0.8,直接,打包 JS 有渲染代码,MIT,package-lock,6,node_modules/vue-i18n
+npm,vue-router,4.6.3,直接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/vue-router
+npm,vueuc,0.4.65,间接,打包 JS 有渲染代码,MIT,package-lock,0,node_modules/vueuc
