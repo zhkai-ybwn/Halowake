@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadGitBranches, loadGitFileStats, loadGitSnapshot, type GitSnapshot } from '@/services/git/git-service'
+import { GIT_REPO_STORAGE_KEY } from '@/constants/git'
 import { useGitSnapshot } from '../useGitSnapshot'
 
-const setCurrentProjectPath = vi.hoisted(() => vi.fn())
-vi.mock('@/stores/workspace', () => ({ useWorkspaceStore: () => ({ setCurrentProjectPath }) }))
 vi.mock('@/composables/useLocale', () => ({
   useLocale: () => ({ t: (key: string, params?: { path: string; reason: string }) => params ? `${params.path} ${params.reason}` : key }),
 }))
@@ -52,7 +51,7 @@ describe('Git repository snapshot', () => {
     expect(state.displayRepoPath.value).toBe('/valid')
     expect(state.snapshot.value?.repoRoot).toBe('/valid')
     expect(state.error.value).toBe('/invalid Not a repository')
-    expect(setCurrentProjectPath).toHaveBeenCalledExactlyOnceWith('/valid')
+    expect(localStorage.getItem(GIT_REPO_STORAGE_KEY)).toBe('/valid')
   })
 
   it('keeps rows during refresh and remaps only valid selected paths', async () => {
@@ -86,7 +85,7 @@ describe('Git repository snapshot', () => {
     await Promise.all(burst)
     expect(calls).toBe(2)
     expect(loadGitFileStats).toHaveBeenCalledExactlyOnceWith('/repo', ['literal[1].ts', 'both.txt'])
-    expect(setCurrentProjectPath).toHaveBeenCalledTimes(2)
+    expect(localStorage.getItem(GIT_REPO_STORAGE_KEY)).toBe('/repo')
     expect(state.loading.value).toBe(false)
   })
 

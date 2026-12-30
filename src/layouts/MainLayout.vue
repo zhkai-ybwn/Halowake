@@ -21,7 +21,6 @@
       </button>
 
       <div class="titlebar-actions" data-tauri-drag-region>
-        <TopbarSkillsPill />
         <div v-if="!isMac" class="windows-window-controls" @mousedown.stop @dblclick.stop>
           <button class="window-button" type="button" :title="t('topbar.minimize')" @click="minimizeWindow"><span class="caption-icon caption-icon--minimize" aria-hidden="true"></span></button>
           <button class="window-button" type="button" :title="maximizeTitle" @click="toggleMaximize"><span class="caption-icon" :class="isMaximized ? 'caption-icon--restore' : 'caption-icon--maximize'" aria-hidden="true"></span></button>
@@ -49,7 +48,7 @@
               :title="isSidebarCollapsed ? `${item.label} (${shortcutLabel(item.shortcut)})` : undefined"
               @click="router.push({ name: item.route })"
             >
-              <AppNavIcon :name="item.route || ''" :size="20" :fallback-icon="item.icon" />
+              <AppNavIcon :name="item.route" :size="20" :fallback-icon="item.icon" />
               <span class="item-title">{{ item.label }}</span>
               <kbd class="shortcut-kbd">{{ shortcutLabel(item.shortcut) }}</kbd>
             </button>
@@ -76,7 +75,7 @@
               :title="isSidebarCollapsed ? `${item.label} (${shortcutLabel(item.shortcut)})` : undefined"
               @click="router.push({ name: item.route })"
             >
-              <AppNavIcon :name="item.route || ''" :size="20" :fallback-icon="item.icon" />
+              <AppNavIcon :name="item.route" :size="20" :fallback-icon="item.icon" />
               <span class="item-title">{{ item.label }}</span>
               <kbd class="shortcut-kbd">{{ shortcutLabel(item.shortcut) }}</kbd>
             </button>
@@ -107,9 +106,9 @@
         </header>
         <div class="command-results">
           <p class="command-group-label">{{ t('topbar.commandGroupNavigation') }}</p>
-          <button v-for="(command, index) in filteredCommands" :key="command.route || command.id" type="button" :class="{ selected: index === selectedCommandIndex }" @mouseenter="selectedCommandIndex = index" @click="runCommand(command)">
+          <button v-for="(command, index) in filteredCommands" :key="command.route" type="button" :class="{ selected: index === selectedCommandIndex }" @mouseenter="selectedCommandIndex = index" @click="runCommand(command)">
             <span class="command-icon">
-              <AppNavIcon :name="command.route || command.id || ''" :size="20" :fallback-icon="command.icon" />
+              <AppNavIcon :name="command.route" :size="20" :fallback-icon="command.icon" />
             </span>
             <span><strong>{{ command.label }}</strong><small>{{ command.description }}</small></span>
             <Icon icon="solar:arrow-right-linear" />
@@ -153,11 +152,9 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import WorkbenchButton from '@/components/workbench/WorkbenchButton.vue'
 import WorkbenchIconButton from '@/components/workbench/WorkbenchIconButton.vue'
 import WorkbenchCloseButton from '@/components/workbench/WorkbenchCloseButton.vue'
-import TopbarSkillsPill from '@/components/skills/TopbarSkillsPill.vue'
 import AppNavIcon from '@/components/common/AppNavIcon.vue'
 import { exitAfterStoppingProcesses, listProjectProcesses, type ProjectProcessSnapshot } from '@/services/project/project-service'
 import { usePreferencesStore } from '@/stores/preferences'
-import { useSkillsStore } from '@/stores/skills'
 import { hasPrimaryModifier, isMacPlatform } from '@/utils/platform-shortcuts'
 
 const router = useRouter()
@@ -166,7 +163,6 @@ const { t } = useI18n({ useScope: 'global' })
 const message = useMessage()
 const appWindow = getCurrentWindow()
 const preferencesStore = usePreferencesStore()
-const skillsStore = useSkillsStore()
 const isMac = isMacPlatform
 const SIDEBAR_STORAGE_KEY = 'lumina.shell.sidebarCollapsed'
 const isMaximized = ref(false)
@@ -188,13 +184,11 @@ let unlistenTrayExit: UnlistenFn | null = null
 let resizeDebounceTimer: ReturnType<typeof setTimeout> | null = null
 
 interface ShellNavItem {
-  id?: string
-  route?: string
+  route: string
   label: string
   icon: string
   description: string
   shortcut?: string
-  action?: () => void
 }
 
 const workspaceItems = computed<ShellNavItem[]>(() => [
@@ -210,13 +204,6 @@ const utilityItems = computed<ShellNavItem[]>(() => [
 const navItems = computed(() => [...workspaceItems.value, ...utilityItems.value])
 const commands = computed<ShellNavItem[]>(() => [
   ...navItems.value,
-  {
-    id: 'skills',
-    label: t('skills.title'),
-    icon: 'solar:magic-stick-3-linear',
-    description: t('skills.searchPlaceholder', '管理与更新 AI 技能'),
-    action: () => skillsStore.openModal(),
-  },
   {
     route: 'settings',
     label: t('topbar.settings'),
@@ -260,8 +247,6 @@ onMounted(async () => {
   unlistenCloseRequested = await appWindow.onCloseRequested(event => { event.preventDefault(); void handleCloseRequest() })
   unlistenTrayExit = await listen('lumina://request-exit', () => { void requestExit() })
   window.addEventListener('keydown', handleGlobalKeydown)
-
-  void skillsStore.scan()
 })
 onUnmounted(() => {
   compactWindow?.removeEventListener('change', handleCompactWindowChange)
@@ -315,11 +300,7 @@ function moveCommandSelection(offset: number) { const count = filteredCommands.v
 function runSelectedCommand() { const command = filteredCommands.value[selectedCommandIndex.value]; if (command) runCommand(command) }
 function runCommand(command: ShellNavItem) {
   commandPaletteOpen.value = false
-  if (command.action) {
-    command.action()
-  } else if (command.route) {
-    void router.push({ name: command.route })
-  }
+  void router.push({ name: command.route })
 }
 function toggleSettings() { void router.push({ name: route.name === 'settings' ? 'devdock' : 'settings' }) }
 async function minimizeWindow() { await appWindow.minimize() }

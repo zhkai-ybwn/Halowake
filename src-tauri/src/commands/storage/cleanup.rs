@@ -23,7 +23,6 @@ pub enum Scope {
     Expired,
     Accounts,
     Reviews,
-    Skills,
     LegacyModels,
 }
 
@@ -147,7 +146,6 @@ fn queries(scope: Scope, now: u64, cutoff: u64) -> Vec<(&'static str, &'static s
             ),
         ],
         Scope::Accounts => vec![("accounts", "app_quota_accounts", "1".into())],
-        Scope::Skills => vec![("skills", "skill_install_history", "1".into())],
         Scope::Reviews => vec![("reviews", "review_sessions", "1".into())],
         Scope::LegacyModels => Vec::new(),
     }

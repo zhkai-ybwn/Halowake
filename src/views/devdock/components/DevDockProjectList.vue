@@ -234,7 +234,7 @@ const searchInput = ref<HTMLInputElement | null>(null)
 
 function handleFindShortcut(event: KeyboardEvent) {
   if (!hasPrimaryModifier(event) || event.key.toLowerCase() !== 'f') return
-  if (document.querySelector('.macos-skills-window') || document.querySelector('.n-modal-container')) return
+  if (document.querySelector('.n-modal-container')) return
   if (!searchInput.value?.offsetParent) return
   event.preventDefault()
   searchInput.value.focus()

@@ -6,6 +6,5 @@ export default pinia
 export * from './ai-settings'
 export * from './markdown-history'
 export * from './preferences'
-export * from './skills'
 export * from './storage'
 export * from './updater'

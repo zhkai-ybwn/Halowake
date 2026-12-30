@@ -6,7 +6,7 @@
   **A Local-First Developer Workbench for AI Coding**
 
   Codex, Claude Code, Antigravity, and OpenCode write the code.  
-  **Halowake handles everything around it: aggregating sessions, launching services, managing Git and skills.**
+  **Use Halowake to organize sessions, start project services, review Git changes and commit code.**
 
   [![Release](https://img.shields.io/github/v/release/zhkai-ybwn/Halowake?label=Release)](https://github.com/zhkai-ybwn/Halowake/releases/latest)
   [![License](https://img.shields.io/github/license/zhkai-ybwn/Halowake)](LICENSE)
@@ -20,13 +20,9 @@
 
 ---
 
-## What's new in v1.5.0
+## In development for 1.7.0
 
-This release removes the Token Wallet (AI Quota Center), Codex quota warmup, and built-in code review. Halowake focuses on work records, project services, Git commits, and Skills management.
-
-Git Assistant supports diff viewing, file selection, commit message generation, and committing selected files. Previously configured Codex warmup schedules stop running after upgrading. Legacy quota accounts and review history stay in the local database, with expired, unpinned review records following the existing cleanup policy.
-
-This release also improves repeated session loading, on-demand page loading, background polling, and large diffs. [Read the full release notes](docs/releases/v1.5.0.md)
+Work reports use a local date index to skip unrelated sessions. Git Assistant lets you commit selected files while keeping other changes staged. Read the [release notes](docs/releases/v1.7.0.md) for details on database backups and feature changes before upgrading.
 
 > **Fictional example**  In the fictional sample-orchard project, select the entry about a search fix and copy it into a draft report.
 
@@ -37,7 +33,6 @@ When working with multiple AI coding agents, writing code is only part of the jo
 - Before finishing work, sifting through different agent logs to piece together what was accomplished today.
 - Maintaining multiple projects at once, switching between terminals, starting services, and tracking down occupied ports.
 - The agent modified dozens of files, but before committing you still need to review diffs, pick files, and craft commit messages.
-- Skills are scattered across multiple tools and folders, making them hard to find and manage.
 
 **Halowake does not provide another code-generation agent, nor does it replace your IDE.** It is a desktop app running locally on your machine that brings these repetitive, fragmented developer tasks together into one place.
 
@@ -74,17 +69,6 @@ After an AI generates code, you still decide **which files belong in the commit*
 - Browse commit history and branches, executing common Git operations like Pull, Push, Merge, Rebase.
 
 > **Fictional example**  In sample-orchard, review the search fix and commit it separately from the notes.
-
-### 4. Skills Center: Discover, install, and manage Agent Skills
-
-Unified view for installed skills across Codex, Claude Code, Antigravity, and OpenCode, with discovery and selection from an online catalog.
-
-- Fast search across synced skills using local SQLite FTS5; supports filtering and sorting.
-- Inspect skill sources and documentation; install to the **current project, a specific agent, or global directories**.
-- Check for updates, inspect installation history, and uninstall safely; detects local modifications to prevent silent overwrites.
-- Online catalog is sourced from the independent [Halowake Skills Registry](https://github.com/zhkai-ybwn/halowake-skills-registry) (requires network connection to sync).
-
-> Skills are external code and instructions. Inspect sources and `SKILL.md` before installing; never execute untrusted scripts in untrusted repositories.
 
 ### Additional handy tools
 
@@ -123,7 +107,7 @@ Launch Halowake, then add or select a local project directory. You can start by 
 
 Project scanning, Git operations, session parsing, report aggregation, and local state run on your machine without relying on Halowake-hosted cloud services.
 
-- Application and Skills catalog background checks are off by default. Enable either in Settings, or check manually. Installed skill updates, guide downloads and Git remote operations may contact external hosts.
+- Background update checks are off by default. Enable them in Settings or check manually in About. Git operations may contact the configured remote.
 - Review the destination and selected changes before sending a prompt to a model. API keys use Windows Credential Manager, macOS Keychain or Linux Secret Service. Unlock the system store before migration.
 - See [Data, network access and deletion](docs/privacy.md#english). Open **Settings → About** for offline third-party notices in production builds.
 
@@ -152,7 +136,6 @@ Before submitting changes, you can run:
 npm run lint
 npm run test:unit
 cargo test --manifest-path src-tauri/Cargo.toml --lib
-cargo test --manifest-path src-tauri/Cargo.toml --test skill_registry_search
 ```
 
 **Tech Stack**: Tauri 2 · Rust · Vue 3 · TypeScript · Vite · Naive UI · Pinia · SQLite (WAL / FTS5)

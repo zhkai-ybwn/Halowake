@@ -11,7 +11,5 @@ pub mod project_executor;
 pub mod project_models;
 pub mod project_process;
 pub mod project_resolver;
-pub mod skills;
 pub mod read_windows;
-pub mod skill_registry;
 pub mod storage;

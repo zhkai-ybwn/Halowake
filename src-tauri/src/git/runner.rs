@@ -24,23 +24,21 @@ mod selected_commit;
 mod selection;
 mod sync;
 
-use process::{run_git_capture, run_git_pathspec};
-pub use selected_commit::{commit_changes, commit_changes_with_progress};
 pub use branches::{
     checkout_remote_branch, configure_origin_remote, create_branch, delete_branch, load_branches,
     repair_upstream, set_branch_upstream, switch_branch,
 };
-pub(crate) use diff::{load_file_stats_for_paths, load_selected_file_diffs, load_untracked_file_diff};
 pub use diff::{
     load_file_diff, load_file_head_diff, load_file_stats, load_git_snapshot,
     load_git_snapshot_with_details, load_git_status, load_selected_file_diff,
 };
-pub use history::{load_git_commit_detail, load_git_commit_file_diff, load_git_log};
-pub use process::{
-    kill_process_tree, run_command_with_timeout, run_git, run_git_raw, run_git_with_timeout,
-    DEFAULT_GIT_COMMAND_TIMEOUT, DEFAULT_NETWORK_GIT_TIMEOUT,
-    GIT_CLONE_TIMEOUT, ProcessJobGuard,
+pub(crate) use diff::{
+    load_file_stats_for_paths, load_selected_file_diffs, load_untracked_file_diff,
 };
+pub use history::{load_git_commit_detail, load_git_commit_file_diff, load_git_log};
+pub use process::{run_git, run_git_raw};
+use process::{run_git_capture, run_git_pathspec};
+pub use selected_commit::{commit_changes, commit_changes_with_progress};
 pub use sync::{
     abort_merge, abort_rebase, continue_merge, continue_rebase, fetch_changes,
     fetch_changes_with_progress, merge_branch, pull_changes, pull_changes_with_progress,

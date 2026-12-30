@@ -37,13 +37,9 @@ export function previewBridge() {
         case 'plugin:window|is_maximized': return false
         case 'load_devdock_projects':
         case 'load_devdock_run_history':
-        case 'list_project_processes':
-        case 'list_skill_install_history':
-        case 'scan_agent_skills':
-        case 'check_agent_skills_updates': return []
+        case 'list_project_processes': return []
         case 'load_ai_settings':
         case 'get_initial_markdown_file':
-        case 'load_skill_registry':
         case 'set_tray_locale': return null
         case 'load_storage_settings': return { autoCleanupEnabled: false, retentionDays: 90 }
         case 'run_storage_cleanup': return { performed: false, failures: [] }

@@ -201,69 +201,13 @@ const MIGRATIONS: &[&str] = &[
       updated_at INTEGER NOT NULL
     );
     "#,
-    r#"
-    CREATE TABLE IF NOT EXISTS skill_registry_snapshot (
-      id INTEGER PRIMARY KEY CHECK (id = 1),
-      version TEXT NOT NULL,
-      updated_at INTEGER NOT NULL,
-      description TEXT,
-      pipelines_json TEXT NOT NULL DEFAULT '[]'
-    );
-    CREATE TABLE IF NOT EXISTS skill_registry_entries (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      description TEXT NOT NULL,
-      stage TEXT NOT NULL,
-      payload_json TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_skill_registry_stage_name
-      ON skill_registry_entries(stage, name);
-    "#,
-    r#"
-    CREATE TABLE IF NOT EXISTS skill_install_history (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      skill_id TEXT NOT NULL,
-      display_name TEXT NOT NULL,
-      sub_skill_id TEXT,
-      git_url TEXT NOT NULL,
-      sub_path TEXT,
-      target_mode TEXT NOT NULL,
-      target_agents_json TEXT NOT NULL DEFAULT '[]',
-      project_cwd TEXT,
-      status TEXT NOT NULL,
-      message TEXT NOT NULL,
-      installed_paths_json TEXT NOT NULL DEFAULT '[]',
-      created_at INTEGER NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_skill_install_history_created
-      ON skill_install_history(created_at DESC, id DESC);
-    "#,
-    r#"
-    UPDATE skill_install_history
-      SET display_name = COALESCE(NULLIF(sub_skill_id, ''), skill_id)
-      WHERE display_name = '';
-    "#,
-    r#"
-    CREATE INDEX IF NOT EXISTS idx_skill_registry_category
-      ON skill_registry_entries(category, stage);
-
-    CREATE VIRTUAL TABLE IF NOT EXISTS skill_registry_fts USING fts5(
-      id UNINDEXED,
-      name_tokens,
-      title_tokens,
-      task_tokens,
-      guide_tokens,
-      desc_tokens,
-      tokenize = 'unicode61 remove_diacritics 2'
-    );
-
-    CREATE VIRTUAL TABLE IF NOT EXISTS skill_registry_fts_vocab
-      USING fts5vocab(skill_registry_fts, 'row');
-    "#,
-    r#"
-    -- Migration 11: Add operationId, itemKey, targetOutcomesJson, retryOfOperationId to skill_install_history
-    SELECT 1;
-    "#,
+    // Versions 7–11 belonged to the retired catalog and installer. Keep their
+    // positions so upgrades reach v12 without creating or rewriting legacy data.
+    "", // 7
+    "", // 8
+    "", // 9
+    "", // 10
+    "", // 11
     r#"
     -- Existing rows have no approved execution revision.
     ALTER TABLE devdock_run_history ADD COLUMN config_revision TEXT;
@@ -351,105 +295,19 @@ pub fn run_migrations(connection: &mut Connection) -> Result<(), String> {
 }
 
 fn apply_migration(transaction: &Transaction<'_>, version: usize, sql: &str) -> Result<(), String> {
-    if version == 9 {
-        let table_exists: bool = transaction
-            .query_row(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'skill_install_history'",
-                [],
-                |_| Ok(true),
-            )
-            .unwrap_or(false);
-        if table_exists {
-            let mut statement = transaction
-                .prepare("PRAGMA table_info(skill_install_history)")
-                .map_err(|error| format!("检查技能安装记录字段失败: {error}"))?;
-            let columns = statement
-                .query_map([], |row| row.get::<_, String>(1))
-                .map_err(|error| format!("读取技能安装记录字段失败: {error}"))?
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|error| format!("读取技能安装记录字段失败: {error}"))?;
-            if !columns.iter().any(|column| column == "display_name") {
-                transaction
-                    .execute_batch("ALTER TABLE skill_install_history ADD COLUMN display_name TEXT NOT NULL DEFAULT '';")
-                    .map_err(|error| format!("补齐技能安装记录名称字段失败: {error}"))?;
-            }
-        }
-    }
-    if version == 10 {
-        let mut statement = transaction
-            .prepare("PRAGMA table_info(skill_registry_entries)")
-            .map_err(|error| format!("检查技能目录表结构失败: {error}"))?;
-        let columns = statement
-            .query_map([], |row| row.get::<_, String>(1))
-            .map_err(|error| format!("读取技能目录表字段失败: {error}"))?
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|error| format!("解析技能目录表字段失败: {error}"))?;
-
-        let required_columns: &[(&str, &str)] = &[
-            ("title_zh", "TEXT NOT NULL DEFAULT ''"),
-            ("category", "TEXT NOT NULL DEFAULT 'general'"),
-            ("tags_text", "TEXT NOT NULL DEFAULT ''"),
-            ("guide_text", "TEXT NOT NULL DEFAULT ''"),
-            ("repo_key", "TEXT NOT NULL DEFAULT ''"),
-            ("repo_stars", "INTEGER NOT NULL DEFAULT 0"),
-            ("spec_score", "INTEGER NOT NULL DEFAULT 0"),
-        ];
-        for (col_name, col_def) in required_columns {
-            if !columns.iter().any(|c| c == col_name) {
-                let alter_sql = format!(
-                    "ALTER TABLE skill_registry_entries ADD COLUMN {col_name} {col_def};"
-                );
-                transaction
-                    .execute_batch(&alter_sql)
-                    .map_err(|error| format!("补齐技能目录字段 {col_name} 失败: {error}"))?;
-            }
-        }
-    }
-    if version == 11 {
-        let table_exists: bool = transaction
-            .query_row(
-                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'skill_install_history'",
-                [],
-                |_| Ok(true),
-            )
-            .unwrap_or(false);
-        if table_exists {
-            let mut statement = transaction
-                .prepare("PRAGMA table_info(skill_install_history)")
-                .map_err(|error| format!("检查技能安装记录表结构失败: {error}"))?;
-            let columns = statement
-                .query_map([], |row| row.get::<_, String>(1))
-                .map_err(|error| format!("读取技能安装记录字段失败: {error}"))?
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|error| format!("解析技能安装记录字段失败: {error}"))?;
-
-            let history_columns: &[(&str, &str)] = &[
-                ("operation_id", "TEXT"),
-                ("item_key", "TEXT"),
-                ("target_outcomes_json", "TEXT NOT NULL DEFAULT '[]'"),
-                ("retry_of_operation_id", "TEXT"),
-            ];
-            for (col_name, col_def) in history_columns {
-                if !columns.iter().any(|c| c == col_name) {
-                    let alter_sql = format!(
-                        "ALTER TABLE skill_install_history ADD COLUMN {col_name} {col_def};"
-                    );
-                    transaction
-                        .execute_batch(&alter_sql)
-                        .map_err(|error| format!("补齐技能安装记录字段 {col_name} 失败: {error}"))?;
-                }
-            }
-        }
-    }
-    // Some legacy installations contain only the skill catalog.
-    let sql = if version == 12 && !transaction.table_exists(None, "devdock_run_history")
-        .map_err(|error| format!("检查运行历史表失败: {error}"))? { "" } else { sql };
+    // Some older databases have no DevDock history table.
+    let sql = if version == 12
+        && !transaction
+            .table_exists(None, "devdock_run_history")
+            .map_err(|error| format!("检查运行历史表失败: {error}"))?
+    {
+        ""
+    } else {
+        sql
+    };
     transaction
         .execute_batch(sql)
         .map_err(|error| format!("执行 SQLite migration v{version} 失败: {error}"))?;
-    if version == 10 {
-        crate::storage::skill_registry_repository::backfill_skill_registry_fts_tx(transaction)?;
-    }
     transaction
         .pragma_update(None, "user_version", i32::try_from(version).map_err(|_| "SQLite 版本超出范围")?)
         .map_err(|error| format!("更新 SQLite schema 版本失败: {error}"))
@@ -544,21 +402,52 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("partial.db");
         let mut connection = Connection::open(&path).unwrap();
-        // Migration 9 can run, but v10 requires a pre-existing registry.
-        connection.execute_batch("CREATE TABLE keep(id INTEGER); INSERT INTO keep VALUES (42);
-            CREATE TABLE skill_install_history(skill_id TEXT, sub_skill_id TEXT);
-            INSERT INTO skill_install_history VALUES ('fixture', null);
-            PRAGMA user_version=8;").unwrap();
-        assert!(run_migrations(&mut connection).is_err());
+        // The second v12 ALTER conflicts after v6 and the first ALTER have run.
+        connection
+            .execute_batch(
+                "CREATE TABLE devdock_run_history (id INTEGER, working_directory TEXT);
+                 INSERT INTO devdock_run_history VALUES (42, 'keep');
+                 PRAGMA user_version=5;",
+            )
+            .unwrap();
+        assert!(run_migrations(&mut connection).unwrap_err().contains("v12"));
         drop(connection);
         let mut connection = Connection::open(&path).unwrap();
-        assert_eq!(connection.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 8);
-        assert_eq!(connection.query_row("SELECT count(*) FROM pragma_table_info('skill_install_history') WHERE name='display_name'",
-            [], |r| r.get::<_, i64>(0)).unwrap(), 0);
-        assert_eq!(connection.query_row("SELECT id FROM keep", [], |r| r.get::<_, i64>(0)).unwrap(), 42);
+        assert_eq!(supported_version(&connection).unwrap(), 5);
+        assert!(!connection.table_exists(None, "app_metadata").unwrap());
+        assert!(connection
+            .prepare("SELECT config_revision FROM devdock_run_history")
+            .is_err());
         assert_eq!(backups(dir.path()).len(), 1);
-        assert!(run_migrations(&mut connection).is_err());
-        assert_eq!(connection.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0)).unwrap(), 8);
+        connection
+            .execute_batch(
+                "ALTER TABLE devdock_run_history RENAME COLUMN working_directory TO legacy_dir;",
+            )
+            .unwrap();
+        run_migrations(&mut connection).unwrap();
+        assert_eq!(supported_version(&connection).unwrap(), MIGRATIONS.len());
+        let original: String = connection
+            .query_row(
+                "SELECT legacy_dir FROM devdock_run_history WHERE id = 42",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(original, "keep");
+    }
+
+    #[test]
+    fn fresh_database_omits_retired_catalog_and_history() {
+        let mut connection = Connection::open_in_memory().unwrap();
+        run_migrations(&mut connection).unwrap();
+        let count: i64 = connection
+            .query_row(
+                "SELECT count(*) FROM sqlite_schema WHERE name GLOB 'skill_*'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 0);
     }
 
     #[test]
@@ -591,127 +480,41 @@ mod tests {
             )
             .expect("metadata table count");
         assert_eq!(metadata_exists, 1);
-
-        let display_name_exists = connection
-            .prepare("PRAGMA table_info(skill_install_history)")
-            .unwrap()
-            .query_map([], |row| row.get::<_, String>(1))
-            .unwrap()
-            .any(|column| column.unwrap() == "display_name");
-        assert!(display_name_exists);
-
-        let fts_exists: i64 = connection
-            .query_row(
-                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ('skill_registry_fts', 'skill_registry_fts_vocab')",
-                [],
-                |row| row.get(0),
-            )
-            .expect("fts table count");
-        assert_eq!(fts_exists, 2);
     }
 
     #[test]
-    fn migration_repairs_existing_install_history_without_losing_rows() {
-        let mut connection = Connection::open_in_memory().unwrap();
-        connection.execute_batch(r#"
-            CREATE TABLE skill_registry_snapshot (
-              id INTEGER PRIMARY KEY CHECK (id = 1),
-              version TEXT NOT NULL,
-              updated_at INTEGER NOT NULL,
-              description TEXT,
-              pipelines_json TEXT NOT NULL DEFAULT '[]'
-            );
-            CREATE TABLE skill_registry_entries (
-              id TEXT PRIMARY KEY,
-              name TEXT NOT NULL,
-              description TEXT NOT NULL,
-              stage TEXT NOT NULL,
-              payload_json TEXT NOT NULL
-            );
-            CREATE TABLE skill_install_history (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              skill_id TEXT NOT NULL,
-              sub_skill_id TEXT,
-              git_url TEXT NOT NULL,
-              sub_path TEXT,
-              target_mode TEXT NOT NULL,
-              target_agents_json TEXT NOT NULL DEFAULT '[]',
-              project_cwd TEXT,
-              status TEXT NOT NULL,
-              message TEXT NOT NULL,
-              installed_paths_json TEXT NOT NULL DEFAULT '[]',
-              created_at INTEGER NOT NULL
-            );
-            INSERT INTO skill_install_history (skill_id, sub_skill_id, git_url, target_mode, status, message, created_at)
-              VALUES ('catalog-native', 'native-ui', 'https://example.com/native', 'specific_agent', 'success', '已安装', 123);
-            PRAGMA user_version = 8;
-        "#).unwrap();
-
-        run_migrations(&mut connection).unwrap();
-        let (name, source): (String, String) = connection.query_row(
-            "SELECT display_name, git_url FROM skill_install_history WHERE id = 1",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        ).unwrap();
-        assert_eq!(name, "native-ui");
-        assert_eq!(source, "https://example.com/native");
-        run_migrations(&mut connection).unwrap();
-        assert_eq!(connection.query_row("PRAGMA user_version", [], |row| row.get::<_, i64>(0)).unwrap(), MIGRATIONS.len() as i64);
-    }
-
-    #[test]
-    fn migration_v10_upgrades_legacy_v9_skill_registry_and_backfills_fts5() {
-        let mut connection = Connection::open_in_memory().unwrap();
-        connection.execute_batch(r#"
-            CREATE TABLE skill_registry_snapshot (
-              id INTEGER PRIMARY KEY CHECK (id = 1),
-              version TEXT NOT NULL,
-              updated_at INTEGER NOT NULL,
-              description TEXT,
-              pipelines_json TEXT NOT NULL DEFAULT '[]'
-            );
-            CREATE TABLE skill_registry_entries (
-              id TEXT PRIMARY KEY,
-              name TEXT NOT NULL,
-              description TEXT NOT NULL,
-              stage TEXT NOT NULL,
-              payload_json TEXT NOT NULL
-            );
-            INSERT INTO skill_registry_entries (id, name, description, stage, payload_json)
-              VALUES (
-                'legacy-i18n-1',
-                'vue-i18n-translator',
-                'Translate Vue3 and Angular locale files',
-                'coding',
-                '{"id":"legacy-i18n-1","name":"vue-i18n-translator","titleZh":"Vue3 与 Angular 国际化配置助手","description":"Translate Vue3 and Angular locale files","stage":"coding","category":"frontend","tags":["i18n","locale"],"source":{"repoKey":"acme/vue-i18n-translator"},"metrics":{"github":{"stars":42},"quality":{"specCompleteness":90}}}'
-              );
-            PRAGMA user_version = 9;
-        "#).unwrap();
-
-        run_migrations(&mut connection).unwrap();
-
-        let version: i64 = connection.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
-        assert_eq!(version, MIGRATIONS.len() as i64);
-
-        let (title_zh, category, repo_stars, spec_score): (String, String, i64, i64) = connection
-            .query_row(
-                "SELECT title_zh, category, repo_stars, spec_score FROM skill_registry_entries WHERE id = 'legacy-i18n-1'",
-                [],
-                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
-            )
-            .unwrap();
-        assert_eq!(title_zh, "Vue3 与 Angular 国际化配置助手");
-        assert_eq!(category, "frontend");
-        assert_eq!(repo_stars, 42);
-        assert_eq!(spec_score, 90);
-
-        let fts_match_count: i64 = connection
-            .query_row(
-                "SELECT COUNT(*) FROM skill_registry_fts WHERE skill_registry_fts MATCH '\"angular\" AND \"国际 际化\"'",
-                [],
-                |r| r.get(0),
-            )
-            .unwrap();
-        assert_eq!(fts_match_count, 1, "Legacy v9 entries must be searchable in FTS5 immediately after v10 migration");
+    fn legacy_catalog_and_history_are_left_untouched_during_upgrade() {
+        for version in 7..=11 {
+            let mut connection = Connection::open_in_memory().unwrap();
+            connection
+                .execute_batch(
+                    "CREATE TABLE devdock_run_history (id TEXT);
+                     INSERT INTO devdock_run_history VALUES ('old');
+                     CREATE TABLE skill_registry_entries (id TEXT, payload_json TEXT);
+                     INSERT INTO skill_registry_entries VALUES ('legacy', 'unparsed');
+                     CREATE TABLE skill_install_history (skill_id TEXT);
+                     INSERT INTO skill_install_history VALUES ('keep');",
+                )
+                .unwrap();
+            connection
+                .pragma_update(None, "user_version", version)
+                .unwrap();
+            run_migrations(&mut connection).unwrap();
+            run_migrations(&mut connection).unwrap();
+            let intact: bool = connection
+                .query_row(
+                    "SELECT EXISTS(SELECT 1 FROM skill_registry_entries
+                                   WHERE id = 'legacy' AND payload_json = 'unparsed')
+                        AND EXISTS(SELECT 1 FROM skill_install_history WHERE skill_id = 'keep')
+                        AND EXISTS(SELECT 1 FROM devdock_run_history
+                                   WHERE config_revision IS NULL AND working_directory IS NULL)",
+                    [],
+                    |row| row.get(0),
+                )
+                .unwrap();
+            assert!(intact);
+            assert!(!connection.table_exists(None, "skill_registry_fts").unwrap());
+            assert_eq!(supported_version(&connection).unwrap(), MIGRATIONS.len());
+        }
     }
 }

@@ -128,7 +128,6 @@ fn known_locations() -> Vec<Candidate> {
         candidate("windsurf", "Windsurf", "home", home.join(".windsurf")),
         candidate("cline", "Cline", "home", home.join(".cline")),
         candidate("agents", "Shared Agents", "home", home.join(".agents")),
-        candidate("agents", "Shared Agents", "home", home.join(".skills")),
     ];
     if let Some(roaming) = roaming {
         locations.extend([
@@ -490,6 +489,40 @@ pub async fn scan_agent_storage() -> Result<AgentStorageOverview, String> {
         .map_err(|error| format!("Agent 空间扫描失败: {error}"))
 }
 
+fn storage_folder(path: &str, locations: Vec<Candidate>) -> Result<PathBuf, String> {
+    let location = locations
+        .into_iter()
+        .find(|item| item.path.is_absolute() && item.path.to_str() == Some(path))
+        .ok_or("未知的 Agent 存储目录")?;
+    let metadata = fs::symlink_metadata(&location.path)
+        .map_err(|error| format!("读取 Agent 存储目录失败: {error}"))?;
+    if !metadata.is_dir() || is_link_or_reparse(&metadata) {
+        return Err("Agent 存储目录不是普通文件夹".into());
+    }
+    Ok(location.path)
+}
+
+#[tauri::command]
+pub async fn open_agent_storage_folder(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let folder = storage_folder(&path, known_locations())?;
+        let program = if cfg!(target_os = "windows") {
+            "explorer"
+        } else if cfg!(target_os = "macos") {
+            "open"
+        } else {
+            "xdg-open"
+        };
+        std::process::Command::new(program)
+            .arg(folder)
+            .spawn()
+            .map(|_| ())
+            .map_err(|error| format!("打开 Agent 存储目录失败: {error}"))
+    })
+    .await
+    .map_err(|error| format!("打开 Agent 存储目录失败: {error}"))?
+}
+
 #[tauri::command]
 pub async fn clear_agent_cache(key: String) -> Result<AgentCacheCleanupResult, String> {
     tauri::async_runtime::spawn_blocking(move || {
@@ -516,6 +549,35 @@ pub async fn clear_agent_cache(key: String) -> Result<AgentCacheCleanupResult, S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn open_only_known_storage_roots_that_are_still_directories() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().join("agent");
+        let child = root.join("cache");
+        fs::create_dir_all(&child).unwrap();
+        let resolve = |path: &Path| {
+            storage_folder(
+                path.to_str().unwrap(),
+                vec![candidate("test", "Test", "home", root.clone())],
+            )
+        };
+        assert_eq!(resolve(&root).unwrap(), root);
+        assert!(resolve(tmp.path()).is_err());
+        assert!(resolve(&child).is_err());
+        assert!(resolve(&child.join("..")).is_err());
+        fs::remove_dir(&child).unwrap();
+        fs::remove_dir(&root).unwrap();
+        assert!(resolve(&root).is_err());
+        fs::write(&root, b"file").unwrap();
+        assert!(resolve(&root).is_err());
+        #[cfg(unix)]
+        {
+            fs::remove_file(&root).unwrap();
+            std::os::unix::fs::symlink(tmp.path(), &root).unwrap();
+            assert!(resolve(&root).is_err());
+        }
+    }
 
     #[test]
     fn scan_reports_largest_immediate_folders() {

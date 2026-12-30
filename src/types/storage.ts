@@ -17,7 +17,7 @@ export interface StorageOverview extends NativeStorageOverview {
   totalBytes: number
 }
 
-export type CleanupScope = 'expired' | 'accounts' | 'reviews' | 'skills' | 'legacyModels'
+export type CleanupScope = 'expired' | 'accounts' | 'reviews' | 'legacyModels'
 
 export interface CleanupPreview {
   scope: CleanupScope

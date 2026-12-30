@@ -177,23 +177,12 @@ pub fn run() {
             commands::storage::preview_storage_cleanup,
             commands::storage::run_storage_cleanup,
             commands::agent_storage::scan_agent_storage,
+            commands::agent_storage::open_agent_storage_folder,
             commands::agent_storage::clear_agent_cache,
             commands::markdown::read_markdown_file,
             commands::markdown::get_markdown_file_metadata,
             commands::markdown::get_initial_markdown_file,
             commands::markdown::open_markdown_in_editor,
-            commands::skills::scan_agent_skills,
-            commands::skills::check_agent_skills_updates,
-            commands::skills::update_agent_skill,
-            commands::skills::open_skill_folder,
-            commands::skills::resolve_skill_revision,
-            commands::skills::install_agent_skill,
-            commands::skills::list_skill_install_history,
-            commands::skills::uninstall_agent_skill,
-            commands::skill_registry::load_skill_registry,
-            commands::skill_registry::save_skill_registry,
-            commands::skill_registry::search_skill_registry,
-            commands::skill_registry::rebuild_skill_registry_fts,
             log_frontend_error
         ])
         .run(tauri::generate_context!())
@@ -296,6 +285,8 @@ mod window_tests {
         let mut expected = allowed("main-commands");
         expected.insert("read_window_request".into());
         assert_eq!(registered, expected);
+        assert!(!registered.iter().any(|name| name.contains("skill")));
+        assert!(registered.contains("open_agent_storage_folder"));
         assert!(!allowed("main-commands").contains("read_window_request"));
         for (file, label, group, commands) in [
             ("diff", "git-diff", "diff-reads", vec!["read_window_request", "load_git_file_diff", "load_git_file_head_diff", "load_git_commit_file_diff"]),

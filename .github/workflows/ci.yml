@@ -79,9 +79,6 @@ jobs:
       - name: Verify Rust library tests
         run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
 
-      - name: Verify deterministic production search integration tests
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --test skill_registry_search
-
       - name: Check new Rust warnings and formatting differences
         if: runner.os == 'Windows' && matrix.rust == '1.90.0'
         run: |

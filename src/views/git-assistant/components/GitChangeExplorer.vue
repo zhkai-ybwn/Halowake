@@ -398,7 +398,7 @@ function handleContextMenuSelect(key: string | number) {
 function handleFindShortcut(event: KeyboardEvent) {
   if (props.shortcutsActive === false) return
   if (!hasPrimaryModifier(event) || event.key.toLowerCase() !== 'f') return
-  if (document.querySelector('.macos-skills-window') || document.querySelector('.n-modal-container')) return
+  if (document.querySelector('.n-modal-container')) return
   if (!searchInput.value?.offsetParent) return
   event.preventDefault()
   searchInput.value.focus()

@@ -3,11 +3,12 @@ import { shallowMount, flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { errorMessage, reportError } from '../app-error-service'
 import * as diagnostics from '../app-error-service'
-import SkillInstallHistoryView from '@/components/skills/installed/SkillInstallHistoryView.vue'
-import { useSkillExploreStore } from '@/stores/skill-explore'
 import { useUpdaterStore } from '@/stores/updater'
 import AboutSettingsPanel from '@/components/settings/panels/AboutSettingsPanel.vue'
 import StorageSettingsPanel from '@/components/settings/panels/StorageSettingsPanel.vue'
+import AgentStoragePanel from '@/components/settings/panels/AgentStoragePanel.vue'
+import NetworkSettingsPanel from '@/components/settings/panels/NetworkSettingsPanel.vue'
+import { allowBackgroundRequest } from '@/services/background-network'
 import { useStorageStore } from '@/stores/storage'
 import ModelSettingsPanel from '@/components/settings/panels/ModelSettingsPanel.vue'
 import { useAiSettingsStore } from '@/stores/ai-settings'
@@ -83,29 +84,54 @@ describe('application language', () => {
   })
 })
 
-describe('bounded installation history', () => {
-  it('allows paging past oversized records and discards a cancelled response', async () => {
-    const pinia = createPinia()
-    useSkillExploreStore(pinia).activeMainTab = 'history'
-    let finish!: (page: unknown) => void
-    const offsets: unknown[] = []
-    setTauriInvokeHandler((command, payload) => {
-      if (command !== 'list_skill_install_history') return
-      offsets.push((payload as { offset: number }).offset)
-      if (offsets.length === 1) return { entries: [], skipped: 50, hasMore: true }
-      return new Promise(resolve => { finish = resolve })
-    })
-    const wrapper = shallowMount(SkillInstallHistoryView, { global: { plugins: [pinia, i18n], stubs: { Icon: true } } })
+describe('retired skills integration', () => {
+  it('ignores old catalog consent and exposes only the independent update check', async () => {
+    localStorage.setItem('lumina.network.v1.registry', '["https://old.invalid/catalog"]')
+    const wrapper = shallowMount(NetworkSettingsPanel, { global: { plugins: [i18n] } })
     try {
+      const options = wrapper.findAll('input[type="checkbox"]')
+      expect(options).toHaveLength(1)
+      expect(wrapper.text()).toContain(i18n.global.t('settings.network.updates'))
+      expect(allowBackgroundRequest('updates')).toBe(false)
+      await options[0]!.setValue(true)
+      expect(allowBackgroundRequest('updates')).toBe(true)
+      await options[0]!.setValue(false)
+      expect(allowBackgroundRequest('updates')).toBe(false)
+      expect(invokeMock).not.toHaveBeenCalled()
+    } finally { wrapper.unmount() }
+  })
+
+  it('opens a scanned agent folder on demand through the storage command', async () => {
+    const path = '/fixture/agent'
+    setTauriInvokeHandler(cmd => {
+      if (cmd === 'scan_agent_storage') return {
+        totalBytes: 1, caches: [],
+        agents: [{ id: 'sample', label: 'Sample', totalBytes: 1, locations: [
+          { kind: 'home', path, bytes: 1, largestChildren: [] },
+        ] }],
+      }
+      if (cmd !== 'open_agent_storage_folder') throw new Error(cmd)
+    })
+    const wrapper = shallowMount(AgentStoragePanel, {
+      global: { plugins: [i18n], stubs: { Icon: true, Button: { template: '<button><slot /></button>' } } },
+    })
+    try {
+      expect(invokeMock).not.toHaveBeenCalled()
+      await wrapper.get('.agent-storage__header button').trigger('click')
       await flushPromises()
-      expect(wrapper.get('.history-omitted').text()).toContain('50')
-      await wrapper.findAll('.history-toolbar button').at(-1)!.trigger('click')
-      await flushPromises()
-      expect(offsets).toEqual([0, 50])
-      await wrapper.get('.history-state button').trigger('click')
-      finish({ entries: [], skipped: 0, hasMore: false })
-      await flushPromises()
-      expect(wrapper.get('.history-omitted').text()).toContain('50')
+      await wrapper.get('.agent-storage__location-path button').trigger('click')
+      expect(invokeMock.mock.calls.map(([cmd]) => cmd)).toEqual(['scan_agent_storage', 'open_agent_storage_folder'])
+      expect(invokeMock).toHaveBeenLastCalledWith('open_agent_storage_folder', { path })
+    } finally { wrapper.unmount() }
+  })
+
+  it('offers cleanup only for active storage categories', () => {
+    const pinia = createPinia()
+    useStorageStore(pinia).initialized = true
+    const wrapper = shallowMount(StorageSettingsPanel, { global: { plugins: [pinia, i18n], stubs: { Icon: true } } })
+    try {
+      expect(wrapper.findAll('.data-scope option').map(option => option.attributes('value')))
+        .toEqual(['expired', 'accounts', 'reviews', 'legacyModels'])
     } finally { wrapper.unmount() }
   })
 })

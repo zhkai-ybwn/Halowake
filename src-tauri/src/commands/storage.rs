@@ -278,8 +278,6 @@ mod tests {
                 VALUES ('x','p','p','x','x','finished',10);
             INSERT INTO review_sessions (id,repo_root,diff_fingerprint,status,phase,budget_mode,model_id,selected_files_json,created_at,updated_at,expires_at,is_pinned) VALUES
                 ('old','a','b','c','d','e','f','[]',1,1,2,0),('pinned','a','b','c','d','e','f','[]',1,1,2,1);
-            INSERT INTO skill_install_history (skill_id,display_name,git_url,target_mode,status,message,created_at)
-                VALUES ('x','test','fixture.invalid','home','ok','installed',1);
             INSERT INTO app_ai_settings VALUES ('main','{}',1);
         ").unwrap();
         let paths = cleanup::Paths { cache: dir.join("cache"), logs: dir.join("logs"), legacy: dir.join("ai-settings.json") };
@@ -331,9 +329,11 @@ mod tests {
         assert_eq!(remaining("git_commit_history"), 1);
         assert_eq!(remaining("review_sessions"), 1);
         assert_eq!(remaining("app_quota_accounts"), 1);
-        assert_eq!(remaining("skill_install_history"), 1);
         assert!(paths.legacy.exists());
-        for (scope, table) in [(Scope::Accounts, "app_quota_accounts"), (Scope::Skills, "skill_install_history"), (Scope::Reviews, "review_sessions")] {
+        for (scope, table) in [
+            (Scope::Accounts, "app_quota_accounts"),
+            (Scope::Reviews, "review_sessions"),
+        ] {
             let preview = Plan::preview(&db, &paths, scope, 172800000, 1).unwrap();
             let output = serde_json::to_string(&preview).unwrap();
             assert!(!output.contains("sensitive-fixture") && !output.contains("hidden"));

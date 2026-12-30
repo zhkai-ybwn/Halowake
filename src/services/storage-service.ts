@@ -16,6 +16,10 @@ export async function scanAgentStorage(): Promise<AgentStorageOverview> {
   return invoke<AgentStorageOverview>('scan_agent_storage')
 }
 
+export async function openAgentStorageFolder(path: string): Promise<void> {
+  return invoke<void>('open_agent_storage_folder', { path })
+}
+
 export async function clearAgentCache(key: string): Promise<AgentCacheCleanupResult> {
   return invoke<AgentCacheCleanupResult>('clear_agent_cache', { key })
 }

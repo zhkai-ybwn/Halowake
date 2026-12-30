@@ -151,7 +151,7 @@ import AgentStoragePanel from './AgentStoragePanel.vue'
 const { locale, t } = useI18n({ useScope: 'global' })
 const message = useMessage()
 const dialog = useDialog()
-const scopes: CleanupScope[] = ['expired', 'accounts', 'reviews', 'skills', 'legacyModels']
+const scopes: CleanupScope[] = ['expired', 'accounts', 'reviews', 'legacyModels']
 const scope = ref<CleanupScope>('expired')
 const previewing = ref(false)
 const storageStore = useStorageStore()

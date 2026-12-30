@@ -16,7 +16,6 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 pub const DEFAULT_GIT_COMMAND_TIMEOUT: Duration = Duration::from_secs(30);
 pub const DEFAULT_NETWORK_GIT_TIMEOUT: Duration = Duration::from_secs(60);
-pub const GIT_CLONE_TIMEOUT: Duration = Duration::from_secs(120);
 
 #[cfg(windows)]
 pub struct ProcessJobGuard {

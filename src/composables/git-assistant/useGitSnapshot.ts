@@ -4,7 +4,6 @@ import { open } from '@tauri-apps/plugin-dialog'
 import { useLocale } from '@/composables/useLocale'
 import { loadGitBranches, loadGitFileStats, loadGitSnapshot, type GitBranch, type GitSnapshot } from '@/services/git/git-service'
 import { ensureGitProjectProfile } from '@/services/git/git-profile-service'
-import { useWorkspaceStore } from '@/stores/workspace'
 import {
   GIT_RECENT_REPOS_STORAGE_KEY,
   GIT_REPO_STORAGE_KEY,
@@ -31,7 +30,6 @@ export interface RecentGitRepo {
 
 export function useGitSnapshot(isActive = () => true) {
   const { t } = useLocale()
-  const workspaceStore = useWorkspaceStore()
 
   const loading = ref(false)
   const error = ref('')
@@ -206,7 +204,6 @@ export function useGitSnapshot(isActive = () => true) {
       }
       snapshot.value = { ...result, repoRoot: root }
       invalidateBranches()
-      workspaceStore.setCurrentProjectPath(root)
       localStorage.setItem(GIT_REPO_STORAGE_KEY, root)
       rememberRecentRepo(root)
 

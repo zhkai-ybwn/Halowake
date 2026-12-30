@@ -1,9 +1,7 @@
 import config from '../../src-tauri/tauri.conf.json'
-import { SKILLS_REGISTRY_URLS } from '@/config/skills-registry'
 
 const destinations = {
   updates: config.plugins.updater.endpoints,
-  registry: SKILLS_REGISTRY_URLS,
 }
 export type BackgroundTask = keyof typeof destinations
 

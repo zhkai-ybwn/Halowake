@@ -7,7 +7,7 @@
   **AI Coding 的本地开发工作台**
 
   Codex、Claude Code、Antigravity 和 OpenCode 负责写代码。  
-  **Halowake 帮你处理代码之外的工作：整理会话、启动项目、管理 Git 和 Skills。**
+  **用 Halowake 整理会话、启动项目服务、检查 Git 变更并提交代码。**
 
   [![Release](https://img.shields.io/github/v/release/zhkai-ybwn/Halowake?label=Release)](https://github.com/zhkai-ybwn/Halowake/releases/latest)
   [![License](https://img.shields.io/github/license/zhkai-ybwn/Halowake)](LICENSE)
@@ -21,13 +21,9 @@
 
 ---
 
-## v1.5.0 更新
+## 1.7.0 开发版
 
-本版本移除 Token 钱包（AI 额度中心）、Codex 配额预热和内置代码审查，聚焦工作记录、项目服务、Git 提交与 Skills 管理。
-
-Git Assistant 支持查看 Diff、勾选文件、生成提交信息和按文件提交。升级后，之前配置的 Codex 预热计划停止执行。旧版额度账户和审查历史保留在本地数据库中，过期且未固定的审查记录继续按原清理规则处理。
-
-同时改善历史会话重复读取、页面按需加载、后台轮询和大型 Diff 的响应。[查看完整发布说明](docs/releases/v1.5.0.md)
+日报通过本地日期索引跳过无关会话。Git 助手支持单独提交所选文件，保留其他已暂存的变更。升级前请阅读[版本说明](docs/releases/v1.7.0.md)，了解数据库备份和功能变更。
 
 > **虚构示例**　在虚构的 sample-orchard 项目中，选中“修复搜索结果排序”这条记录，复制到日报草稿。
 
@@ -38,7 +34,6 @@ Git Assistant 支持查看 Diff、勾选文件、生成提交信息和按文件�
 - 下班前，还要翻阅不同 Agent 的会话记录，整理今天做了什么。
 - 同时维护多个项目，要在不同终端之间切换、启动服务、排查被占用的端口。
 - Agent 改动了很多文件，但提交前仍要检查 Diff、挑选文件、组织 Commit 信息。
-- Skills 分散在多个工具和目录，难找、难管理。
 
 **Halowake 不提供另一个代码生成 Agent，也不替换你的 IDE。** 它是一款运行在本机的桌面工具，把这些重复而琐碎的开发辅助工作集中起来。
 
@@ -75,17 +70,6 @@ AI 生成代码之后，仍然需要你决定**哪些文件应该进入这次提
 - 查看提交历史与分支，执行常用的 Pull、Push、Merge、Rebase 等 Git 操作。
 
 > **虚构示例**　在 sample-orchard 中检查搜索修复的差异，单独提交相关文件，保留未完成的笔记。
-
-### 4. Skills Center：发现、安装与维护 Agent Skills
-
-面向 Codex、Claude Code、Antigravity 和 OpenCode 等工具，统一查看已安装的 Skills，并从在线目录中搜索和选择技能。
-
-- 使用本地 SQLite FTS5 检索已同步的技能目录；支持筛选与排序。
-- 查看技能来源和说明，选择安装到**当前项目、指定 Agent 或全局目录**。
-- 检查更新、查看安装历史、执行卸载；检测本地修改并避免无提示覆盖。
-- 在线技能目录来自独立的 [Halowake Skills Registry](https://github.com/zhkai-ybwn/halowake-skills-registry)，同步需要联网。
-
-> Skills 是外部代码与指令。安装前请检查来源及 `SKILL.md`，尤其不要在不可信仓库中直接执行未知脚本。
 
 ### 还有这些实用工具
 
@@ -124,7 +108,7 @@ AI 生成代码之后，仍然需要你决定**哪些文件应该进入这次提
 
 Halowake 的项目扫描、Git 操作、会话提取、工作记录整理及本地管理数据主要在你的设备上运行，不依赖 Halowake 自建云服务。
 
-- 应用更新与技能目录的后台检查默认关闭。可在设置中分别开启，也可手动检查。已安装技能的更新检查、指南下载及 Git 远端操作可能联网。
+- 后台检查应用更新默认关闭。可在设置中开启，也可以在“关于”中手动检查。Git 远端操作可能联网。
 - 发送模型请求前请核对目标地址和选中的变更。API 密钥由 Windows 凭据管理器、macOS 钥匙串或 Linux Secret Service 保管。迁移前请解锁系统凭据库。
 - 参见[联网、数据留存与清理说明](docs/privacy.md)。发行构建可在“设置 → 关于”离线查看第三方许可与署名。
 
@@ -153,7 +137,6 @@ npm run tauri:build
 npm run lint
 npm run test:unit
 cargo test --manifest-path src-tauri/Cargo.toml --lib
-cargo test --manifest-path src-tauri/Cargo.toml --test skill_registry_search
 ```
 
 **技术栈**：Tauri 2 · Rust · Vue 3 · TypeScript · Vite · Naive UI · Pinia · SQLite（WAL / FTS5）

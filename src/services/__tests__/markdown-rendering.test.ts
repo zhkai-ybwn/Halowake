@@ -4,7 +4,6 @@ import ImageControls from '@/components/RemoteImageControls.vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { i18n } from '@/i18n'
 import { fetchMock, setFetchHandler } from '@/test/setup'
-import { renderSkillMarkdownPreview } from '../skills/skill-markdown-preview'
 import { renderMarkdown } from '../markdown/markdown-service'
 
 describe('on-demand Markdown rendering', () => {
@@ -54,15 +53,6 @@ describe('document image permissions', () => {
     expect(article.querySelector('[src]')?.getAttribute('src')).toBe('data:image/png;base64,AAAA')
     expect(result.remoteImages).toEqual(['https://img.example.invalid/one.png', 'https://cdn.example.invalid/two.png'])
     expect(fetchMock).not.toHaveBeenCalled()
-  })
-
-  it('applies the same opt-in to approved skill image hosts only', () => {
-    const preview = renderSkillMarkdownPreview({
-      kind: 'README', path: 'README.md', url: 'https://github.com/demo/repo/blob/HEAD/README.md',
-      text: '![allowed](img.png) ![blocked](https://other.invalid/x.png)',
-    })
-    expect(preview.html).not.toContain('src=')
-    expect(preview.remoteImages).toEqual(['https://raw.githubusercontent.com/demo/repo/HEAD/img.png'])
   })
 
   it('loads only an approved origin without credentials and cancels access on revoke and document switch', async () => {

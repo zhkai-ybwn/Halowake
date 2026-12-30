@@ -91,8 +91,7 @@ import { computed, h, ref } from 'vue'
 import { Icon } from '@iconify/vue'
 import { NButton, useDialog, useMessage } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
-import { openSkillFolder } from '@/services/skills/skills-service'
-import { clearAgentCache, scanAgentStorage } from '@/services/storage-service'
+import { clearAgentCache, openAgentStorageFolder, scanAgentStorage } from '@/services/storage-service'
 import type { AgentCacheItem, AgentStorageOverview } from '@/types/storage'
 
 const { locale, t } = useI18n({ useScope: 'global' })
@@ -123,7 +122,7 @@ async function refresh() {
 
 async function openLocation(path: string) {
   try {
-    await openSkillFolder(path)
+    await openAgentStorageFolder(path)
   } catch (error) {
     message.error(t('settings.storage.agentOpenFailed', { error: error instanceof Error ? error.message : String(error) }))
   }

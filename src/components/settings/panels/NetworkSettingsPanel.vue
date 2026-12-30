@@ -2,11 +2,11 @@
   <section class="panel-section network-settings">
     <h2>{{ t('settings.network.title') }}</h2>
     <p>{{ t('settings.network.intro') }}</p>
-    <label v-for="task in tasks" :key="task" class="option">
-      <input type="checkbox" :checked="enabled[task]" @change="change(task, $event)" />
+    <label class="option">
+      <input type="checkbox" :checked="enabled" @change="change" />
       <span>
-        <strong>{{ t('settings.network.' + task) }}</strong>
-        <span>{{ t('settings.network.' + task + 'Hint', { hosts: backgroundHosts(task) }) }}</span>
+        <strong>{{ t('settings.network.updates') }}</strong>
+        <span>{{ t('settings.network.updatesHint', { hosts: backgroundHosts('updates') }) }}</span>
       </span>
     </label>
     <p v-if="failed" role="alert">{{ t('settings.network.failed') }}</p>
@@ -17,25 +17,24 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { backgroundHosts, hasConsent, setConsent, type BackgroundTask } from '@/services/background-network'
+import { backgroundHosts, hasConsent, setConsent } from '@/services/background-network'
 
 const { t } = useI18n()
-const tasks = ['updates', 'registry'] as const
-const enabled = reactive({ updates: hasConsent('updates'), registry: hasConsent('registry') })
+const enabled = ref(hasConsent('updates'))
 const failed = ref(false)
 
-function change(task: BackgroundTask, event: Event) {
+function change(event: Event) {
   const input = event.target as HTMLInputElement
   try {
-    setConsent(task, input.checked)
+    setConsent('updates', input.checked)
     failed.value = false
   } catch {
     failed.value = true
   }
-  enabled[task] = hasConsent(task)
-  input.checked = enabled[task]
+  enabled.value = hasConsent('updates')
+  input.checked = enabled.value
 }
 </script>
 

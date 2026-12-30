@@ -94,10 +94,6 @@ fn checked_bytes(result: std::io::Result<Vec<u8>>, text: bool) -> Result<Vec<u8>
     Ok(bytes)
 }
 
-pub(crate) fn read_checked_file(path: &Path, text: bool) -> Result<Vec<u8>, String> {
-    checked_bytes(fs::read(path), text)
-}
-
 fn decode_bytes(bytes: &[u8]) -> Result<String, String> {
     if let Ok(text) = std::str::from_utf8(bytes) {
         return Ok(text.to_owned());

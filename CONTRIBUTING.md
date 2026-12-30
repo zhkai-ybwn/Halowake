@@ -26,7 +26,6 @@ npm run lint
 npm run test:unit
 npm run build
 cargo test --manifest-path src-tauri/Cargo.toml --lib
-cargo test --manifest-path src-tauri/Cargo.toml --test skill_registry_search
 ```
 
 ## Pull requests
