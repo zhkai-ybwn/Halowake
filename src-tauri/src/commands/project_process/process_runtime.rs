@@ -845,7 +845,7 @@ fn hide_command_window(command: &mut Command) {
 #[cfg(not(windows))]
 fn hide_command_window(_command: &mut Command) {}
 
-pub(super) fn kill_process_tree(pid: u32) {
+fn kill_process_tree(pid: u32) {
     #[cfg(target_os = "windows")]
     {
         let _ = silent_command("taskkill")
@@ -854,15 +854,17 @@ pub(super) fn kill_process_tree(pid: u32) {
             .stderr(Stdio::null())
             .status();
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(unix)]
     {
-        let _ = Command::new("pkill")
-            .args(["-P", &pid.to_string()])
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-        unsafe {
-            libc::kill(pid as i32, libc::SIGKILL);
+        // The caller holds the unreaped Child. Only signal the private group
+        // created by configure_managed_command, including nested workers.
+        let Ok(leader) = libc::pid_t::try_from(pid) else {
+            return;
+        };
+        if leader > 1 && unsafe { libc::getpgid(leader) } == leader {
+            unsafe {
+                libc::killpg(leader, libc::SIGTERM);
+            }
         }
     }
 }
@@ -1419,21 +1421,46 @@ mod runtime_tests {
         let worker = state.clone();
         let calls = Arc::new(AtomicU64::new(0));
         let counter = calls.clone();
-        let result = update::guarded_install(Duration::from_millis(10), move || {
-            let hold = update::stop_for_update(&worker, &[])?;
-            thread::sleep(Duration::from_millis(100));
-            Ok(hold)
-        }, move || {
-            counter.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        }).await;
+        // Hold the stop worker until the caller has actually observed the timeout.
+        let (release, resume) = std::sync::mpsc::channel();
+        let result = update::guarded_install(
+            Duration::from_secs(1),
+            move || {
+                let hold = update::stop_for_update(&worker, &[])?;
+                resume
+                    .recv_timeout(Duration::from_secs(10))
+                    .map_err(|err| err.to_string())?;
+                Ok(hold)
+            },
+            move || {
+                counter.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .await;
         assert!(result.unwrap_err().contains("UPDATE_TIMEOUT"));
+        assert!(state.reserve_start("fixture", "still-stopping").is_err());
+        release.send(()).unwrap();
+        // A timed-out worker retains the launch lock until it really finishes.
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while state.reserve_start("fixture", "retry").is_err() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("stop worker did not release the launch lock");
+
         let counter = calls.clone();
-        assert!(update::guarded_install(Duration::from_secs(1), || Err("stop failed".into()), move || {
-            counter.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        }).await.is_err());
-        tokio::time::sleep(Duration::from_millis(150)).await;
+        let failed = update::guarded_install(
+            Duration::from_secs(1),
+            || Err("stop failed".into()),
+            move || {
+                counter.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        )
+        .await;
+        assert_eq!(failed.unwrap_err(), "stop failed");
         assert_eq!(calls.load(Ordering::SeqCst), 0);
         assert!(state.reserve_start("fixture", "retry").is_ok());
     }
@@ -1452,27 +1479,78 @@ mod runtime_tests {
             #[cfg(unix)]
             let mut command = silent_command("sh");
             #[cfg(unix)]
-            command.args(["-c", "sleep 20 & wait"]);
+            command.args([
+                "-c",
+                r#"sh -c 'sleep 30 & echo $! > "$1"; wait' child "$1" & wait"#,
+                "leader",
+                name,
+            ]);
             configure_managed_command(&mut command, &path);
             let resolved = ResolvedCommand {
-                command_id: name.into(), command_name: name.into(), executor: "fixture".into(),
-                program: command.get_program().into(), args: Vec::new(), working_directory: dir.path().to_owned(),
-                environment: HashMap::new(), command_preview: name.into(), config_revision: "fixture".into(),
+                command_id: name.into(),
+                command_name: name.into(),
+                executor: "fixture".into(),
+                program: command.get_program().into(),
+                args: Vec::new(),
+                working_directory: dir.path().to_owned(),
+                environment: HashMap::new(),
+                command_preview: name.into(),
+                config_revision: "fixture".into(),
             };
-            let child = spawn_resolved_process(&state, path.clone(), "fixture".into(), resolved, command, None).unwrap();
+            let child = spawn_resolved_process(
+                &state,
+                path.clone(),
+                "fixture".into(),
+                resolved,
+                command,
+                None,
+            )
+            .unwrap();
             pids.push(child.pid);
+            #[cfg(unix)]
+            {
+                // Prove the grandchild exists before requesting a stop.
+                let ready = dir.path().join(name);
+                let deadline = std::time::Instant::now() + Duration::from_secs(5);
+                loop {
+                    if let Some(pid) = std::fs::read_to_string(&ready)
+                        .ok()
+                        .and_then(|s| s.trim().parse::<u32>().ok())
+                    {
+                        pids.push(pid);
+                        break;
+                    }
+                    assert!(std::time::Instant::now() < deadline, "grandchild not ready");
+                    thread::sleep(Duration::from_millis(10));
+                }
+            }
         }
-        let ids = update::services(&state).unwrap().into_iter().map(|s| s.id).collect::<Vec<_>>();
+        let ids = update::services(&state)
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect::<Vec<_>>();
         assert_eq!(ids.len(), 2);
         assert!(update::stop_for_update(&state, &ids[..1]).is_err());
         assert!(pids.iter().all(|pid| pid_is_alive(*pid)));
-        state.processes.lock().unwrap().get_mut(&ids[0]).unwrap().meta.pid = 0;
+        state
+            .processes
+            .lock()
+            .unwrap()
+            .get_mut(&ids[0])
+            .unwrap()
+            .meta
+            .pid = 0;
         assert!(update::stop_for_update(&state, &ids).is_err());
         let mut registry = state.processes.lock().unwrap();
         let remaining = registry.get_mut(&ids[0]).unwrap();
         remaining.meta.pid = remaining.child.lock().unwrap().id();
         drop(registry);
-        let ids = update::services(&state).unwrap().into_iter().map(|s| s.id).collect::<Vec<_>>();
+        let ids = update::services(&state)
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect::<Vec<_>>();
         let hold = update::stop_for_update(&state, &ids).unwrap();
         assert!(pids.iter().all(|pid| !pid_is_alive(*pid)));
         assert!(update::services(&state).unwrap().is_empty());
