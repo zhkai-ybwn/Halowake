@@ -1117,8 +1117,20 @@ mod tests {
     use std::fs::File;
     use std::io::Write;
 
-
-
+    #[test]
+    fn report_project_names_are_independent_of_host_path_separators() {
+        for path in [
+            r"D:\work\example",
+            "D:/work/example/",
+            "/home/user/example",
+            r"\\server\share\example",
+            "file:///D%3A/work/example",
+        ] {
+            assert_eq!(get_project_name(path), "example", "{path}");
+        }
+        assert_eq!(get_project_name("D:\\"), "D:\\");
+        assert_eq!(get_project_name("/"), "/");
+    }
 
     #[test]
     fn report_scope_merges_only_the_same_provider_root_and_session_in_time_order() {

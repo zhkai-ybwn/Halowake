@@ -2,7 +2,7 @@
 //! routines for project identity, time bounds and joining resumed sessions.
 use super::{CodexReportSession, SessionDraft};
 use chrono::{DateTime, SecondsFormat, Utc};
-use std::{collections::HashMap, path::Path};
+use std::collections::HashMap;
 
 pub fn normalize_project_path(raw: &str) -> String {
     let mut p = raw.trim().replace('/', "\\");
@@ -112,10 +112,11 @@ pub(super) fn update_bounds(draft: &mut SessionDraft, timestamp: &str) {
 
 pub(super) fn get_project_name(cwd: &str) -> String {
     let normalized = normalize_project_path(cwd);
-    let path = Path::new(&normalized);
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .filter(|s| !s.is_empty())
+    // Normalized session paths use backslashes even on macOS and Linux.
+    normalized
+        .rsplit('\\')
+        .next()
+        .filter(|name| !name.is_empty())
         .unwrap_or(cwd)
         .to_string()
 }

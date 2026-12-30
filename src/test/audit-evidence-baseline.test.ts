@@ -586,18 +586,18 @@ describe('release draft checks', () => {
     expect(workflow).toMatch(/gh release create .*--draft/)
   })
 
-  it('runs all platforms before signing and reserves release write access for the final job', () => {
+  it.each(['\n', '\r\n'])('checks build, signing and release permissions with %j line endings', newline => {
     const flows = import.meta.glob<string>('../../.github/workflows/*.yml', {
       query: '?raw', eager: true, import: 'default',
     })
-    const release = flows['../../.github/workflows/release.yml']
+    const release = flows['../../.github/workflows/release.yml'].replace(/\r?\n/g, newline)
     const ci = flows['../../.github/workflows/ci.yml']
     for (const flow of [ci, release]) {
       expect(flow).not.toMatch(/uses: (?!\.\/)[^\s@]+@(?![a-f0-9]{40}\b)/)
       expect(flow).not.toMatch(/permissions:\s+contents: write\s+jobs:/)
     }
     for (const platform of ['windows-latest', 'macos-latest', 'ubuntu-22.04']) expect(ci).toContain(platform)
-    const [build, signing] = release.split('\n  sign:\n')
+    const [build, signing] = release.split(/\r?\n  sign:\r?\n/)
     expect(build).toContain('uses: ./.github/workflows/ci.yml')
     expect(build).toContain('needs: [verify')
     expect(build).toContain('test "$GITHUB_REF_PROTECTED" = true')
@@ -608,7 +608,7 @@ describe('release draft checks', () => {
     expect(build).toContain('prevent_self_review')
     expect(build).toContain('custom_branch_policies')
     expect(build).not.toMatch(/contents: write|SIGNING_PRIVATE_KEY/)
-    const [sign, publish] = signing.split('\n  publish:\n')
+    const [sign, publish] = signing.split(/\r?\n  publish:\r?\n/)
     expect(sign).toContain('needs: [build]')
     expect(sign).toContain('environment: updater-signing')
     expect(sign).not.toContain('contents: write')
